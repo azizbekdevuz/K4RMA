@@ -26,6 +26,14 @@ namespace KarmaPrototype
         Vector3 fallenGuardianPosition;
         Vector3 fallenGuardianScale;
         bool ceremonySpacingStarted, ceremonySpacingFinished;
+        bool lateLearningCue;
+        internal string GuardianFallLine => StageIndex switch
+        {
+            0 => "좋은 기술이군. 나도 익혀 봐야겠어.",
+            1 => "네가 쓰던 그대로였는데… 따라 하는 것만으로는 부족한 건가?",
+            2 when lateLearningCue => "…세 기술을 하나로 이을 수 있겠군.",
+            _ => null
+        };
         public bool GuardianInheriting => Phase == RunPhase.Transition && guardianInheriting;
         public void StartRun()
         {
@@ -43,7 +51,7 @@ namespace KarmaPrototype
             runRoot.SetParent(transform, false);
             var p = new GameObject("Player"); p.transform.SetParent(runRoot, false);
             Player = p.AddComponent<KarmaPlayer>(); Player.Initialize(this);
-            Player.Essences.Cancel(); LastPersonalizedEssence = Essence.SwordWave; StageIndex = 0; Elapsed = 0; DamageTaken = 0; Retries = 0;
+            LastPersonalizedEssence = Essence.SwordWave; StageIndex = 0; Elapsed = 0; DamageTaken = 0; Retries = 0;
             for (int i = 0; i < BossSplits.Length; i++) BossSplits[i] = 0;
             if (openingRequested) BeginOpening(); else LoadRoom(true);
         }
@@ -59,6 +67,7 @@ namespace KarmaPrototype
             var spawn = KarmaStage.Spawn;
             if (OpeningArrivalSpeech != null) spawn.y = KarmaSpace.PlayerHalfHeight;
             Player.ResetForRoom(spawn, fullHealth);
+            Player.Essences.BeginBattle();
             // Make the new floor available to the initial grounding query.
             if (OpeningArrivalSpeech != null) Physics2D.SyncTransforms();
             var enemyObject = new GameObject(StageIndex == 3 ? "마지막 수호자" : "수호자");
@@ -80,6 +89,7 @@ namespace KarmaPrototype
             fallenGuardianPosition = enemy.transform.position;
             fallenGuardianScale = fallenArt != null ? fallenArt.localScale : Vector3.one * KarmaSpace.GuardianArtScale;
             guardianInheriting = false;
+            lateLearningCue = enemy.CompleteUnseenLearning();
             if (StageIndex == 3)
             {
                 if (!Player.NeedsCeremonySpacing(FallenGuardianBounds(), fallenGuardianPosition.x, out _, out _))
@@ -92,8 +102,7 @@ namespace KarmaPrototype
             }
             Phase = RunPhase.GuardianFallen;
             ceremonySpacingStarted = ceremonySpacingFinished = false;
-            transitionLeft = GuardianFallDuration;
-            Player.Essences.Cancel();
+            transitionLeft = GuardianFallLine != null ? 3.2f : GuardianFallDuration;
             Player.ClearStatus();
             ClearProjectiles();
         }
@@ -119,29 +128,13 @@ namespace KarmaPrototype
                 ceremonySpacingFinished = true;
                 transitionLeft = Mathf.Max(transitionLeft, 0.3f);
             }
-            if (transitionLeft <= 0)
-                Phase = RunPhase.Choosing;
+            if (transitionLeft <= 0 && Player.Essences.NextPersonalization is Essence essence)
+                BeginPersonalization(essence);
         }
-        public void Choose(Essence essence)
+        void BeginPersonalization(Essence essence)
         {
-            if (Phase != RunPhase.Choosing || Paused || !Player.Essences.HasActive(essence)) return;
-            var previous = PendingChoice;
-            Player.Essences.Preview(essence);
-            if (PendingChoice != previous) KarmaAudio.Play(KarmaSfxId.UiMove);
-        }
-        public void CancelChoice()
-        {
-            if (Phase != RunPhase.Choosing) return;
-            if (PendingChoice.HasValue) KarmaAudio.Play(KarmaSfxId.UiCancel);
-            Player.Essences.Cancel();
-        }
-        public void ConfirmChoice()
-        {
-            if (Phase != RunPhase.Choosing || Paused || !PendingChoice.HasValue) return;
-            Essence essence;
-            if (!Player.Essences.Confirm(out essence)) return;
+            if (!Player.Essences.Personalize(essence)) return;
             KarmaAudio.Play(KarmaSfxId.UiConfirm);
-            Player.Essences.Cancel();
             LastPersonalizedEssence = essence;
             Player.Heal(config.healAfterPersonalization);
             guardianInheriting = false;
@@ -221,7 +214,6 @@ namespace KarmaPrototype
             Phase = RunPhase.PlayerFallen;
             transitionLeft = PlayerFallDuration;
             playerFallSettled = false; playerFallAge = playerFallSettledAt = 0;
-            Player.Essences.Cancel();
             using var snapshot = GetEnemySnapshot(out var targets);
             foreach (var enemy in targets)
             {
@@ -272,7 +264,7 @@ namespace KarmaPrototype
         }
         public void TogglePause()
         {
-            if (Phase != RunPhase.Combat && Phase != RunPhase.Gate && Phase != RunPhase.Choosing
+            if (Phase != RunPhase.Combat
                 && Phase != RunPhase.Transition && Phase != RunPhase.Tutorial && Phase != RunPhase.Ending) return;
             Paused = !Paused; Time.timeScale = GameplayFrozen ? 0 : 1;
         }

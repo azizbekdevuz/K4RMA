@@ -4,30 +4,47 @@ using System.Collections.ObjectModel;
 
 namespace KarmaPrototype
 {
-    /// <summary>무의식화 여부와 선택 순서. 시간·입력·씬·이펙트에 의존하지 않음.</summary>
+    /// <summary>고유화 순서와 전투 숙련도. 시간·입력·씬·이펙트에 의존하지 않음.</summary>
     public sealed class KarmaProgressionState
     {
         readonly bool[] remnants = new bool[3];
+        readonly int[] battleUses = new int[3], totalUses = new int[3], firstUse = new int[3];
+        int useSequence;
         readonly List<Essence> order = new List<Essence>();
         readonly ReadOnlyCollection<Essence> view;
         public KarmaProgressionState() { view = order.AsReadOnly(); }
         public IReadOnlyList<Essence> Order { get { return view; } }
         public int Count { get { return order.Count; } }
-        public Essence? Pending { get; private set; }
-        public bool Preview(Essence essence)
+        public int BattleUses(Essence essence) => battleUses[Index(essence)];
+        public void BeginBattle()
         {
-            if (!HasActive(essence)) return false;
-            Pending = essence; return true;
+            Array.Clear(battleUses, 0, battleUses.Length);
+            Array.Clear(firstUse, 0, firstUse.Length);
+            useSequence = 0;
         }
-        public void Cancel() { Pending = null; }
-        public bool Confirm(out Essence essence)
+        public void RecordSuccessfulUse(Essence essence)
         {
-            essence = Pending ?? Essence.SwordWave;
-            if (!Pending.HasValue || !TryInternalize(essence)) return false;
-            Pending = null; return true;
+            int index = Index(essence);
+            if (battleUses[index]++ == 0) firstUse[index] = ++useSequence;
+            totalUses[index]++;
+        }
+        public Essence? NextPersonalization
+        {
+            get
+            {
+                int best = -1;
+                for (int i = 0; i < remnants.Length; i++)
+                    if (!remnants[i] && (best < 0 || RanksAhead(i, best))) best = i;
+                return best < 0 ? (Essence?)null : (Essence)best;
+            }
+        }
+        bool RanksAhead(int candidate, int current)
+        {
+            if (battleUses[candidate] != battleUses[current]) return battleUses[candidate] > battleUses[current];
+            if (battleUses[candidate] == 0) return totalUses[candidate] > totalUses[current];
+            return firstUse[candidate] < firstUse[current];
         }
         public bool HasRemnant(Essence essence) { return remnants[Index(essence)]; }
-        public bool HasActive(Essence essence) { return !HasRemnant(essence); }
         public bool TryInternalize(Essence essence)
         {
             int index = Index(essence);

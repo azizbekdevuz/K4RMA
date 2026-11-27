@@ -69,7 +69,7 @@ public static class KarmaIntegrationChecks
             var game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             game.StartRun();
             foreach (var essence in new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard })
-            { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
+            { game.Player.Essences.Personalize(essence); }
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
             typeof(KarmaGame).GetMethod("LoadRoom", Hidden).Invoke(game, new object[] { true });
             foreach (var enemy in game.Enemies) enemy.gameObject.SetActive(false);

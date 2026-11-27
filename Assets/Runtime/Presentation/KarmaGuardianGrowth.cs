@@ -32,8 +32,6 @@ namespace KarmaPrototype
         SpriteRenderer inheritedHalo;
         Color haloColor;
         Technique ultimate;
-        readonly SpriteRenderer[] failedPieces = new SpriteRenderer[3];
-        readonly Sprite[] pieceSprites = new Sprite[3];
         readonly SpriteRenderer[] ultimateHints = new SpriteRenderer[3];
         readonly SpriteRenderer[] demonstrations = new SpriteRenderer[3];
         readonly Technique[] techniques = new Technique[3];
@@ -50,9 +48,7 @@ namespace KarmaPrototype
         const float FirstQuestion = Observed + 1.55f, FirstCopy = FirstQuestion + 1.85f;
         const float Copied = FirstCopy + 1.05f, RevealStart = Copied + 0.6f;
         const float RevealEnd = RevealStart + 1.25f, FirstRemembered = RevealEnd + 1.75f;
-        const float AttemptSpan = 1.9f, AttemptReleaseEnd = 1.05f;
-        const float ThirdCopyEnds = Observed + AttemptSpan * 2 + AttemptReleaseEnd;
-        const float FailureHeld = ThirdCopyEnds + 2.2f, Reflected = FailureHeld + 2.6f, Adaptation = 1.55f;
+        const float ReflectionEnd = Revived + 1.6f, Adaptation = 1.55f;
         const float MasterStance = Revived + 0.35f, FirstStroke = MasterStance + 1.95f, StrokeLength = 1.05f;
         const float ChainEnd = FirstStroke + 3 * StrokeLength, HintStart = ChainEnd + 0.7f;
         const float HintEnd = HintStart + 2.25f, MasteryEnd = HintEnd + 1.05f;
@@ -66,7 +62,7 @@ namespace KarmaPrototype
                     return Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step < RevealEnd ? "네 움직임…" : "네 움직임… 기억했다.";
                 }
                 if (Stage == 3) return age < FirstStroke ? "이번엔… 내가 먼저." : "이제 나만의 움직임이다…";
-                return techniques[1].Realization;
+                return null;
             }
         }
         public float CaptionAlpha
@@ -79,12 +75,11 @@ namespace KarmaPrototype
                 if (Stage == 3)
                     return age < FirstStroke ? CaptionWindow(MasterStance + 0.1f, FirstStroke - 0.15f)
                         : CaptionWindow(HintStart + 0.7f, MasteryEnd - 0.1f);
-                return Smooth(FailureHeld + 1, FailureHeld + 1.25f, age)
-                    * (1 - Smooth(Reflected + Adaptation + 0.5f, Duration - 0.1f, age));
+                return 0;
             }
         }
         float CaptionWindow(float start, float end) => Smooth(start, start + 0.2f, age) * (1 - Smooth(end - 0.25f, end, age));
-        public static float DurationFor(int count) => count == 1 ? FirstRemembered + Adaptation + 1.1f : count == 2 ? Reflected + Adaptation + 1 : MasteryEnd;
+        public static float DurationFor(int count) => count == 1 ? FirstRemembered + Adaptation + 1.1f : count == 2 ? ReflectionEnd : MasteryEnd;
         public Vector3 CameraFocus => new Vector3(guardian.Position.x + facing * 1.4f, 3.6f, -10);
 
         public static KarmaGuardianGrowth Play(KarmaGame game, KarmaEnemy guardian,
@@ -121,7 +116,6 @@ namespace KarmaPrototype
             growth.sourcePicture.sortingOrder = 6;
             growth.original = growth.Layer("Original technique rehearsal", OriginalEffect(inherited[inherited.Count - 1]), 11);
             growth.focus = growth.Layer("Power gathered into own weapon", KarmaArtwork.Sprite("PersonalizationVFX", "Core"), 13);
-            if (inherited.Count == 2) growth.CreateFailedPieces();
             if (inherited.Count == 3)
             {
                 growth.ultimate = guardian.UltimateForeshadow;
@@ -199,7 +193,6 @@ namespace KarmaPrototype
             float t = Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step;
             foreach (var picture in demonstrations) if (picture != null) picture.enabled = false;
             original.enabled = focus.enabled = sourcePicture.enabled = false;
-            foreach (var piece in failedPieces) if (piece != null) piece.enabled = false;
             foreach (var hint in ultimateHints) if (hint != null) hint.enabled = false;
             if (inheritedHalo != null)
             {
@@ -216,6 +209,14 @@ namespace KarmaPrototype
             {
                 DrawMastery(t);
                 animator.ShowGrowthMotion("GrowthMastery", false, t - Revived);
+                return;
+            }
+            if (Stage == 2)
+            {
+                CurrentBeat = Beat.Inspect;
+                animator.GrowthPose("Idle", true, Vector2.zero);
+                if (inspectionPose != null) animator.GrowthKeyPose(inspectionPose, "Growth/InspectWeapon", 0.95f);
+                else animator.ShowGrowthMotion("GrowthInspect", true, t - Revived);
                 return;
             }
             if (t < Observed)
@@ -240,10 +241,6 @@ namespace KarmaPrototype
             {
                 CurrentBeat = Beat.TakeStance;
                 animator.GrowthPose("Windup", true, Vector2.zero);
-            }
-            else if (Stage == 2 && t < ThirdCopyEnds)
-            {
-                DrawAttempt(t);
             }
             else if (Stage == 1 && t < Copied)
             {
@@ -274,39 +271,6 @@ namespace KarmaPrototype
                 }
                 else if (progress < 1) Adapt(0, progress);
                 else animator.GrowthPose(techniques[0].Prepare, false, Vector2.zero);
-            }
-            else if (Stage == 2 && t < FailureHeld)
-            {
-                CurrentBeat = Beat.Falter;
-                animator.GrowthFalter(t - ThirdCopyEnds);
-                DrawFailedPieces(t - (ThirdCopyEnds - 0.25f));
-                // Only the third attempt collapses. Let the fallen pose register
-                // before the guardian pushes up and studies its own weapon.
-            }
-            else if (Stage == 2 && t < Reflected)
-            {
-                CurrentBeat = Beat.Inspect;
-                if (t < FailureHeld + 0.6f)
-                {
-                    animator.GrowthRevive(Mathf.InverseLerp(FailureHeld, FailureHeld + 0.6f, t) * 0.4f);
-                    return;
-                }
-                var technique = techniques[latest];
-                animator.GrowthPose(technique.Inspect, true, Vector2.zero, -3);
-                if (inspectionPose != null) animator.GrowthKeyPose(inspectionPose, "Growth/InspectWeapon", 0.95f);
-                else animator.ShowGrowthMotion("GrowthInspect", true, t - FailureHeld - 0.6f);
-                Vector2 anchor = guardian.GrowthInspectionAnchor;
-                Vector2 hand = guardian.Position + new Vector2(facing * anchor.x, anchor.y);
-                float gather = Smooth(FailureHeld + 0.9f, Reflected - 0.15f, t);
-                Display(focus, hand, Vector2.one * Mathf.Lerp(1.7f, 0.45f, gather), 0, 1,
-                    Mathf.Sin(gather * Mathf.PI) * 0.7f, KarmaPersonalizationVFX.TechniqueColor(game, order[latest]));
-            }
-            else
-            {
-                float progress = (t - Reflected) / Adaptation;
-                CurrentBeat = progress < 1 ? Beat.Adapt : Beat.Ready;
-                if (progress < 1) Adapt(latest, progress);
-                else animator.GrowthPose(techniques[latest].Prepare, false, Vector2.zero);
             }
         }
         // Both original sprite meshes share the foot pivot. Keeping their mesh
@@ -358,27 +322,6 @@ namespace KarmaPrototype
             formMaterial = null; formReveal = null;
         }
 
-        void DrawAttempt(float t)
-        {
-            int index = Mathf.Min(2, Mathf.FloorToInt((t - Observed) / AttemptSpan));
-            CurrentAttempt = index + 1;
-            float local = t - Observed - index * AttemptSpan;
-            if (index == 0) ShowSource(1, 0.6f, 1 - Smooth(0.15f, 0.65f, local));
-            if (local < AttemptReleaseEnd)
-            {
-                CurrentBeat = Beat.Imitate;
-                animator.GrowthPose(techniques[1].Copy, true, Vector2.zero);
-                float action = Mathf.InverseLerp(0.3f, AttemptReleaseEnd, local);
-                DrawOriginal(guardian.Position, order[1], action * (0.32f + index * 0.16f),
-                    Smooth(0.27f, 0.4f, local) * (1 - Smooth(0.8f, AttemptReleaseEnd, local)) * 0.8f);
-                if (index == 2 && local > 0.8f) DrawFailedPieces(local - 0.8f);
-            }
-            else
-            {
-                CurrentBeat = Beat.Stagger;
-                animator.GrowthStumble(techniques[1].Prepare, CurrentAttempt, local - AttemptReleaseEnd);
-            }
-        }
         void ShowSource(int index, float seconds, float opacity)
         {
             sourceRoot.position = new Vector3(memoryX, KarmaSpace.PlayerHalfHeight, 0);
@@ -422,31 +365,6 @@ namespace KarmaPrototype
             if (Stage < 3) animator.ShowGrowthMotion("GrowthTechnique", false, progress * Adaptation);
             Display(demonstrations[index], point, technique.Size, angle, facing, opacity * 0.85f, Color.white);
 
-        }
-        void CreateFailedPieces()
-        {
-            var source = original.sprite;
-            if (source == null) return;
-            Rect rect = source.rect;
-            for (int i = 0; i < 3; i++)
-            {
-                var part = new Rect(rect.x + rect.width * i / 3, rect.y, rect.width / 3, rect.height);
-                pieceSprites[i] = Sprite.Create(source.texture, part, Vector2.one * 0.5f, source.pixelsPerUnit);
-                pieceSprites[i].name = "Broken copy fragment " + i;
-                failedPieces[i] = Layer(pieceSprites[i].name, pieceSprites[i], 11);
-            }
-        }
-        void DrawFailedPieces(float elapsed)
-        {
-            float fall = Mathf.Clamp01(elapsed / 0.85f);
-            for (int i = 0; i < 3; i++)
-            {
-                float side = i - 1;
-                Vector2 point = guardian.Position + new Vector2(facing * (1.8f + side * (0.5f + fall)),
-                    0.9f - fall * fall * 2.4f + Mathf.Sin(fall * Mathf.PI) * 0.3f);
-                Display(failedPieces[i], point, new Vector2(1.4f, 3.3f) * (1 - fall * 0.4f),
-                    side * fall * 60, facing, (1 - fall) * 0.85f, new Color(0.7f, 0.75f, 0.85f));
-            }
         }
         void DrawMastery(float t)
         {
@@ -513,10 +431,6 @@ namespace KarmaPrototype
             center.y = 0.25f;
             Display(ultimateHints[0], center, ultimate.Size * Mathf.Lerp(0.3f, 1, open), 0, facing,
                 open * fade * 0.8f, Color.white);
-        }
-        void OnDestroy()
-        {
-            foreach (var sprite in pieceSprites) if (sprite != null) Destroy(sprite);
         }
         void Finish()
         {

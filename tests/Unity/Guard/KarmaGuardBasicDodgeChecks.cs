@@ -81,7 +81,7 @@ public static class KarmaGuardBasicDodgeChecks
             {
                 if ((baseline || focused) && (order.Length != 1 || side != 1)) continue;
                 game.StartRun();
-                foreach (var essence in order) { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
+                foreach (var essence in order) { game.Player.Essences.Personalize(essence); }
                 typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, order.Length);
                 Call(game, "LoadRoom", true);
                 var enemy = game.Enemies[0];

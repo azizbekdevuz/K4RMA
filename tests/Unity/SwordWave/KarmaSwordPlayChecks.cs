@@ -131,7 +131,7 @@ public static class KarmaSwordPlayChecks
         foreach (var essence in new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard })
             if (essence != primary) order.Add(essence);
         foreach (var essence in order)
-        { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
+        { game.Player.Essences.Personalize(essence); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         Call(game, "LoadRoom", true);
         enemy = game.Enemies[0]; enemy.transform.position = new Vector3(20, KarmaSpace.GuardianGroundY, 0);

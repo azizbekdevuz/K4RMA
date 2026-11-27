@@ -57,17 +57,15 @@ public static class KarmaBossEntranceChecks
         game.StartRun();await Task.Delay(100);
         if(order.Length>1)
         {
-            for(int i=0;i<order.Length-1;i++) { game.Player.Essences.Preview(order[i]);game.Player.Essences.Confirm(out _); }
+            for(int i=0;i<order.Length-1;i++) { game.Player.Essences.Personalize(order[i]); }
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,order.Length-1);
             typeof(KarmaGame).GetMethod("LoadRoom",F).Invoke(game,new object[]{true});
         }
+        typeof(KarmaEssences).GetMethod("RecordSuccessfulUse", F)
+            .Invoke(game.Player.Essences, new object[] { order[order.Length - 1] });
         game.Enemies[0].TakeDamage(1000000);
-        await Until(()=>game.Phase==RunPhase.Choosing);
-        game.Choose(order[order.Length-1]);
-        typeof(KarmaHUD).GetMethod("UpdateChoicePreview", F)
-            .Invoke(hud, new object[] { game.Player.Essences.PersonalizationOrder, order[order.Length - 1] });
-        Check((string)Get(hud, "choiceGuardianName") == expected, "Choice preview matches entrance title: " + expected);
-        game.ConfirmChoice();
+        await Until(() => game.Phase == RunPhase.Transition);
+        Check(game.LastPersonalizedEssence == order[order.Length - 1], "Mastery determines the automatic result");
         await Until(()=>game.GuardianInheriting);
         var enemy=game.Enemies[0];
         Check(ReferenceEquals(Get(hud,"entranceBoss"),enemy),"real transition hooks correct boss");
@@ -80,7 +78,7 @@ public static class KarmaBossEntranceChecks
         Check(!((string)Get(hud,"entranceName")).Contains("<color"),"Korean title remains plain white text");
         float at=(float)Get(hud,"entranceAt");
         float fight=enemy.FightSeconds;
-        game.TogglePause();Check(!game.Paused,"existing transition pause policy unchanged");
+        game.TogglePause();Check(game.Paused,"transition can be paused");game.TogglePause();
         // The card now follows the growth action. Hold Space during its reveal,
         // before the independent transition-ready clock enables confirmation.
         await Until(() => Time.time - at >= Mathf.Min(0.45f, duration * 0.4f));
@@ -132,7 +130,7 @@ public static class KarmaBossEntranceChecks
             await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash},.9f,"방어형 : 상승베기 계승");
             await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash,Essence.SwordWave},.9f,"방어형 : 상승베기·검기 계승");
             // Same direct room-loading path used by existing isolated practice tools.
-            game.StartRun();game.Player.Essences.Preview(Essence.Guard);game.Player.Essences.Confirm(out _);
+            game.StartRun();game.Player.Essences.Personalize(Essence.Guard);
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,1);
             typeof(KarmaGame).GetMethod("LoadRoom",F).Invoke(game,new object[]{true});
             Check(game.IsCombat && !ReferenceEquals(Get(hud,"entranceBoss"),game.Enemies[0]),"practice room bypasses reveal");

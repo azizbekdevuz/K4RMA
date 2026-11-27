@@ -130,9 +130,9 @@ namespace KarmaPrototype
                 FrameCeremony(focus, 11.5f, Offscreen(fallenGuardianPosition) ? 1 : 1 - Mathf.Exp(-5 * Time.deltaTime));
                 return;
             }
-            if (Phase == RunPhase.Choosing || Phase == RunPhase.PlayerFallen || Phase == RunPhase.Defeat)
+            if (Phase == RunPhase.PlayerFallen || Phase == RunPhase.Defeat)
             {
-                // Hold the combat framing through the fall and selection screen.
+                // Hold the combat framing through the player's defeat.
                 GameCamera.transform.position -= lastShake;
                 lastShake = Vector3.zero;
                 return;

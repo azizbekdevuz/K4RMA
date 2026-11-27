@@ -86,7 +86,7 @@ public static class KarmaEndingMoonChecks
     {
         game.StartRun();
         foreach (var essence in new[] { primary, (Essence)(((int)primary + 1) % 3), (Essence)(((int)primary + 2) % 3) })
-        { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
+        { game.Player.Essences.Personalize(essence); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, stage); Call(game, "LoadRoom", true);
         enemy = game.Enemies[0]; Set(enemy, "engaged", true); Set(enemy, "timer", float.MaxValue);
         game.Player.ResetForRoom(new Vector2(16, KarmaSpace.PlayerHalfHeight + 0.05f), true);

@@ -6,6 +6,19 @@ namespace KarmaPrototype
     {
         bool growthActive, personalizationProofActive;
 
+        internal void PresentCombatImitation(Essence skill, bool inherited)
+        {
+            string pose = inherited ? "Windup" : skill == Essence.Guard ? "GrowthCopyWard"
+                : skill == Essence.SwordWave ? "GrowthCopyWave" : "GrowthCopyRise";
+            PresentCombatTechnique(pose);
+        }
+
+        internal void PresentCombatTechnique(string pose)
+        {
+            PlayBody(KarmaMotionArt.Has(motionForm, pose) ? pose : "Windup");
+            ApplyDamageFlash();
+        }
+
         internal void BeginGrowth(Sprite fallen, string previousForm)
         {
             EndGuardianAction();

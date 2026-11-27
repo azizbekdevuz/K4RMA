@@ -66,6 +66,13 @@ namespace KarmaPrototype
             target.RemoveAllBindingOverrides();
             foreach (var item in pending) item.action.ApplyBindingOverride(item.index, item.binding);
         }
+        internal static bool SharesPrimaryBinding(KarmaAction first, KarmaAction second)
+        {
+            Initialize();
+            string path = actions[(int)first].bindings[0].effectivePath;
+            return !string.IsNullOrEmpty(path) && string.Equals(path,
+                actions[(int)second].bindings[0].effectivePath, StringComparison.OrdinalIgnoreCase);
+        }
         public static string BindingLabel(KarmaAction id)
         {
             Initialize();

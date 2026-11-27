@@ -87,7 +87,7 @@ public static class KarmaRisingBarrierChecks
         game.StartRun();
         foreach (var essence in empowered ? new[] { Essence.RisingSlash, Essence.Guard, Essence.SwordWave }
             : new[] { Essence.RisingSlash })
-        { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
+        { game.Player.Essences.Personalize(essence); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         Call(game, "LoadRoom", true); enemy = game.Enemies[0];
         enemy.transform.position = new Vector3(20, KarmaSpace.GuardianGroundY, 0);

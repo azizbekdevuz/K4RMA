@@ -33,19 +33,23 @@ namespace KarmaPrototype
                 trial.Clear();
                 owner.fullShield = true;
                 BreakShield();
+                owner.animator.BeginGuardTrialEntry();
                 owner.state = ActionState.Telegraph;
                 yield return owner.Wait(0.55f);
                 if (!owner.Active) yield break;
 
                 float limit = TrialRadius - KarmaSpace.Units(0.6f);
                 owner.game.Player.ConfineArena(TrialCenter - limit, TrialCenter + limit);
+                owner.animator.PresentGuardTrialTravel(owner.Position.x != TrialCenter);
                 yield return owner.Motion(new Vector2(TrialCenter, KarmaSpace.GuardianGroundY), 0.5f, Vector2.zero);
                 if (!owner.Active) yield break;
 
                 Vector2 center = new Vector2(TrialCenter, 0);
                 var dome = KarmaGuardDome.Create(owner.game, owner.effectsRoot, center, TrialRadius);
-                GuardDecoration("GuardBossVFX", "Seal", center + Vector2.up * KarmaSpace.Units(0.25f),
-                    new Vector2(TrialRadius * 2, KarmaSpace.Units(2)), new Color(1, 1, 1, 0.5f), 3);
+                // Align the centers of the seal's end ornaments with the two dome feet.
+                const float sealWidthScale = 1.108805f;
+                GuardDecoration("GuardBossVFX", "Seal", center,
+                    new Vector2(TrialRadius * 2 * sealWidthScale, KarmaSpace.Units(2)), new Color(1, 1, 1, 0.5f), 3);
                 trial.Begin(1, Mathf.Max(1, Settings.trialFailureHits) - 1);
                 Active = true;
                 // The survival trial stays invulnerable, including its parry stun and dome dissolution.
@@ -60,7 +64,7 @@ namespace KarmaPrototype
                 shield.sprite = sprite;
                 owner.animator.SetGuardTrialShield(shield);
                 // The transparent margin and aura are outside the round shield's physical rim.
-                shield.transform.localScale = Vector3.one * (2 * radius / (sprite.rect.width / sprite.pixelsPerUnit * 0.77f));
+                shield.transform.localScale = Vector3.one * (owner.animator.GuardShieldDiameter / (sprite.rect.width / sprite.pixelsPerUnit * 0.77f));
                 yield return owner.Wait(0.4f);
                 if (!owner.Active) yield break;
 
@@ -120,7 +124,10 @@ namespace KarmaPrototype
                     owner.game.PresentationShake(0.3f, 1.7f);
                     var player = owner.game.Player;
                     if (player.TakeTerrainDamage(owner.Damage * Settings.trialExplosionDamageMultiplier))
+                    {
+                        player.Stun(2f);
                         KarmaCombatVFX.SpawnSprite(owner.effectsRoot, player.Position, "HitVFX", "Burst", KarmaSpace.Units(Vector2.one * 1.8f), 0.25f);
+                    }
                     if (!owner.Active) yield break;
                 }
                 else dome.Dissolve();

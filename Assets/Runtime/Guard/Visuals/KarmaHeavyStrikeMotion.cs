@@ -17,10 +17,6 @@ namespace KarmaPrototype
         public Vector3 DamageScale { get { return damageScale; } }
         bool active, swinging, heated;
         float prepareAt, swingAt;
-        readonly Sprite[] waveDrawings;
-        float wavePoseAt = -1f;
-        bool waveReleased;
-        int waveWarningTicks;
         public string FormKey { get; private set; }
         public string CurrentPose { get; private set; }
         // Bottom edge of the supporting boot, in pixels from the top of each 768 px GD02 cell.
@@ -47,15 +43,17 @@ namespace KarmaPrototype
             get
             {
                 // Shielded GD02 reaches its raised pose during the charge and holds it through the cue.
-                int cueFrame = ShieldAway ? 3 : 2;
+                const int cueFrame = 2;
                 if (swinging)
                 {
                     int elapsed = Mathf.FloorToInt((Time.time - swingAt) * KarmaBootstrap.FramesPerSecond);
                     return Mathf.Min(4 + elapsed, 5);
                 }
+                // The trial holds one raised pose through the parry cue, then releases into 04 and 05.
+                if (ShieldAway) return 3;
                 if (heated) return cueFrame;
                 int frame = Mathf.FloorToInt((Time.time - prepareAt) * KarmaBootstrap.FramesPerSecond);
-                return Mathf.Clamp(frame, 0, ShieldAway ? cueFrame - 1 : cueFrame);
+                return Mathf.Clamp(frame, 0, cueFrame);
             }
         }
 
@@ -69,8 +67,6 @@ namespace KarmaPrototype
             FormKey = key;
             soles = key == "WardWave" ? waveSoles : key == "WardRise" ? riseSoles : key == "WardFinal" ? finalSoles : wardSoles;
             glow.Initialize(renderer, key);
-            if (key == "WardWave" || key == "WardFinal")
-                waveDrawings = KarmaArtResource.Frames(KarmaMotionArt.Root + key + "/GD02Followup");
             string[] names = { "Windup", "Downstroke", "FollowThrough" };
             foreach (var sprite in KarmaArtwork.Sprites("GuardHeavy" + key))
                 for (int i = 0; i < names.Length; i++) if (sprite.name == names[i]) poses[i] = sprite;
@@ -95,52 +91,37 @@ namespace KarmaPrototype
         public void Prepare(float chargeSeconds = 0.6f)
         {
             active = true; swinging = heated = false; prepareAt = Time.time;
-            wavePoseAt = -1f;
             glow.Prepare(chargeSeconds); Apply(0);
-        }
-        public void PrepareWave(float warningSeconds)
-        {
-            if (waveDrawings?.Length != 12 || !active || !swinging) return;
-            waveReleased = false;
-            waveWarningTicks = Mathf.Max(1, Mathf.CeilToInt(warningSeconds * KarmaBootstrap.FramesPerSecond));
-            wavePoseAt = Time.time;
-        }
-        public void ReleaseWave()
-        {
-            if (wavePoseAt < 0f) return;
-            waveReleased = true;
-            wavePoseAt = Time.time;
-        }
-        public Sprite WaveDrawing(int heavyFrame)
-        {
-            if (heavyFrame != 5 || wavePoseAt < 0f || ShieldAway) return null;
-            int tick = Mathf.FloorToInt(Mathf.Max(0f, Time.time - wavePoseAt) * KarmaBootstrap.FramesPerSecond);
-            int frame = waveReleased ? Mathf.Min(4 + tick, 11) : Mathf.Min(tick * 4 / waveWarningTicks, 3);
-            return waveDrawings[frame];
         }
         public void Heat() { heated = true; glow.Cue(); if (active && !swinging) Apply(0); }
         public void Swing() { swinging = true; swingAt = Time.time; glow.Strike(); Apply(1); }
-        public void AlignBody(int frame, Sprite sprite, Sprite boundsDrawing, bool phaseChanged)
+        public void AlignBody(int frame, Sprite[] drawings, Sprite boundsDrawing, bool phaseChanged)
         {
             RegisteredBody = picture.sprite;
+            // GD02 01 and 02 share one drawing. Use 02's visual alignment with each slot's original PPU.
+            int alignmentFrame = !ShieldAway && frame == 1 ? 2 : frame;
+            var sprite = drawings[alignmentFrame];
+            float visualScale = drawings[frame].pixelsPerUnit / sprite.pixelsPerUnit;
             // Match the Wave helmet and shield to its standing form at the same camera scale.
             var bodyScale = FormKey == "WardWave" ? scale * 0.88f : scale;
             float offsetX = 0f;
             if (FormKey == "WardFinal")
             {
-                var drawing = (ShieldAway ? trialBody : finalBody)[frame];
+                var drawing = (ShieldAway ? trialBody : finalBody)[alignmentFrame];
                 bodyScale = scale * drawing.scale;
                 offsetX = (drawing.frontBootX - sprite.pivot.x) * (scale.x - bodyScale.x) / sprite.pixelsPerUnit;
+                if (ShieldAway && frame >= 4)
+                    offsetX += scale.x * (frame == 4 ? 40f / 68f + 0.151f : 32f / 68f + 0.106f);
             }
-            int bootEdge = ShieldAway ? trialHeavySoles[frame] : soles[frame];
+            int bootEdge = ShieldAway ? trialHeavySoles[alignmentFrame] : soles[alignmentFrame];
             float soleY = sprite.rect.height - bootEdge - sprite.pivot.y;
-            picture.transform.localScale = bodyScale;
+            picture.transform.localScale = new Vector3(bodyScale.x * visualScale, bodyScale.y * visualScale, bodyScale.z);
             picture.transform.localPosition = home + new Vector3(offsetX, -soleY * bodyScale.y / sprite.pixelsPerUnit, 0);
             glow.RegisterDrawing(RegisteredBody, boundsDrawing);
             if (phaseChanged && (FormKey == "Ward" || glow.Visible))
                 glow.Sample(updateBounds: FormKey == "Ward");
         }
-        public void Stop() { active = swinging = heated = false; wavePoseAt = -1f; glow.Stop(); }
+        public void Stop() { active = swinging = heated = false; glow.Stop(); }
         public bool Show(EnemyAttack attack)
         {
             if (!active || (attack != EnemyAttack.GD02 && attack != EnemyAttack.GD05)) return false;

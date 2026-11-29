@@ -20,23 +20,6 @@ namespace KarmaPrototype
             {
                 yield return Strike(false, rearCounter: rearCounter || terrainWave != null);
                 if (!owner.Active || owner.pendingParry) yield break;
-                // Only the inherited sword-wave form gains this follow-up, at 50% HP or below.
-                if (owner.game.Player.Essences.HasRemnant(Essence.SwordWave) && owner.Health <= owner.MaxHealth * 0.5f)
-                {
-                    Vector2 waveAt = new Vector2(owner.Position.x, KarmaSpace.Units(0.65f));
-                    Vector2 waveSize = KarmaSpace.Units(new Vector2(1.2f, 0.65f));
-                    Vector2 velocity = Vector2.right * owner.direction * KarmaSpace.Units(14);
-                    const float flightTime = 0.7f;
-                    var warning = owner.PathMark(waveAt, waveAt + velocity * flightTime, waveSize);
-
-                    float waveWarning = owner.Warning(0.6f);
-                    owner.animator.PrepareHeavyWaveBody(waveWarning);
-                    yield return owner.Wait(waveWarning);
-                    warning.gameObject.SetActive(false); Destroy(warning.gameObject);
-                    owner.Attack(waveAt, velocity, waveSize, flightTime, 0.75f);
-                    owner.animator.ReleaseHeavyWaveBody();
-                    yield return owner.Wait(0.75f);
-                }
                 // Do not remove steps while their child coroutines are still building colliders.
                 if (terrainWave != null) yield return terrainWave;
                 yield return owner.Recovery(1.4f);

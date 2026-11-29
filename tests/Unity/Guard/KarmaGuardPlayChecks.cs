@@ -597,7 +597,7 @@ public static partial class KarmaGuardPlayChecks
     }
     static async Task CheckShieldDisplayPriority()
     {
-        var invulnerable = KarmaArtwork.Sprite("PlayerVFX", "Barrier");
+        var invulnerable = KarmaArtResource.First("Guard/Effects/Guard_InvulnerableBarrier");
         var gd01 = KarmaArtwork.Sprite("GuardBossVFX", "Shield");
         Check(invulnerable != null && gd01 != null, "GD01 and invulnerability shield sprites load");
         foreach (var order in new[] { new[] { Essence.Guard, Essence.RisingSlash },
@@ -1162,7 +1162,7 @@ public static partial class KarmaGuardPlayChecks
             && dome != null && dome.GetComponent<EdgeCollider2D>().pointCount == 65
             && Get<bool>(player, "confined") && enemy.Invulnerable, "GD05 forms the dome and keeps the boss invulnerable");
         var bodyBarrier = Get<SpriteRenderer>(enemy, "shieldHalo");
-        Check(bodyBarrier.enabled && bodyBarrier.sprite == KarmaArtwork.Sprite("PlayerVFX", "Barrier"),
+        Check(bodyBarrier.enabled && bodyBarrier.sprite == KarmaArtResource.First("Guard/Effects/Guard_InvulnerableBarrier"),
             "Actual GD05 invulnerability uses the sealed personal barrier");
         CaptureShieldFrame("GD05_Invulnerable_Actual");
         float protectedHp = enemy.Health;
@@ -1363,7 +1363,7 @@ public static partial class KarmaGuardPlayChecks
                     await Until(() => enemy.Stunned && !enemy.Invulnerable, 2);
                     float hp = enemy.Health;
                     enemy.TakeDamage(1);
-                    Check(enemy.Health < hp && player.Health == healthBeforeEnding && !Get<bool>(player, "confined"),
+                    Check(enemy.Health < hp && player.Health == healthBeforeEnding && !player.Stunned && !Get<bool>(player, "confined"),
                         "Zero/two hits produce a damage opening and no explosion penalty");
                     float clock = enemy.FightSeconds;
                     game.TogglePause(); await Task.Delay(100);
@@ -1387,7 +1387,16 @@ public static partial class KarmaGuardPlayChecks
                     Check(enemy.Invulnerable && Get<bool>(player, "confined") && State() == "Telegraph"
                         && player.Health == healthBeforeEnding, "Failure stops the attacks and announces a blast before applying damage");
                     int parries = player.ParryCount;
-                    await Until(() => player.Health < healthBeforeEnding, 2);
+                    float lastHealthyAt = Time.time;
+                    await Until(() =>
+                    {
+                        if (player.Health < healthBeforeEnding) return true;
+                        lastHealthyAt = Time.time;
+                        return false;
+                    }, 2);
+                    float stunUntil = Get<float>(player, "stunUntil");
+                    Check(player.Stunned && stunUntil >= lastHealthyAt + 2f && stunUntil <= Time.time + 2f,
+                        "A damaging GD05 failure blast stuns the surviving player for two seconds");
                     Check(Mathf.Abs(healthBeforeEnding - player.Health - baseDamage * settings.trialExplosionDamageMultiplier) < 0.02f
                         && player.ParryCount == parries && !enemy.Stunned, "Failure explosion deals one extra basic-hit amount and grants no boss stun");
                     var dome = UnityEngine.Object.FindAnyObjectByType<KarmaGuardDome>();
@@ -1409,7 +1418,7 @@ public static partial class KarmaGuardPlayChecks
             float safeHp = game.Player.Health;
             Call(enemy, "InterruptPattern");
             await Seconds(1.1f);
-            Check(game.Player.Health == safeHp && !pending.Active && !Get<bool>(game.Player, "confined")
+            Check(game.Player.Health == safeHp && !game.Player.Stunned && !pending.Active && !Get<bool>(game.Player, "confined")
                 && UnityEngine.Object.FindAnyObjectByType<KarmaGuardDome>() == null,
                 "Interrupting the failure tell cancels the delayed blast and releases the player");
         }

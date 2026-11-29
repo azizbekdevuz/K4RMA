@@ -40,7 +40,7 @@ namespace KarmaPrototype
                 KarmaRisingAudio.EndWarning();
                 if (owner.Active) KarmaRisingAudio.Pursuit();
                 owner.animator.StartRisingPursuit();
-                yield return owner.Motion(target, pursuit, bodyAttackSize, null, KarmaRisingArt.Get("Slash"));
+                yield return owner.Motion(target, pursuit, bodyAttackSize, showSweep: false);
                 owner.animator.EndRisingMotion();
                 // The pursuit ends in the air: drop immediately rather than resetting on the floor.
                 yield return new UP01Pattern(owner).Execute();

@@ -318,8 +318,13 @@ public static partial class KarmaGuardPlayChecks
         }
         var first = form == "WardWave" ? Frame("GD01", 1)
             : form == "WardFinal" ? Frame("Windup", 2) : Frame("GDBasic", 0);
-        CheckFrame("Attack", 0, false, first);
-        CheckFrame("Attack", 1, false, Frame("GDBasic", 1));
+        foreach (bool repeat in new[] { false, true })
+        {
+            CheckFrame("Attack", 0, repeat, first);
+            CheckFrame("Attack", 1, repeat, Frame("GDBasic", 2));
+            CheckFrame("Attack", 2, repeat, Frame("GDBasic", 3));
+            CheckFrame("Attack", 3, repeat, Frame("GDBasic", 3));
+        }
     }
 
     static void CheckTrialStride(KarmaCharacterAnimator animator, string route, int facing)

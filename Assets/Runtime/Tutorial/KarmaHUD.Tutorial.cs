@@ -43,7 +43,7 @@ namespace KarmaPrototype
             {
                 Bounds target = t.ActiveTargetBounds;
                 float reach = t.Lesson == 1
-                    ? KarmaEssences.SwordWaveSpawnOffset + KarmaTutorial.SwordWaveRange + KarmaEssences.SwordWaveRadius
+                    ? KarmaEssences.SwordWaveSpawnOffset + game.Config.swordWaveRange + KarmaEssences.SwordWaveRadius
                     : KarmaSpace.Units(2);
                 bool approach = Mathf.Abs(game.Player.Position.x - target.center.x) > target.extents.x + reach;
                 DrawTrainingTarget(target, approach);

@@ -11,7 +11,6 @@ namespace KarmaPrototype
         public bool WaitingForGuard { get; private set; }
         public bool Frozen => WaitingForGuard || Step == KarmaTutorialStep.Lesson
             || Step == KarmaTutorialStep.FinalDialogue || Step == KarmaTutorialStep.Fade;
-        internal const float SwordWaveRange = 8f * KarmaSpace.Scale;
         const float GuardDrillDelay = 0.25f;
         bool preparingGuard, inputReleaseRequired, completionConfirmed;
         int inputFrame = -1, freezeFrame, completionFrame, dialogue, strikeId, contactId, countedStrike;

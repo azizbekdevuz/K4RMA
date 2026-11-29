@@ -20,7 +20,7 @@ namespace KarmaPrototype
             shot.trainingId = ++nextTrainingId;
             shot.game = game; shot.velocity = velocity; shot.damage = damage;
             shot.radius = radius;
-            shot.remaining = maxDistance.HasValue ? maxDistance.Value / Mathf.Max(0.001f, velocity.magnitude) : 3f;
+            shot.remaining = maxDistance.HasValue ? Mathf.Max(0, maxDistance.Value) / Mathf.Max(0.001f, velocity.magnitude) : 3f;
             KarmaRemnantVFX.ProjectileLook(sr, velocity);
             KarmaCombatVFX.AttachAttack(sr, velocity, new Color(0.35f, 0.75f, 1));
             game.Projectiles.Add(shot);

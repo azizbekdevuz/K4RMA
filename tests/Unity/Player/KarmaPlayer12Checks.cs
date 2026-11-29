@@ -98,9 +98,9 @@ public static class KarmaPlayer12Checks
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));
             int frame=Time.frameCount;await Await(()=>Time.frameCount>frame+1,"Input update timeout");
         }
-        async Task Ground()
+        async Task Ground(float x = 12)
         {
-            await Keys();player.ResetForRoom(new Vector2(12,KarmaSpace.PlayerHalfHeight+0.05f),true);
+            await Keys();player.ResetForRoom(new Vector2(x,KarmaSpace.PlayerHalfHeight+0.05f),true);
             await Await(()=>!player.Airborne,"Gameplay grounding timeout");
         }
         async Task Advance(float seconds) { float end=Time.time+seconds;await Await(()=>Time.time>=end,"Gameplay clock timeout"); }
@@ -136,8 +136,12 @@ public static class KarmaPlayer12Checks
             await Keys();await Await(()=>animator.CurrentPose=="Recovery","Attack recovery missing");
             await Keys(InputKey.D);
             await Await(()=>animator.CurrentPose=="RunRecovery"||animator.CurrentPose=="Run","Attack recovery accepts movement immediately");
-            await Ground();await Keys(InputKey.L);await Await(()=>animator.CurrentPose=="SwordWave","Sword wave input missing");
-            Check(player.Essences.Cooldown(Essence.SwordWave)>0,"Sword wave uses existing technique cooldown");await Keys();
+            await Ground(-8);await Keys(InputKey.L);await Await(()=>animator.CurrentPose=="SwordWave","Sword wave input missing");
+            Check(player.Essences.Cooldown(Essence.SwordWave)>0,"Sword wave uses existing technique cooldown");
+            Check(game.Projectiles.Count == 1, "Combat input launches one sword wave");
+            await Advance(game.Config.swordWaveRange / game.Config.swordWaveSpeed + Time.fixedDeltaTime);
+            Check(game.Projectiles.Count == 0, "Combat sword wave expires in open space at its configured range");
+            await Keys();
             await Ground();await Keys(InputKey.LeftShift);await Await(()=>animator.CurrentPose=="Rising","Rising input missing");
             Check(body.linearVelocity.y>0,"Rising animation follows actual launch");await Keys();await Await(()=>!player.Airborne,"Rising landing timeout");
             await Ground();await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Guard","Guard input missing");

@@ -241,7 +241,7 @@ Inheritance	Neutral	Neutral	Idle	0	-0.379999816	1.155	3.77999973	2.46999979	-0.0
 @Neutral/Forms/Neutral	Recovery	Neutral	Recovery	0	0.08620691	1.3482759	2.93103456	2.93103456	-0.117241383
 @Neutral/Forms/Neutral	Slash	Neutral	GroundStrike	0	0.120689631	1.13793111	3	2.413793	-0.068965435
 @Neutral/Forms/Neutral	Windup	Neutral	Windup	0	-0.103448272	1.362069	2.413793	2.862069	-0.068965435
-@Neutral/Revival/Neutral	Revive00	Neutral	Death	0	0	1.42905092	3.28104973	3.28104973	0.107739553
+@Neutral/Revival/Neutral	Revive00	Neutral	Death	0	0	1.42905092	3.28104973	3.28104973	0
 @Neutral/Revival/Neutral	Revive01	Neutral	RevivePush	0	0	1.46750069	3.28104973	3.28104973	-0.173024178
 @Neutral/Revival/Neutral	Revive02	Neutral	ReviveKneel	0	0	1.326518	3.28104973	3.28104973	-0.3140068
 @Neutral/Revival/Neutral	Revive03	Neutral	ReviveRise	0	0	1.300885	3.28104973	3.28104973	-0.3396399

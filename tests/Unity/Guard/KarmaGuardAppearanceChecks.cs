@@ -197,6 +197,7 @@ public static partial class KarmaGuardPlayChecks
         Pose("BasicTell", "Telegraph", EnemyAttack.GroundStrike);
         Pose("BasicTellGuard", "Telegraph", EnemyAttack.GroundStrike, true);
         Pose("BasicAttack", "Attack", EnemyAttack.GroundStrike);
+        CheckBasicDrawings(animator, form, route, facing);
         Pose("Recover", "Recover", EnemyAttack.GroundStrike);
         Pose("RecoverGuard", "Recover", EnemyAttack.GroundStrike, true);
         Pose("Hurt", "Approach", EnemyAttack.GroundStrike, false, false, true);
@@ -285,6 +286,42 @@ public static partial class KarmaGuardPlayChecks
             AppearanceShot(animator, form, route, "Revival", "Revive_" + Mathf.RoundToInt(t * 100).ToString("00"), facing, render);
         }
     }
+    static void CheckBasicDrawings(KarmaCharacterAnimator animator, string form, string route, int facing)
+    {
+        var picture = Get<SpriteRenderer>(animator, "picture");
+        Sprite Frame(string motion, int index) => Array.Find(KarmaArtResource.Frames("Motions12/" + form + "/" + motion),
+            sprite => sprite.name == motion + "_" + index.ToString("00"));
+
+        void CheckFrame(string action, int frame, bool repeat, Sprite expected)
+        {
+            CleanAppearance(animator, facing);
+            animator.GuardianPose(action, EnemyAttack.GroundStrike, false, false);
+            Set(animator, "motionStarted", Time.time - (frame + 0.5f) / 12f);
+            animator.GuardianPose(action, EnemyAttack.GroundStrike, false, false);
+            var before = (Bounds)Call(animator, "GuardDamageBounds", picture);
+            Call(animator, "PrepareGuardBasicSwing", repeat);
+            animator.GuardianPose(action, EnemyAttack.GroundStrike, false, false);
+            var after = (Bounds)Call(animator, "GuardDamageBounds", picture);
+            Call(animator, "EndGuardBasicSwing");
+            var label = route + "/" + facing + "/basic " + action + " " + frame;
+            if (picture.sprite != expected) appearanceIssues.Add(label + ": incorrect drawing");
+            if ((after.center - before.center).sqrMagnitude > 0.00001f || (after.size - before.size).sqrMagnitude > 0.00001f)
+                appearanceIssues.Add(label + ": damage bounds changed with the drawing");
+        }
+
+        if (form == "Ward" || form == "WardWave")
+        {
+            CheckFrame("Telegraph", 0, false, KarmaArtwork.StageIdle(form));
+            CheckFrame("Telegraph", 1, false, Frame("GDBasic", 3));
+            CheckFrame("Telegraph", 2, false, Frame("GD01", form == "Ward" ? 0 : 1));
+            CheckFrame("Telegraph", 0, true, Frame("GDBasic", 3));
+        }
+        var first = form == "WardWave" ? Frame("GD01", 1)
+            : form == "WardFinal" ? Frame("Windup", 2) : Frame("GDBasic", 0);
+        CheckFrame("Attack", 0, false, first);
+        CheckFrame("Attack", 1, false, Frame("GDBasic", 1));
+    }
+
     static void CheckTrialStride(KarmaCharacterAnimator animator, string route, int facing)
     {
         var picture = Get<SpriteRenderer>(animator, "picture");

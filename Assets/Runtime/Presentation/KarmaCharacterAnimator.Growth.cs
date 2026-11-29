@@ -21,6 +21,8 @@ namespace KarmaPrototype
             return motionArt.Sample(form, motion, motion == "Idle" ? 0 : 1);
         }
 
+        internal Sprite GrowthFrame(string motion, int frame) => motionArt.Frames(motionForm, motion)[frame];
+
         internal void GrowthRevive(float progress)
         {
             if (!growthActive || picture == null) return;

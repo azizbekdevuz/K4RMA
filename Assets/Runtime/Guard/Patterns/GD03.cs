@@ -28,7 +28,7 @@ namespace KarmaPrototype
                 owner.state = ActionState.Attack; owner.animator.Attack();
 
                 var shield = KarmaVisuals.Box(owner.effectsRoot, "GD03 큰 방패 투척", origin, Vector2.one, Color.white, 26);
-                KarmaCombatVFX.ApplySprite(shield, "GuardBossVFX", "WholeHot", size, true);
+                KarmaCombatVFX.ApplySprite(shield, "GuardBossVFX", "WholeHot", Vector2.one * owner.animator.GuardShieldDiameter, true);
                 shield.sharedMaterial = KarmaVisuals.DefaultMaterial;
                 owner.animator.SetGuardThrownShield(shield);
                 Vector2 handOffset = owner.animator.GuardThrowHand - owner.Position;

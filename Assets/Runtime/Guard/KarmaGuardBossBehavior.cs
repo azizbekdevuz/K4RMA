@@ -47,7 +47,7 @@ namespace KarmaPrototype
                 gd01Shield = owner.shieldHalo.sprite;
                 barrierBreak = owner.gameObject.AddComponent<KarmaGuardBarrierBreak>();
                 barrierBreak.Initialize(owner.game, owner, owner.shieldHalo, gd01Shield);
-                invulnerableShield = KarmaArtwork.Sprite("PlayerVFX", "Barrier");
+                invulnerableShield = KarmaArtResource.First("Guard/Effects/Guard_InvulnerableBarrier");
                 if (invulnerableShield == null)
                     throw new System.InvalidOperationException("방어형 상태별 방어막 이미지가 없습니다.");
                 shieldVisualSize = KarmaSpace.Units(new Vector2(4.4f, 3.8f)) * KarmaSpace.GuardianSizeBoost;
@@ -74,15 +74,17 @@ namespace KarmaPrototype
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Guard", "Thrust", "Guard",
                         KarmaArtwork.Sprite("GuardBossVFX", "WholeHot"),
-                        KarmaGuardianGrowth.Motion.Return, new Vector2(3.6f, 3.6f), copy: "Thrust", realization: "방패를 날리면…");
+                        KarmaGuardianGrowth.Motion.Return, Vector2.one * (owner.animator.MotionForm == "WardWave" ? owner.animator.GuardShieldDiameter : 3.6f),
+                        copy: "Thrust", realization: "방패를 날리면…")
+                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield };
                 if (essence == Essence.RisingSlash)
                     return new KarmaGuardianGrowth.Technique("Windup", "ShieldBash", "Guard",
                         KarmaArtwork.Sprite("GuardSlamFan", "Impact"),
-                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…");
+                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…") { RecallPose = ("GD04", 4) };
                 return new KarmaGuardianGrowth.Technique("Guard", "ShieldBash", "Guard",
                     KarmaArtwork.Sprite("PlayerVFX", "Barrier"),
                     KarmaGuardianGrowth.Motion.Surround, new Vector2(5, 6))
-                    { FaceInIdle = new Vector2(0.504f, 0.852f) };
+                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaArtwork.Sprite("GuardBossVFX", "Seal"),

@@ -123,7 +123,9 @@ public static class KarmaPlayer12Checks
             await Reverse(InputKey.D, 1);
             await Keys();await Await(()=>animator.CurrentPose=="Idle","Run to idle");
             await Ground();
-            await Keys(InputKey.S);await Await(()=>animator.CurrentPose=="Crouch","Crouch input missing");await Keys();
+            await Keys(InputKey.S);await Advance(0.2f);
+            Check(animator.CurrentPose=="Idle","Down alone keeps the standing pose");
+            await Keys(InputKey.S,InputKey.D);await Await(()=>animator.CurrentPose=="Run","Down allows running");await Keys();
             await Keys(InputKey.Space);await Await(()=>player.Airborne,"Jump input missing");await Keys();
             await Await(()=>animator.CurrentPose=="Jump","Rising jump motion missing");
             await Await(()=>animator.CurrentPose=="Fall","Falling jump motion missing");
@@ -139,7 +141,8 @@ public static class KarmaPlayer12Checks
             await Ground();await Keys(InputKey.LeftShift);await Await(()=>animator.CurrentPose=="Rising","Rising input missing");
             Check(body.linearVelocity.y>0,"Rising animation follows actual launch");await Keys();await Await(()=>!player.Airborne,"Rising landing timeout");
             await Ground();await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Guard","Guard input missing");
-            float health=player.Health;player.TakeDamage(1);Check(player.Health==health&&player.Shielded,"Guard still blocks damage");
+            float health=player.Health;player.TakeDamage(1);Check(player.Health==health&&!player.Shielded,"First hit consumes guard without damage");
+            player.TakeDamage(1);Check(player.Health==health-1,"Second hit in the same frame gets through");
             await Ground();player.Essences.Preview(Essence.Guard);player.Essences.Confirm(out _);
             await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Parry","Counter input missing");
             int parries=player.ParryCount;player.TakeDamage(1);

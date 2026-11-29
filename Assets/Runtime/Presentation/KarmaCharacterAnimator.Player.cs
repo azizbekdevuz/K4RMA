@@ -36,6 +36,12 @@ namespace KarmaPrototype
             playerExplicitRecoveryEnd = Time.time + seconds; hurtUntil = 0;
             PlayPose(pose, seconds);
         }
+        internal void EndGuardPose()
+        {
+            if (explicitPose == "Guard")
+                poseUntil = playerExplicitRecoveryEnd = Time.time;
+        }
+
         internal void CancelPlayerActionForControl()
         {
             if (sheet != "Player") return;

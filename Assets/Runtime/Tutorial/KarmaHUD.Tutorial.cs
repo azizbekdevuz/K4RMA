@@ -23,7 +23,7 @@ namespace KarmaPrototype
                 float pulse = 0.8f + Mathf.Sin(Time.unscaledTime * 5) * 0.2f;
                 var old = GUI.color; GUI.color = new Color(1, 0.9f, 0.6f, pulse);
                 string guardKey = KarmaInput.BindingLabel(KarmaAction.Guard);
-                string instruction = guardKey == "K" ? "를 누르면 공격을 막을 수 있습니다." : " 키를 누르면 공격을 막을 수 있습니다.";
+                string instruction = guardKey == "K" ? "를 누르면 공격을 한 번 막습니다." : " 키를 누르면 공격을 한 번 막습니다.";
                 KeyPrompt(new Rect(275, 615, 730, 55), 23, true, KarmaAction.Guard, instruction); GUI.color = old;
                 return;
             }
@@ -42,8 +42,10 @@ namespace KarmaPrototype
             if (t.Step == KarmaTutorialStep.Practice && t.Lesson >= 0 && t.Lesson < 3)
             {
                 Bounds target = t.ActiveTargetBounds;
-                bool approach = t.Lesson != 1
-                    && Mathf.Abs(game.Player.Position.x - target.center.x) > target.extents.x + KarmaSpace.Units(2);
+                float reach = t.Lesson == 1
+                    ? KarmaEssences.SwordWaveSpawnOffset + KarmaTutorial.SwordWaveRange + KarmaEssences.SwordWaveRadius
+                    : KarmaSpace.Units(2);
+                bool approach = Mathf.Abs(game.Player.Position.x - target.center.x) > target.extents.x + reach;
                 DrawTrainingTarget(target, approach);
                 if (approach) DrawTutorialRouteArrow(target.center.x);
             }
@@ -68,7 +70,7 @@ namespace KarmaPrototype
                 KeyPrompt(objective, 18, true, "관문 앞에서  ", KarmaAction.Interact, "  키를 누르면 다음 시련으로 이동합니다.");
             else if (t.Step == KarmaTutorialStep.Travel && t.Lesson < 0)
                 KeyPrompt(objective, 18, true, KarmaAction.Left, " / ", KarmaAction.Right, "  이동   ·   ",
-                    KarmaAction.Down, "  앉기   ·   ", KarmaAction.Jump, "  점프");
+                    KarmaAction.Jump, "  점프");
             else if (t.Step == KarmaTutorialStep.Travel)
                 Label(objective, "다음 훈련 장소에서 수련을 이어갈 수 있습니다.", centered);
             else

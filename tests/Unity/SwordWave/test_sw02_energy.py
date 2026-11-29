@@ -794,12 +794,12 @@ enum KarmaSfxId{CombatPerfectParry,CombatGuardBlock,PlDamage,CombatBladeHit}
 static class KarmaAudio{public static void Play(KarmaSfxId id){}}
 static class KarmaSpace{public const float Scale=2;public static float Units(float n){return n*2;}public static Vector2 Units(Vector2 n){return n*2;}}
 class Node{public bool active=true;public Node parent{get{return this;}}public Vector3 localScale;public void SetActive(bool v){active=v;}}
-class Visual{public bool flipX;public Node gameObject=new Node();public Node transform=new Node();}
+class Visual{public bool flipX,enabled;public Node gameObject=new Node();public Node transform=new Node();}
 class Marker{public Node gameObject=new Node();public Node transform=new Node();}
 static class KarmaCombatVFX{public static Visual SpawnSprite(object w,Vector2 p,string g,string n,Vector2 s,float t){return null;}}
 static class KarmaVisuals{public static void Flash(object w,Vector2 p,Vector2 s,Color c){}}
 static class KarmaProjectile{public static void Spawn(params object[] values){}}
-class Animator{public void BeginBasicLink(float t){}public void PlayPlayerAction(string p,float t){}public void Hurt(){}public void StartDamageFlash(float t){}public void PrepareBasicAttack(float t,bool m){}public void PlayPose(string p,float t){}public void BeginBasicRelease(float t,int s){}}
+class Animator{public void EndGuardPose(){}public void BeginBasicLink(float t){}public void PlayPlayerAction(string p,float t){}public void Hurt(){}public void StartDamageFlash(float t){}public void PrepareBasicAttack(float t,bool m){}public void PlayPose(string p,float t){}public void BeginBasicRelease(float t,int s){}}
 class EssencesStub{public void NotifyUnique(Essence e){}}
 class Tutorial{public void GuardBlocked(){}}
 class TechniqueConfig{public float counterDamage=3;}
@@ -811,11 +811,13 @@ CONTACT
 GEOMETRY
 TECHNIQUES
 class Player{
- public Game game;public float Health=160,invulnerableUntil;public bool Shielded,TestInvincible;public int ParryCount,Facing=1;
+ public Game game;public float Health=160,invulnerableUntil,guardUntil;public bool Shielded=>Time.time<guardUntil;public bool TestInvincible;
+ Visual aura=new Visual();public int ParryCount,Facing=1;
  public Vector2 Position;public Bounds DamageBounds{get{return new Bounds{center=Position,extents=new Vector2(.6f,1.6f)};}}
  public KarmaTechniqueState techniques=new KarmaTechniqueState();Animator animator=new Animator();EssencesStub Essences=new EssencesStub();
  void FaceAction(){}void CancelAirSlash(){}public void Stun(float t){}public void BeginCounterAt(float t){techniques.ArmCounter(t,1);}
  public void TakeCrowdControlHit(float a,int kind,float seconds,Vector2 p,bool c,float? hitAt){throw new Exception("unexpected crowd control");}
+ BLOCK_ATTACK
  DAMAGE
 }
 class Behavior{
@@ -833,7 +835,8 @@ class Shot{public Visual Visual=new Visual();public Node gameObject=new Node();p
  public bool Alive{get{return Active;}}public Vector2 ClosestDamagePoint(Vector2 p){return Position;}public Bounds DamageBounds{get{return new Bounds{center=Position};}}public void TakeDamage(float n){}
  public float Warning(float n){return n;}public Marker Mark(string n,Vector2 c,Vector2 z){warnings.Add(c);return new Marker();}
  public IEnumerator Wait(float n){yield return n;}public IEnumerator Recovery(float n){yield return n;}
- public Shot Attack(Vector2 c,Vector2 v,Vector2 z,float life,float damage,KarmaAttackContact contact){var s=new Shot{at=clock,center=c,size=z,life=life,damage=damage*16.1f,contact=contact};shots.Add(s);if(mode==5&&shots.Count==1)game.Player.techniques.ArmCounter(clock,1);return s;}
+ public Shot Attack(Vector2 c,Vector2 v,Vector2 z,float life,float damage,KarmaAttackContact contact){var s=new Shot{at=clock,center=c,size=z,life=life,damage=damage*16.1f,contact=contact};shots.Add(s);if(mode==5&&shots.Count==1)game.Player.techniques.ArmCounter(clock,1);
+  if(mode==8||(mode==1&&shots.Count==1)||(mode==2&&shots.Count==2))game.Player.guardUntil=clock+life;return s;}
  TRY_HIT
  RESOLVE
  public void Tick(float t){clock=Time.time=t;
@@ -843,7 +846,6 @@ class Shot{public Visual Visual=new Visual();public Node gameObject=new Node();p
    var s=shots[i];if(!s.gameObject.active||t<s.at||t>=s.at+s.life)continue;
    if(lateFirst&&i==0&&t<s.at+s.life-.00002f)continue;
    var p=game.Player;p.Position=mode==3&&i==0?new Vector2(100,100):s.center;
-   p.Shielded=mode==8||(mode==1&&i==0)||(mode==2&&i==1);
    if(mode==4&&i==0)p.invulnerableUntil=s.at+.6f;
    float before=p.Health;
    TryAttackHit(s.center,s.center,s.size,s.damage,s.contact,0);
@@ -882,6 +884,7 @@ public class HealthProbe{
             ("CONTACT", "Core/KarmaBossRules.cs", "public sealed class KarmaAttackContact"),
             ("GEOMETRY", "Core/KarmaBossRules.cs", "public static class KarmaBossGeometry"),
             ("TECHNIQUES", "Core/KarmaTechniqueState.cs", "public sealed class KarmaTechniqueState"),
+            ("BLOCK_ATTACK", "Player/KarmaPlayer.Defense.cs", "internal bool TryBlockAttack()"),
             ("DAMAGE", "Player/KarmaPlayer.Defense.cs", "internal void TakeDamage(float damage, bool counterDamage"),
             ("TRY_HIT", "Combat/KarmaEnemy.Presentation.cs", "public void TryAttackHit("),
             ("RESOLVE", "Combat/KarmaEnemy.Presentation.cs", "void ResolveAttackHit("),

@@ -7,6 +7,8 @@ namespace KarmaPrototype
     // The director asks this component to personalize an essence.
     public sealed class KarmaEssences : MonoBehaviour, ISerializationCallbackReceiver
     {
+        internal const float SwordWaveSpawnOffset = 0.7f * KarmaSpace.Scale;
+        internal const float SwordWaveRadius = 0.25f * KarmaSpace.Scale;
         KarmaProgressionState progression = new KarmaProgressionState();
         [SerializeField, HideInInspector] List<Essence> acquiredOrder = new List<Essence>();
         public void OnBeforeSerialize()
@@ -58,8 +60,9 @@ namespace KarmaPrototype
                 case Essence.SwordWave:
                     readyAt[0] = Time.time + c.swordWaveCooldown;
                     player.BeginSwordWave();
-                    KarmaProjectile.Spawn(game, player.Position + Vector2.right * player.Facing * KarmaSpace.Units(0.7f),
-                        Vector2.right * player.Facing * c.swordWaveSpeed, c.swordWaveDamage, c.swordWaveColor, KarmaSpace.Units(0.25f));
+                    KarmaProjectile.Spawn(game, player.Position + Vector2.right * player.Facing * SwordWaveSpawnOffset,
+                        Vector2.right * player.Facing * c.swordWaveSpeed, c.swordWaveDamage, c.swordWaveColor, SwordWaveRadius,
+                        game.Tutorial != null ? (float?)KarmaTutorial.SwordWaveRange : null);
                     break;
                 case Essence.RisingSlash:
                     readyAt[1] = Time.time + c.risingSlashCooldown;

@@ -35,7 +35,6 @@ MonoBehaviour:
     - {fileID: -46325224, guid: 13252d6c74dec4b5cbf63aea09588f16, type: 3}
     - {fileID: -842377239, guid: c7a34cb91ab454b7094bb4c67184c5c9, type: 3}
     - {fileID: 1778125743, guid: 0e94955ea4c7842d4a9f134c9cfeb00b, type: 3}
-    - {fileID: -1361924763, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
     poses:
     - Idle
     - Run
@@ -56,7 +55,6 @@ MonoBehaviour:
     - Pierce
     - AirSlash
     - Riposte
-    - Crouch
   - id: Neutral
     source: Assets/Arts/Resources/Motions12/BodyPoses.txt
     sprites:

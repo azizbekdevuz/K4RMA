@@ -30,12 +30,15 @@ public sealed class KarmaFramePacingProbe : MonoBehaviour
         new GameObject("Standalone frame pacing probe").AddComponent<KarmaFramePacingProbe>();
     }
 
-    readonly HashSet<string> masterMotions = new HashSet<string>();
-    SpriteRenderer endingMaster;
+    MeshRenderer endingMaster;
+    bool masterVisible;
     void ObserveMaster()
     {
-        if (endingMaster == null || !endingMaster.enabled || endingMaster.sprite == null) return;
-        masterMotions.Add(endingMaster.sprite.texture.name);
+        if (masterVisible || endingMaster == null || !endingMaster.enabled) return;
+        var properties = new MaterialPropertyBlock();
+        endingMaster.GetPropertyBlock(properties);
+        var expected = KarmaArtwork.StageIdle("Master").texture;
+        masterVisible = expected != null && properties.GetTexture("_MainTex") == expected;
     }
 
     void FixedUpdate() => ticks++;
@@ -68,7 +71,7 @@ public sealed class KarmaFramePacingProbe : MonoBehaviour
         var guardian = game.Enemies[0];
         game.EnemyDefeated(guardian, guardian.transform.Find("Artwork"));
         var ending = FindAnyObjectByType<KarmaEndingPresentation>();
-        endingMaster = ending.transform.Find("Master").GetComponent<SpriteRenderer>();
+        endingMaster = ending.transform.Find("Master performance").GetComponent<MeshRenderer>();
         yield return Measure(game, RunPhase.Ending);
         double deadline = Time.realtimeSinceStartupAsDouble + 90;
         while (!game.EndingCompleted && Time.realtimeSinceStartupAsDouble < deadline)
@@ -79,11 +82,8 @@ public sealed class KarmaFramePacingProbe : MonoBehaviour
         bool finished = game.EndingCompleted;
         var failures = new List<string>();
         var results = new List<string>();
-        foreach (var motion in new[] {"Breath", "MasterLift", "MasterTeach", "Reply", "Farewell"})
-        {
-            results.Add("Master/" + motion + " visible " + masterMotions.Contains(motion));
-            if (!masterMotions.Contains(motion)) failures.Add("Missing ending master motion " + motion);
-        }
+        results.Add("Ending master visible " + masterVisible);
+        if (!masterVisible) failures.Add("Ending master was never visible");
         if (!finished) failures.Add("Ending timeline did not finish");
         foreach (var name in KarmaPlayerTimeline.Motions.Select(m => m.Name).Concat(new[] { "Dash", "AirSlash", "Transition" }))
         {

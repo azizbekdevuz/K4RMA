@@ -19,6 +19,7 @@ namespace KarmaPrototype
         // The lower edges of the front planks meet 101 pixels above the texture's bottom edge.
         const float DummyBaseNotchInset = 101f / 1536f;
         public const float RoomWidth = 50;
+        internal const float Left = -RoomWidth / 2;
         public const float Right = 75;
         public const float FinalGate = 59;
         public static void Build(KarmaTutorial tutorial, out KarmaTrainingTarget[] targets, out GameObject[] barriers)
@@ -29,7 +30,7 @@ namespace KarmaPrototype
             // Place the master on the ground in front of the dojo steps.
             Picture(parent, "Master", new Vector2(-12, MasterGroundCenter(4.8f)), new Vector2(4.39f, 4.8f), 2);
             BuildGround(parent);
-            Solid(parent, "수련길 시작", new Vector2(-25, 10), new Vector2(1, 30)).GetComponent<SpriteRenderer>().enabled = false;
+            Solid(parent, "수련길 시작", new Vector2(Left, 10), new Vector2(1, 30)).GetComponent<SpriteRenderer>().enabled = false;
             Solid(parent, "수련길 끝", new Vector2(Right, 10), new Vector2(1, 30)).GetComponent<SpriteRenderer>().enabled = false;
             targets = new KarmaTrainingTarget[4]; barriers = new GameObject[4];
             for (int i = 0; i < 4; i++)

@@ -62,17 +62,10 @@ namespace KarmaPrototype
         }
         float FollowX(float desiredX, float halfWidth)
         {
-            if (StageIndex > 0)
-            {
-                float frameLeft = Mathf.Max(KarmaStage.ArenaLeft, stageBackgroundBounds.min.x);
-                float frameRight = Mathf.Min(KarmaStage.ArenaRight, stageBackgroundBounds.max.x);
-                return frameRight - frameLeft <= halfWidth * 2 ? (frameLeft + frameRight) * 0.5f
-                    : Mathf.Clamp(desiredX, frameLeft + halfWidth, frameRight - halfWidth);
-            }
-
-            float left = Mathf.Max(KarmaStage.ArenaLeft, paintedBackgroundBounds.min.x + halfWidth);
-            float right = Mathf.Min(KarmaStage.ArenaRight, paintedBackgroundBounds.max.x - halfWidth);
-            return left <= right ? Mathf.Clamp(desiredX, left, right) : paintedBackgroundBounds.center.x;
+            float left = Mathf.Max(KarmaStage.ArenaLeft, stageBackgroundBounds.min.x);
+            float right = Mathf.Min(KarmaStage.ArenaRight, stageBackgroundBounds.max.x);
+            return right - left <= halfWidth * 2 ? (left + right) * 0.5f
+                : Mathf.Clamp(desiredX, left + halfWidth, right - halfWidth);
         }
 
         // The combat frame is a crop of the panorama. Film edge kills against
@@ -215,6 +208,12 @@ namespace KarmaPrototype
             if (IsCombat && !Paused && Time.time < presentationShakeUntil)
                 lastShake += new Vector3(Mathf.Sin(Time.time * 83), Mathf.Sin(Time.time * 67) * 0.5f, 0)
                     * Config.Techniques.hitShakeStrength * KarmaPreferences.ScreenShake * presentationShakeStrength;
+            if (StageIndex == 0 && hasStageBackground && lastShake.x != 0)
+            {
+                float halfWidth = GameCamera.orthographicSize * GameCamera.aspect;
+                float x = GameCamera.transform.position.x;
+                lastShake.x = FollowX(x + lastShake.x, halfWidth) - FollowX(x, halfWidth);
+            }
             GameCamera.transform.position += lastShake;
         }
     }

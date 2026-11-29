@@ -24,7 +24,6 @@
 | [Player_AirborneFall_24fps](Player/Player_AirborneFall_24fps.png) | 플레이어 공중 피격 낙하 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/AirborneFall.png` | 4장 · AirborneFall_00 → AirborneFall_03 |
 | [Player_AirborneRise_24fps](Player/Player_AirborneRise_24fps.png) | 플레이어 공중 피격 상승 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/AirborneRise.png` | 4장 · AirborneRise_00 → AirborneRise_03 |
 | [Player_Attack_24fps](Player/Player_Attack_24fps.png) | 플레이어 기본 공격 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/Attack.png` | 6장 · Attack_00 → Attack_05 |
-| [Player_Crouch_24fps](Player/Player_Crouch_24fps.png) | 플레이어 웅크리기 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/Crouch.png` | 3장 · Crouch_00 → Crouch_02 |
 | [Player_Death_24fps](Player/Player_Death_24fps.png) | 플레이어 사망 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/Death.png` | 16장 · Death_00 → Death_15 |
 | [Player_DownLoop_24fps](Player/Player_DownLoop_24fps.png) | 플레이어 넘어진 상태 유지 동작 · `KarmaCharacterAnimator / LoadNativePlayerPose` | `Player/Native24/DownLoop.png` | 4장 · DownLoop_00 → DownLoop_03 |
 | [Player_Fall_24fps](Player/Player_Fall_24fps.png) | 엔딩 낙하 전용 시트 · `KarmaPlayer.Ending / BeginEndingPoses` | `Player/Native24/Fall.png` | 4장 · Fall_00 → Fall_03 |

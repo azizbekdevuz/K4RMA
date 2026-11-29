@@ -112,7 +112,6 @@ namespace KarmaPrototype
             ClearStatus();
             move = 0; jumpBufferedUntil = 0; airSlashBufferedUntil = 0;
             guardUntil = invulnerableUntil = 0;
-            Crouching = false;
             body.linearVelocity = new Vector2(0, Mathf.Min(0, body.linearVelocity.y));
             art.gameObject.SetActive(true);
             animator.Die();
@@ -143,7 +142,6 @@ namespace KarmaPrototype
             body.linearVelocity = Vector2.zero;
             ResetLandingAudio();
             move = 0; jumpBufferedUntil = 0; lastGrounded = -10; nextSword = 0;
-            Crouching = false;
             separatingForCeremony = false; ceremonyMove = 0;
             invulnerableUntil = guardUntil = 0;
             CancelAirSlash();

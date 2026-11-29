@@ -22,7 +22,7 @@ namespace KarmaPrototype.EditorTools
 
         public static void ImportLocomotion(string sourceFolder)
         {
-            var names = new[] { "Run", "Jump", "Land", "Crouch" };
+            var names = new[] { "Run", "Jump", "Land" };
             foreach (string name in names)
             {
                 string path = KarmaMotionSheetImport.SheetPath("Player", name);

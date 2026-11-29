@@ -94,6 +94,12 @@ public static class KarmaCinematicSkipChecks
             && game.CanMove && game.AllowsPlayerActions && game.IsCombat && Time.timeScale == 1,
             "Arrival speech leaves the simulation running");
         Vector2 at = game.Player.Position;
+        var guardian = game.Enemies[0];
+        var picture = guardian.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
+        float visibleFacing = picture.transform.TransformVector(picture.flipX ? Vector3.left : Vector3.right).x;
+        float towardPlayer = Mathf.Sign(at.x - guardian.Position.x);
+        Check(guardian.FightSeconds == 0 && guardian.Facing == towardPlayer && visibleFacing * towardPlayer > 0,
+            "Neutral guardian faces the player before engagement during the arrival speech");
         await Keys(Key.D, Key.J, Key.L);
         await Wait(0.2f);
         Check(Mathf.Abs(game.Player.Position.x - at.x) < 0.02f && game.Projectiles.Count == 0

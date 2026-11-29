@@ -36,7 +36,7 @@ namespace KarmaPrototype
             public virtual bool PlaysOwnStunSound => false;
             public virtual Sprite StunSprite { get { return KarmaArtwork.Sprite("HitVFX", "Burst"); } }
             public virtual float ParryStunSeconds { get { return 2; } }
-            public virtual void Initialize() { }
+            public virtual void Initialize() { Face(owner.game.Player.Position.x - owner.Position.x); }
             public virtual KarmaBossAttack CreateAttackComponent(GameObject target)
             { return target.AddComponent<KarmaBossAttack>(); }
             public virtual List<EnemyAttack> BuildCycle(IReadOnlyList<Essence> inherited)

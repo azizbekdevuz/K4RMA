@@ -53,7 +53,7 @@ public static class KarmaPlayerLocomotionChecks
             Check(at >= 0 && at + 1 < args.Length, "Pass -locomotionSheets <folder>");
             KarmaPrototype.EditorTools.KarmaPlayerAnimationAssets.ImportLocomotion(args[at + 1]);
             VerifyAssets();
-            Debug.Log("LOCOMOTION IMPORT PASS: four sheets, exact grid/PPU/pivot, seven existing pose keys; Idle untouched.");
+            Debug.Log("LOCOMOTION IMPORT PASS: three sheets, exact grid/PPU/pivot, six existing pose keys; Idle untouched.");
             EditorApplication.Exit(0);
         }
         catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
@@ -63,7 +63,7 @@ public static class KarmaPlayerLocomotionChecks
         foreach (string folder in new[] { "Player/Animation", "Player/Animation12" })
         {
             var library = Resources.Load<KarmaSpriteLibrary>(folder + "/Frames");
-            foreach (string name in new[] { "Run", "JumpStart", "Jump", "Apex", "Fall", "Land", "Crouch" })
+            foreach (string name in new[] { "Run", "JumpStart", "Jump", "Apex", "Fall", "Land" })
             {
                 var sequence = library.All(name);
                 if (sequence.Length == 0 && folder == "Player/Animation") continue;
@@ -107,12 +107,9 @@ public static class KarmaPlayerLocomotionChecks
             a.Pose(1, false); Expect("Land", "Land_00");
             At(.049f); a.Pose(1, false); Expect("Land", "Land_00"); At(.085f); a.Pose(1, false); Expect("Land", "Land_01");
             Field("landedUntil", Time.time - .001f); a.Pose(0, false); Check(a.CurrentPose == "Idle", "Land to preserved Idle");
-            a.Pose(0, false, 0, true); Expect("Crouch", "Crouch_00"); At(.043f); a.Pose(0, false, 0, true); Expect("Crouch", "Crouch_00");
-            At(.126f); a.Pose(0, false, 0, true); Expect("Crouch", "Crouch_01"); At(2); a.Pose(0, false, 0, true); Expect("Crouch", "Crouch_01");
-            a.Pose(0, false); Check(a.CurrentPose == "Idle", "Crouch release restores Idle immediately");
-            a.Attack(); a.Pose(0, false, 0, true); Check(a.CurrentPose == "Attack", "Attack wins over crouch");
+            a.Attack(); a.Pose(0, false); Check(a.CurrentPose == "Attack", "Attack wins over idle");
             a.Hurt(); a.Pose(1, true, 4); Check(a.CurrentPose == "AirKnockback", "Hurt wins over attack and jump");
-            a.Die(); a.Pose(1, false, 0, true); Check(a.CurrentPose == "Death", "Death remains highest priority");
+            a.Die(); a.Pose(1, false); Check(a.CurrentPose == "Death", "Death remains highest priority");
         }
         finally { UnityEngine.Object.DestroyImmediate(probe); }
     }
@@ -158,8 +155,10 @@ public static class KarmaPlayerLocomotionChecks
             await Hold("RunRight", .65f, Key.D); Check(animator.CurrentPose == "Run", "Actual right movement");
             await Hold("StopRight", .2f); Check(animator.CurrentPose == "Idle", "Run release to Idle");
             await Hold("RunLeft", .65f, Key.A); await Hold("StopLeft", .2f); Check(animator.CurrentPose == "Idle", "Left movement to Idle");
-            await Hold("Crouch", .4f, Key.S); Check(player.Crouching && picture.sprite.name == "Crouch_01", "Actual crouch held on final drawing");
-            await Hold("CrouchRelease", .15f); Check(!player.Crouching && animator.CurrentPose == "Idle", "Actual crouch release");
+            await Hold("DownIdle", .4f, Key.S); Check(animator.CurrentPose == "Idle", "Down alone stays idle");
+            float startX = player.Position.x;
+            await Hold("DownRight", .3f, Key.S, Key.D);
+            Check(animator.CurrentPose == "Run" && player.Position.x > startX, "Down allows horizontal movement");
             await Hold("JumpPress", .05f, Key.Space); await Hold("JumpAndLand", 1.5f);
             Check(!player.Airborne && animator.CurrentPose == "Idle", "Jump and landing return to Idle");
             await Hold("MovingJumpPress", .05f, Key.D, Key.Space); await Hold("MovingJumpAndLand", 1.5f, Key.D);
@@ -167,7 +166,7 @@ public static class KarmaPlayerLocomotionChecks
             Check(observed.Any(s => s.Contains("/Jump/Jump_")) && observed.Any(s => s.Contains("/Apex/Apex_00")) && observed.Any(s => s.Contains("/Fall/Fall_")), "Actual jump ascent/apex/descent");
             Check(observed.Any(s => s.Contains("JumpAndLand/Land/Land_00")) && observed.Any(s => s.Contains("JumpAndLand/Land/Land_01")), "Actual landing displays both drawings, including moving landing");
             Check(observed.Any(s => s.StartsWith("MovingJumpAndLand/Land/")), "Landing is visible while movement continues");
-            File.WriteAllText(Output + "/result.txt", "PASS: exact import settings and phase mapping; Run 8 frames at 12 FPS, Jump velocity phases, Land 0.10s, Crouch 0.125s/hold/release; attack/hurt/death priorities; actual Play Mode movement both directions, stationary/moving jump, both landing drawings and return to preserved Idle. Validation capture uses a 1/60s simulation step only in the test.\n");
+            File.WriteAllText(Output + "/result.txt", "PASS: exact import settings and phase mapping; Run 8 frames at 12 FPS, Jump velocity phases, Land 0.10s, down input preserves idle and horizontal movement; attack/hurt/death priorities; actual Play Mode movement both directions, stationary/moving jump, both landing drawings and return to preserved Idle. Validation capture uses a 1/60s simulation step only in the test.\n");
             exit = 0;
         }
         catch (Exception e) { File.WriteAllText(Output + "/result.txt", "FAIL: " + e); Debug.LogException(e); }

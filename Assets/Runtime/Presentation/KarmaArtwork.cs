@@ -232,13 +232,14 @@ namespace KarmaPrototype
             float frameHeight = 50 * original.rect.height / original.rect.width;
             // The extended mountain image keeps Background.png's original center pixels,
             // so its ground row stays at the original 0.74 vertical position.
-            float floorFromTop = mountain ? 0.74f : 0.8f;
+            const float combatFloorFromTop = 0.8f;
+            float artworkFloorFromTop = mountain ? 0.74f : combatFloorFromTop;
             float width = frameWidth * coverage, height = frameHeight * coverage;
             // Fill the camera's existing coverage using one scale, preserving the painted proportions.
             float scale = Mathf.Max(width / sprite.bounds.size.x, height / sprite.bounds.size.y);
             width = sprite.bounds.size.x * scale;
             height = sprite.bounds.size.y * scale;
-            floorFromTop = (coverage - 1) / (2f * coverage) + floorFromTop / coverage;
+            float floorFromTop = (coverage - 1) / (2f * coverage) + artworkFloorFromTop / coverage;
             var center = new Vector3(20, 0, 0);
             var go = new GameObject(mountain ? "Mountain dojo artwork" : "Trial hall artwork");
             go.transform.SetParent(parent, false);
@@ -249,9 +250,16 @@ namespace KarmaPrototype
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite; renderer.sortingOrder = -20; KarmaVisuals.ApplyMaterial(renderer);
             KarmaMoonArtwork.Apply(renderer, mountain);
-            if (game != null) game.FrameStageBackground(coverage > 1
-                ? new Bounds(renderer.bounds.center, new Vector3(frameWidth, frameHeight, renderer.bounds.size.z))
-                : renderer.bounds, renderer.bounds);
+            if (game != null)
+            {
+                var painting = renderer.bounds;
+                // Align the combat camera to the same floor height on both panoramas.
+                var combatCenter = painting.center;
+                combatCenter.y += (combatFloorFromTop - artworkFloorFromTop) * height / coverage;
+                game.FrameStageBackground(coverage > 1
+                    ? new Bounds(combatCenter, new Vector3(frameWidth, frameHeight, painting.size.z))
+                    : painting, painting);
+            }
             return true;
         }
     }

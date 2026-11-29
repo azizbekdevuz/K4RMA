@@ -14,7 +14,9 @@ namespace KarmaPrototype
         {
             swordBasicArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + motionForm);
             if (swordBasicArt == null || swordBasicArt.idle == null || swordBasicArt.blade == null
-                || swordBasicArt.poses.Length != 6 || swordBasicArt.sockets.Length != 6 || swordBasicArt.angles.Length != 6)
+                || swordBasicArt.poses.Length != 6 || swordBasicArt.sockets.Length != 6 || swordBasicArt.angles.Length != 6
+                || swordBasicArt.rangedPoses == null || swordBasicArt.rangedPoses.Length != 6
+                || System.Array.Exists(swordBasicArt.rangedPoses, sprite => sprite == null))
                 throw new System.InvalidOperationException("Missing SwordWave basic artwork: " + motionForm);
             var node = new GameObject("Basic rigid blade");
             node.transform.SetParent(picture.transform, false);
@@ -25,6 +27,11 @@ namespace KarmaPrototype
 
         void DrawSwordBasicArt(EnemyAttack attack)
         {
+            if (SwordBodyAction == "BasicRanged")
+            {
+                DrawSwordRangedBasic();
+                return;
+            }
             int frame;
             if (!SwordBodyReleased)
                 frame = SwordBodyAge < KarmaBootstrap.Step ? 0
@@ -33,6 +40,26 @@ namespace KarmaPrototype
             displayForm = motionForm;
             displayMotion = SwordPatternMotion(attack);
             ShowSwordBasicDrawing(frame, BasicReleaseAge);
+        }
+
+        void DrawSwordRangedBasic()
+        {
+            // Lift on the last warning beat and plant the lead foot on the projectile event.
+            swordBasicDrawing = -1;
+            int frame;
+            if (!SwordBodyReleased)
+            {
+                frame = SwordBodyAge < SwordFrameTime(SwordBodyDuration - KarmaBootstrap.Step) ? 4 : 0;
+            }
+            else
+            {
+                int beat = Mathf.FloorToInt(BasicReleaseAge * KarmaBootstrap.FramesPerSecond);
+                frame = beat < 3 ? 1 + beat : beat == 3 ? 5 : -1;
+            }
+            displayForm = motionForm;
+            displayMotion = "SWBasicRanged";
+            picture.sprite = displaySprite = frame < 0 ? swordBasicArt.idle : swordBasicArt.rangedPoses[frame];
+            RegisterSwordAppearance();
         }
 
         static int BasicReleaseDrawing(float elapsed)

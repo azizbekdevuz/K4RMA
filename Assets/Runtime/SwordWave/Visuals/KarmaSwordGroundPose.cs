@@ -13,6 +13,20 @@ namespace KarmaPrototype
         SpriteRenderer picture;
         Sprite[] drawings;
         Sprite idleShield;
+        readonly Sprite[] forearms = new Sprite[3];
+        // X, top and bottom in the source plunge cells. The strip follows the
+        // outline of the off hand and bracer where they cross the shield.
+        static readonly Vector3[][] ForearmEdges = {
+            new Vector3[] {new(136,190,197),new(144,182,201),new(149,180,203),new(159,176,199),
+                new(169,169,198),new(174,167,195),new(180,162,183),new(189,154,179),
+                new(199,147,173),new(207,143,164),new(223,135,159),new(239,128,153)},
+            new Vector3[] {new(97,213,218),new(104,204,227),new(111,200,228),new(122,197,222),
+                new(136,189,217),new(150,182,205),new(163,172,198),new(177,163,190),
+                new(186,155,183),new(201,151,174),new(219,144,163),new(230,139,158)},
+            new Vector3[] {new(136,195,205),new(144,190,211),new(152,184,212),new(166,176,211),
+                new(174,172,205),new(185,165,189),new(191,159,186),new(203,152,180),
+                new(216,142,172),new(229,132,162),new(242,128,155)}
+        };
         struct GripPose
         {
             public Vector2 source, target;
@@ -53,6 +67,45 @@ namespace KarmaPrototype
             return (new Vector2(p.x, s.rect.height - p.y) - s.pivot) / s.pixelsPerUnit;
         }
         internal Vector2 Grip(int frame) => grips[frame].target;
+
+        internal Sprite Forearm(int frame)
+        {
+            int index = frame - 3;
+            if (forearms[index] != null) return forearms[index];
+            var source = art.poses[frame];
+            var edges = ForearmEdges[index];
+            var arm = Instantiate(source);
+            arm.name = "SW03 shield forearm"; arm.hideFlags = HideFlags.HideAndDontSave;
+            int vertexCount = 2 * edges.Length;
+            arm.SetVertexCount(vertexCount);
+            var vertices = new NativeArray<Vector3>(vertexCount, Allocator.Temp);
+            var uv = new NativeArray<Vector2>(vertexCount, Allocator.Temp);
+            var triangles = new NativeArray<ushort>(6 * (edges.Length - 1), Allocator.Temp);
+            try
+            {
+                for (int i = 0; i < edges.Length; i++)
+                {
+                    var edge = edges[i];
+                    int v = i * 2;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var pixel = new Vector2(edge.x, source.rect.height - (side == 0 ? edge.y : edge.z));
+                        vertices[v + side] = Point((pixel - source.pivot) / source.pixelsPerUnit, frame);
+                        uv[v + side] = new Vector2((source.rect.x + pixel.x) / source.texture.width,
+                            (source.rect.y + pixel.y) / source.texture.height);
+                    }
+                    if (i == edges.Length - 1) break;
+                    int t = 6 * i;
+                    triangles[t] = (ushort)v; triangles[t + 1] = (ushort)(v + 1); triangles[t + 2] = (ushort)(v + 2);
+                    triangles[t + 3] = (ushort)(v + 2); triangles[t + 4] = (ushort)(v + 1); triangles[t + 5] = (ushort)(v + 3);
+                }
+                arm.SetVertexAttribute(VertexAttribute.Position, vertices);
+                arm.SetVertexAttribute(VertexAttribute.TexCoord0, uv);
+                arm.SetIndices(triangles);
+            }
+            finally { vertices.Dispose(); uv.Dispose(); triangles.Dispose(); }
+            return forearms[index] = arm;
+        }
 
         // Reuse the intact shield painted on WaveFinal's idle texture. The
         // convex outline excludes the skirt and shoulder behind its left rim.
@@ -164,6 +217,7 @@ namespace KarmaPrototype
         void OnDestroy()
         {
             if (idleShield != null) Destroy(idleShield);
+            foreach (var arm in forearms) if (arm != null) Destroy(arm);
             if (drawings != null) foreach (var drawing in drawings) if (drawing != null) Destroy(drawing);
         }
     }

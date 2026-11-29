@@ -18,7 +18,7 @@ public static class KarmaSwordCastRecoveryChecks
     const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     static KarmaGame game;
     static KarmaEnemy enemy;
-    const string UltimateOutput = "Temp/sw05-final-downcut";
+    const string UltimateOutput = "Temp/sw05-wavefinal-action";
     static bool started, preparing, ultimateCheck, volleyCheck, highChargeCheck;
     static string CaptureFolder => highChargeCheck ? "Temp/sw02-wave-smooth-cast" : volleyCheck ? "Temp/sw01-cast-review" : ultimateCheck ? UltimateOutput : Output;
     static int capture;
@@ -28,6 +28,7 @@ public static class KarmaSwordCastRecoveryChecks
     static KarmaSwordCastRecoveryChecks() { EditorApplication.update += Pump; }
     static void Pump()
     {
+        if (started && (ultimateCheck || volleyCheck)) { EditorApplication.QueuePlayerLoopUpdate(); return; }
         if (!File.Exists(Output + "/run.flag")) return;
         string request = File.ReadAllText(Output + "/run.flag").Trim();
         ultimateCheck = request == "sw05-downcut";
@@ -174,111 +175,180 @@ public static class KarmaSwordCastRecoveryChecks
         try
         {
             camera.targetTexture = rt; camera.rect = new Rect(0, 0, 1, 1); camera.aspect = 1280f / 720;
-            camera.orthographicSize = 8;
-            camera.transform.position = new Vector3(enemy.Position.x + 4, 7, cameraPosition.z);
+            if (!ultimateCheck)
+            {
+                camera.orthographicSize = 8;
+                camera.transform.position = new Vector3(enemy.Position.x + 4, 7, cameraPosition.z);
+            }
             if (follow != null)
             {
-                Vector3 centre = follow.TransformPoint(Vector3.up * (highChargeCheck ? 2.1f : 1.5f));
-                camera.orthographicSize = (highChargeCheck ? 2.85f : 2.35f) * Mathf.Abs(follow.lossyScale.y);
+                float bodyScale = Mathf.Abs(follow.lossyScale.y);
+                // Keep the SW05 detail shot on one mark throughout takeoff, the three cuts and landing.
+                Vector3 centre = ultimateCheck
+                    ? new Vector3(KarmaStage.ArenaCenter, KarmaSpace.Units(4.5f), 0)
+                    : follow.TransformPoint(Vector3.up * (highChargeCheck ? 2.1f : 1.5f));
+                camera.orthographicSize = (highChargeCheck ? 2.85f : 2.35f) * bodyScale;
                 camera.transform.position = new Vector3(centre.x, centre.y, cameraPosition.z);
             }
             UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera,
                 new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt });
             RenderTexture.active = rt; image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); image.Apply();
-            File.WriteAllBytes(CaptureFolder + "/frame-" + (capture++).ToString("D5") + ".jpg", image.EncodeToJPG(90));
+            bool detail = ultimateCheck && follow != null;
+            string prefix = detail ? "/detail-" : "/frame-";
+            File.WriteAllBytes(CaptureFolder + prefix + capture.ToString("D5") + ".jpg", image.EncodeToJPG(90));
+            if (!detail) capture++;
         }
         finally
         { camera.targetTexture = previous; camera.rect = rect; camera.aspect = aspect; RenderTexture.active = active;
             camera.transform.position = cameraPosition; camera.orthographicSize = cameraSize;
             UnityEngine.Object.Destroy(image); RenderTexture.ReleaseTemporary(rt); }
     }
-    static async Task CheckUltimateDowncut(int side, bool enraged)
+    static async Task CheckUltimate(int side, bool enraged)
     {
-        Time.captureDeltaTime = 1f / 120;
+        Time.captureDeltaTime = 1f / (enraged ? 30 : 60);
         Reset(3, side, false);
         typeof(KarmaEnemy).GetProperty("Health").SetValue(enemy, enemy.MaxHealth * (enraged ? 0.1f : 0.5f));
-        await Seconds(.12f);
-        var actor = (KarmaCharacterAnimator)Get(enemy, "animator");
+        // Reset places the player across the room. Let the ordinary follow camera reach its mark before filming.
+        await Seconds(1.5f);
         var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
-        var blade = picture.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>();
-        var art = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/WaveFinal");
-        var source = new Dictionary<int, (Sprite sprite, Vector3 grip, Quaternion turn)>();
-        var groupFrames = new[] {new List<int>(), new List<int>(), new List<int>()};
-        foreach (var attack in new[] {EnemyAttack.SW02, EnemyAttack.SW05})
+        var frames = KarmaArtResource.Frames("SwordWave/WaveFinal/SwordRain");
+        var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/WaveFinal");
+        var idle = basic.idle;
+        var weapons = picture.GetComponentsInChildren<SpriteRenderer>().Where(r => r != picture).ToArray();
+        Check(frames.Length == 14 && frames.Distinct().Count() == 14, "SW05 sheet or bindings incomplete");
+        var seen = new List<int>();
+        int commands = 0;
+        float shortestBlade = float.MaxValue, longestBlade = 0;
+        bool detonated = false;
+        float idleCameraSize = game.GameCamera.orthographicSize;
+        float largestCameraSize = idleCameraSize;
+        var cameraFocus = typeof(KarmaEnemy).GetProperty("CameraFocus", Flags);
+        Vector2 UnshakenCamera() => game.GameCamera.transform.position - (Vector3)Get(game, "lastShake");
+        Vector2 combatCameraPosition;
+        float settleStart = Time.unscaledTime;
+        do
         {
-            // Sample the short SW02 pre-contact drawing before testing gameplay frame rates.
-            if (attack == EnemyAttack.SW05)
+            combatCameraPosition = UnshakenCamera();
+            await Seconds(.25f);
+            Check(Time.unscaledTime - settleStart < 8f, "Combat camera did not settle after the player was placed");
+        } while (Vector2.Distance(UnshakenCamera(), combatCameraPosition) > .001f);
+        combatCameraPosition = UnshakenCamera();
+        float maximumStationaryPan = 0;
+        float idleBodyScale = Mathf.Abs(picture.transform.lossyScale.y);
+        var behavior = Get(enemy, "behavior");
+        float start = Time.time, nextCapture = start;
+        Force(EnemyAttack.SW05);
+        while ((bool)Get(enemy, "running"))
+        {
+            await Frame();
+            Check(Time.time - start < 30, "SW05 did not finish");
+            int drawing = Array.IndexOf(frames, picture.sprite) + 1;
+            Check(!weapons.Any(r => r.enabled), "Additional weapon rendered over SW05: " + picture.sprite.name);
+            Check(cameraFocus.GetValue(enemy) == null, "SW05 took over the combat camera at drawing " + drawing);
+            var unshakenCamera = UnshakenCamera();
+            Check(Mathf.Abs(unshakenCamera.y - combatCameraPosition.y) < .02f, "SW05 camera followed the boss vertically");
+            if (side == 1)
             {
-                Check(source.Count == 7, "Incomplete SW02 reference: " + string.Join(",", source.Keys));
-                Time.captureDeltaTime = 1f / (enraged ? 30 : 60);
+                maximumStationaryPan = Mathf.Max(maximumStationaryPan, Vector2.Distance(unshakenCamera, combatCameraPosition));
+                Check(maximumStationaryPan < .04f, "SW05 panned away from the stationary player");
             }
-            float start = Time.time, nextCapture = start;
-            Force(attack);
-            while ((bool)Get(enemy, "running"))
+            largestCameraSize = Mathf.Max(largestCameraSize, game.GameCamera.orthographicSize);
+            Check(largestCameraSize <= idleCameraSize * 1.01f, "SW05 zoomed out with both actors in view");
+            if (drawing > 0)
+                Check(Mathf.Abs(Mathf.Abs(picture.transform.lossyScale.y) / idleBodyScale - 1) < .01f,
+                    "SW05 changed the displayed body scale at drawing " + drawing);
+            if (Get(behavior, "finalDetonationContact") != null)
             {
-                await Frame();
-                Check(Time.time - start < 30, "Cast did not finish: " + attack);
-                if (attack == EnemyAttack.SW02)
+                Check(commands == 3 && drawing == 9, "Explosion restarted the swing");
+                detonated = true;
+            }
+            if (drawing > 0 && seen.LastOrDefault() != drawing)
+            {
+                seen.Add(drawing);
+                Check(Mathf.Sign(picture.transform.lossyScale.x) == side, "Wrong SW05 facing");
+                var geometry = typeof(KarmaEnemy).Assembly.GetType("KarmaPrototype.KarmaSwordWaveAnimation");
+                object[] points = { picture, null, null, null };
+                Check((bool)geometry.GetMethod("BladePoints", BindingFlags.Static | Flags).Invoke(null, points),
+                    "Missing painted blade sockets " + drawing);
+                Vector2 heel = picture.transform.InverseTransformPoint((Vector2)points[1]);
+                Vector2 tip = picture.transform.InverseTransformPoint((Vector2)points[3]);
+                float bladeLength = Vector2.Distance(heel, tip);
+                Check(Mathf.Abs(bladeLength - basic.bladeLength) < .005f, "SW05 blade length " + bladeLength + " at drawing " + drawing);
+                if (drawing == 6)
+                    Check(heel.y > 2.85f && tip.x < heel.x && Mathf.Abs(heel.y - tip.y) < bladeLength * .07f,
+                        "SW05 windup must lift the wrist above the crest with the sword almost level behind the hand");
+                if (drawing == 7)
+                    Check(tip.x > heel.x && Mathf.Abs(tip.y - heel.y) < .1f, "SW05 command must extend the blade level in front");
+                if (drawing == 8 || drawing == 9)
+                    Check(tip.x > heel.x && tip.y < heel.y && heel.y < 1.7f, "SW05 downcut must lower the blade forward");
+                shortestBlade = Mathf.Min(shortestBlade, bladeLength);
+                longestBlade = Mathf.Max(longestBlade, bladeLength);
+                if (drawing == 7)
                 {
-                    if (blade.enabled) source[(int)Get(actor,"swordCastDrawing")] =
-                        (picture.sprite, blade.transform.localPosition, blade.transform.localRotation);
-                    continue;
-                }
-                string phase = (string)actor.GetType().GetProperty("SwordBodyAction", Flags).GetValue(actor);
-                bool detonation = phase == "UltimateCharge" || phase == "UltimateFinish";
-                bool striking = phase == "UltimateWindup" || phase == "UltimateCommand" || detonation;
-                if (striking)
-                {
-                    int group = detonation ? groupFrames.Length - 1
-                        : (int)actor.GetType().GetProperty("SwordStrikeIndex", Flags).GetValue(actor);
-                    int frame = (int)Get(actor, "swordCastDrawing");
-                    if (phase == "UltimateWindup" && group > 0 && frame >= 4) group--;
-                    Check(Mathf.Sign(picture.transform.lossyScale.x) == side, "Wrong facing");
-                    Check(blade.enabled == (frame >= 0), "Rigid steel visibility differs from the body");
-                    if (frame >= 0)
+                    var blade = game.World.GetComponentsInChildren<KarmaSW05RainBlade>().FirstOrDefault(b => !b.Landed);
+                    Check(blade != null, "Command missed the release of the falling swords");
+                    commands++;
+                    if (side == -1 && !enraged && commands == 1)
                     {
-                        var expected = source[frame];
-                        Check(picture.sprite == expected.sprite && blade.sprite == art.blade, "Different SW02 body, shield or steel at " + frame);
-                        Check(Vector3.Distance(blade.transform.localPosition, expected.grip) < .0001f
-                            && Quaternion.Angle(blade.transform.localRotation, expected.turn) < .01f, "Different SW02 wrist or blade angle");
-                        if (groupFrames[group].Count == 0 || groupFrames[group].Last() != frame)
-                        {
-                            groupFrames[group].Add(frame);
-                            if (frame == 4) Check(phase == "UltimateCommand"
-                                && game.World.GetComponentInChildren<KarmaSW05RainBlade>() != null, "Downcut missed the rain release");
-                        }
+                        int parries = game.Player.ParryCount;
+                        float health = game.Player.Health;
+                        Set(game.Player, "invulnerableUntil", 0f);
+                        if (game.Player.TestInvincible) game.Player.ToggleTestInvincibility();
+                        game.Player.BeginCounter();
+                        Vector2 point = game.Player.DamageBounds.center;
+                        enemy.TryAttackHit(point, point, Vector2.one, 1, (KarmaAttackContact)Get(blade, "contact"), 0,
+                            sourcePattern: EnemyAttack.SW05);
+                        Check(game.Player.ParryCount == parries + 1 && game.Player.Health == health && !enemy.Stunned,
+                            "Parrying the rain did not preserve the cast");
+                        Set(game.Player, "invulnerableUntil", Time.time + 100);
                     }
-                    // The windup coroutine may begin after this render's body update.
-                    // Command recovery, however, must settle in the shared SW02 idle.
-                    else if (phase != "UltimateWindup")
-                        Check(picture.sprite == art.idle, "Wrong settled shield pose: " + picture.sprite.name);
                 }
-                else Check(!blade.enabled, "Cast blade leaked into " + phase);
-                if (!enraged && side == 1 && Time.time >= nextCapture)
-                { Capture(picture.transform); nextCapture += 1f/24; }
+                if (drawing == 9 && commands == 3 && side == -1 && !enraged)
+                {
+                    game.TogglePause();
+                    try { await Task.Delay(180); Check(picture.sprite == frames[8], "Paused follow-through advanced"); }
+                    finally { if (game.Paused) game.TogglePause(); }
+                }
+                if (drawing == 11 || drawing == 12)
+                    Check(Mathf.Abs(enemy.Position.y - KarmaSpace.GuardianGroundY) < .025f, "Landing pose before ground contact");
             }
-            Set(enemy, "running", true);
+            else if (drawing == 0 && seen.Count > 0 && (bool)Get(enemy, "running"))
+                Check(seen.Last() == 12 && picture.sprite == idle, "Unexpected SW05 drawing: " + picture.sprite.name);
+            if (!enraged && side == 1 && Time.time >= nextCapture)
+            {
+                Capture(picture.transform);
+                Capture();
+                nextCapture += 1f / 24;
+            }
         }
-        foreach (var frames in groupFrames)
-            Check(frames.SequenceEqual(new[]{1,2,3,4,5,6,7}), "Missing or repeated ultimate downcut: " + string.Join(",",frames));
-        Check(!blade.enabled, "Ultimate left a second sword on landing");
-        results.Add("PASS WaveFinal side=" + side + " enraged=" + enraged + ": all three rain volleys match the live SW02 body, shield and blade.");
+        var expected = new[] { 12,13,6,1,2,14,3,4,
+            5,13,14,6,14,7,8,9, 5,13,14,6,14,7,8,9, 5,13,14,6,14,7,8,9,
+            10,13,14,6,1,11,1,6,13,12 };
+        Check(seen.SequenceEqual(expected), "SW05 sequence: " + string.Join(",", seen));
+        Check(detonated, "Final detonation never became active");
+        Check(picture.sprite == idle, "SW05 recovery did not return to Idle");
+        results.Add("PASS WaveFinal side=" + side + " enraged=" + enraged + " seconds=" + (Time.time-start).ToString("F2")
+            + " idleCamera=" + idleCameraSize.ToString("F3") + " largestCamera=" + largestCameraSize.ToString("F3")
+            + (side == 1 ? " stationaryPan=" + maximumStationaryPan.ToString("F3") : "")
+            + " bladeLength=" + shortestBlade.ToString("F4") + ".." + longestBlade.ToString("F4")
+            + " textureBytes=" + UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(frames[0].texture)
+            + " poses=" + string.Join(",", seen));
     }
-    static async Task CheckUltimateInterruption(int frame)
+    static async Task CheckUltimateInterruption(int drawing, bool death = false)
     {
         Reset(3, 1, false);
-        typeof(KarmaEnemy).GetProperty("Health").SetValue(enemy, enemy.MaxHealth * 0.5f);
-        await Seconds(0.12f);
-        var actor = (KarmaCharacterAnimator)Get(enemy, "animator");
-        var blade = enemy.transform.Find("Artwork/Guardian sprite/Cast rigid blade").GetComponent<SpriteRenderer>();
+        await Seconds(.12f);
+        var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
+        var frames = KarmaArtResource.Frames("SwordWave/WaveFinal/SwordRain");
         Force(EnemyAttack.SW05);
-        float deadline = Time.time + 10f;
-        while (!blade.enabled || (int)Get(actor, "swordCastDrawing") != frame)
-        { Check(Time.time < deadline, "No SW05 drawing before interrupt: " + frame); await Frame(); }
-        Call(enemy, "InterruptPattern");
-        Check(!blade.enabled && float.IsNegativeInfinity((float)Get(actor, "swordRainCutAt")),
-            "Interrupted SW05 retained its weapon or release time");
-        results.Add("PASS WaveFinal interrupted at SW05 drawing " + frame);
+        float deadline = Time.time + 20;
+        while (picture.sprite != frames[drawing - 1])
+        { Check(Time.time < deadline, "SW05 did not reach " + drawing); await Frame(); }
+        if (death) enemy.TakeDamage(enemy.MaxHealth * 10);
+        else Call(enemy, "InterruptPattern");
+        Check(!frames.Contains(picture.sprite) && !picture.GetComponentsInChildren<SpriteRenderer>().Any(r => r != picture && r.enabled),
+            "SW05 artwork survived " + (death ? "death" : "interrupt"));
+        results.Add("PASS WaveFinal " + (death ? "death" : "interrupt") + " at SW05 drawing " + drawing);
     }
     static async Task CheckVolley(string formName, int side)
     {
@@ -286,6 +356,9 @@ public static class KarmaSwordCastRecoveryChecks
         var blade = body.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>();
         var frames = KarmaArtResource.Frames("SwordWave/Volley/" + formName);
         Check(frames.Length == 6, "Missing original volley for " + formName);
+        var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + formName);
+        var normalScale = (Vector3)Get(Get(enemy, "animator"), "pictureScale");
+        var geometry = typeof(KarmaEnemy).Assembly.GetType("KarmaPrototype.KarmaSwordWaveAnimation");
         var seen = new HashSet<KarmaBossAttack>();
         var drawings = new List<string>();
         float start = Time.time, nextCapture = start, firstRelease = -1;
@@ -302,13 +375,19 @@ public static class KarmaSwordCastRecoveryChecks
                 Check(((Vector2)Get(shot, "velocity")).x * side > 0, "SW01 fired backwards");
             }
             Check(!blade.enabled, "SW01 drew a second sword");
-            if ((bool)Get(enemy, "running"))
+            if ((bool)Get(enemy, "running") && !(drawings.Count == 0 && body.sprite == basic.idle))
             {
                 Check(frames.Contains(body.sprite), "Unexpected SW01 drawing: " + body.sprite.name);
                 string name = body.sprite.name;
                 if (drawings.LastOrDefault() != name)
                 {
                     drawings.Add(name);
+                    Check(Mathf.Abs(body.transform.localScale.y / normalScale.y - 1f) < .001f, formName + " SW01 resized the body");
+                    object[] points = { body, null, null, null };
+                    Check((bool)geometry.GetMethod("BladePoints", BindingFlags.Static | Flags).Invoke(null, points), "Missing SW01 blade " + name);
+                    Vector2 heel = body.transform.InverseTransformPoint((Vector2)points[1]);
+                    Vector2 tip = body.transform.InverseTransformPoint((Vector2)points[3]);
+                    Check(Mathf.Abs(Vector2.Distance(heel, tip) - basic.bladeLength) < .002f, "Wrong SW01 blade length at " + name);
                     if (name == "SW01_01") contacts++;
                 }
             }
@@ -317,6 +396,8 @@ public static class KarmaSwordCastRecoveryChecks
         }
         Check(seen.Count == 2 && contacts == 2 && drawings.Contains("Windup_00")
             && drawings.Contains("SW01_00") && drawings.Contains("FollowThrough_00"), "SW01 sequence: " + string.Join(", ", drawings));
+        Check(drawings.Count(n => n == "SW01_02") == 2 && drawings.Count(n => n == "SW01_03") == 2,
+            "A subsequent warning or recovery cut the swing short: " + string.Join(", ", drawings));
         Check(Mathf.Abs(firstRelease - (float)Call(enemy, "Warning", 0.65f)) < 0.07f, "SW01 warning changed");
         results.Add("PASS " + formName + " SW01 side=" + side + ", two releases: " + string.Join(" > ", drawings));
     }
@@ -347,11 +428,12 @@ public static class KarmaSwordCastRecoveryChecks
             if (ultimateCheck)
             {
                 foreach (bool enraged in new[] {false, true})
-                foreach (int side in new[] {1, -1}) await CheckUltimateDowncut(side, enraged);
+                foreach (int side in new[] {1, -1}) await CheckUltimate(side, enraged);
                 await CheckUltimateInterruption(2);
-                await CheckUltimateInterruption(4);
+                await CheckUltimateInterruption(7);
+                await CheckUltimateInterruption(11, death: true);
                 Check(runtimeError == null, runtimeError);
-                Finish("PASS: 12 SW05 downcuts matched the SW02 reference. Captured frames=" + capture);
+                Finish("PASS: Three downcuts, held explosion, combat zoom, landing and cancellation. Captured frames=" + capture);
                 return;
             }
             if (mode.StartsWith("counter", StringComparison.Ordinal))
@@ -415,32 +497,26 @@ public static class KarmaSwordCastRecoveryChecks
                 var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
                 var blade = picture.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>();
                 var idle = picture.sprite; var scale = picture.transform.localScale;
-                Check(AssetDatabase.GetAssetPath(idle).EndsWith("/Idle.png"), "Idle changed");
+                Check(AssetDatabase.GetAssetPath(idle) == KarmaSwordBasicArtChecks.CombatIdlePath(form), "Wrong form idle");
                 KarmaSwordBasicArtChecks.IdleBladePoints(form, picture, out var idleHeel, out var idleTip);
                 float idleLength = Vector3.Distance(idleHeel, idleTip);
                 var binding = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + forms[form]);
-                Check(binding.poses.Length == (form == 0 ? 16 : 8) && binding.idle == idle, "Incomplete cast binding");
+                Check(binding.poses.Length == 16 && binding.idle == idle, "Incomplete cast binding");
                 if (highChargeCheck) Capture(picture.transform);
                 else if (side == 1) { Capture(); Capture(); Capture(); }
                 var seen = new HashSet<KarmaBossAttack>(); var drawings = new List<string>();
-                var meshes = new Dictionary<string, Sprite>();
                 float start = Time.time, nextCapture = start, firstRelease = -1, chargeAt = -1, swingAt = -1, lowAt = -1;
                 int contacts = 0;
                 string lastCapturePose = null;
-                if (form == 0)
-                {
-                    var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/Wave");
-                    Check(binding.blade == basic.blade && binding.bladeLength == basic.bladeLength, "Wave steel differs from its basic sword");
-                    for (int i = 1; i < binding.angles.Length; i++)
-                        Check(Mathf.Abs(Mathf.DeltaAngle(binding.angles[i - 1], binding.angles[i])) <= 56f,
-                            "Abrupt SW02 blade reversal at " + binding.poses[i].name);
-                    foreach (string other in forms.Skip(1))
-                    {
-                        var otherCast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + other);
-                        Check(otherCast.poses.Length == 8 && otherCast.poses.All(p => p.texture != binding.poses[0].texture),
-                            "Basic downcut leaked into " + other);
-                    }
-                }
+                var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + forms[form]);
+                var reference = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/Wave");
+                Check(binding.poses.Select(p => p.name).SequenceEqual(reference.poses.Select(p => p.name))
+                    && binding.angles.SequenceEqual(reference.angles), "Different SW02 motion for " + forms[form]);
+                Check(binding.blade == basic.blade && binding.bladeLength == basic.bladeLength, "Wrong form steel");
+                if (form > 0) Check(binding.poses.All(p => p.texture != reference.poses[0].texture), "Missing inherited armour");
+                for (int i = 1; i < binding.angles.Length; i++)
+                    Check(Mathf.Abs(Mathf.DeltaAngle(binding.angles[i - 1], binding.angles[i])) <= 56f,
+                        "Abrupt SW02 blade reversal at " + binding.poses[i].name);
                 Force(attack);
                 while ((bool)Get(enemy, "running"))
                 {
@@ -452,22 +528,20 @@ public static class KarmaSwordCastRecoveryChecks
                         if (firstRelease < 0) firstRelease = Time.time - start;
                         var velocity = (Vector2)Get(shot, "velocity");
                         Check(velocity.x * side > 0 && Mathf.Abs(velocity.y) < 0.001f, "Projectile direction changed");
-                        if (form == 0) Check(picture.sprite == binding.poses[11], "Shot missed the contact drawing");
+                        Check(picture.sprite == binding.poses[11], "Shot missed the contact drawing");
                     }
                     string name = picture.sprite.name;
-                    if (drawings.Count == 0 || drawings[drawings.Count - 1] != name)
-                    { drawings.Add(name); if (name == (form == 0 ? "SW02Downcut_06" : "CastDowncut_04")) contacts++; }
-                    if (form == 0 && picture.sprite != idle)
+                    if ((drawings.Count > 0 || picture.sprite != idle) && drawings.LastOrDefault() != name)
+                    { drawings.Add(name); if (name == "SW02Downcut_06") contacts++; }
+                    if (picture.sprite != idle)
                         Check(binding.poses.Contains(picture.sprite) && blade.enabled, "Missing authored body or steel: " + name);
-                    else if (form != 0)
-                        Check(picture.sprite.texture.name == "CastDowncut" || picture.sprite.texture.name == "CastWindup" || picture.sprite == idle,
-                            "Unexpected cast drawing: " + name);
                     Check(Vector3.Distance(picture.transform.localScale, scale) < 0.001f, "Cast changed body scale");
                     if (blade.enabled)
                     {
+                        Check(blade.sortingOrder > picture.sortingOrder, "SW02 steel hidden by the shield or mantle: " + name);
                         int drawing = (int)Get(actor, "swordCastDrawing");
-                        if (form == 0 && drawing == 12 && lowAt < 0) lowAt = Time.time - start;
-                        if (form == 0 && firstRelease < 0)
+                        if (drawing == 12 && lowAt < 0) lowAt = Time.time - start;
+                        if (firstRelease < 0)
                         {
                             bool charging = game.World.GetComponentsInChildren<KarmaSwordWaveAnimation>()
                                 .Any(fx => Get(fx, "owner") == (object)enemy && Get(fx, "playback").ToString() == "Charge");
@@ -476,7 +550,7 @@ public static class KarmaSwordCastRecoveryChecks
                         }
                         if (name == "SW02Downcut_04")
                         {
-                            Check(form == 0 && firstRelease < 0 && drawing == 6, "High charge outside basic SW02 windup");
+                            Check(firstRelease < 0 && drawing == 6, "High charge outside SW02 windup");
                             Check(blade.transform.localPosition.y > 2.48f && blade.sprite == binding.blade,
                                 "Basic blade not held above the helmet");
                             if (chargeAt < 0) chargeAt = Time.time - start;
@@ -484,42 +558,23 @@ public static class KarmaSwordCastRecoveryChecks
                         var source = binding.poses[drawing];
                         Vector2 pixel = binding.sockets[drawing];
                         Vector2 grip = (new Vector2(pixel.x, source.rect.height - pixel.y) - source.pivot) / source.pixelsPerUnit;
-                        if (form == 0)
-                        {
-                            Check(picture.sprite == source && Vector2.Distance(blade.transform.localPosition, grip) < .001f,
-                                "Authored joints or two-handed grip changed: " + name);
-                            Check(Mathf.Abs(source.pixelsPerUnit - 150) < .01f &&
-                                Vector2.Distance(source.pivot, new Vector2(156, 17)) < .05f, "Body registration changed");
-                            if (drawing == 11) Check(firstRelease >= 0, "Downcut before shot");
-                        }
-                        else if (!meshes.TryGetValue(name, out var cached))
-                        { CheckWeight(picture.sprite, source, blade, drawing, form, grip); meshes.Add(name, picture.sprite); }
-                        else Check(cached == picture.sprite, "Cast mesh was allocated again for the same drawing");
+                        Check(picture.sprite == source && Vector2.Distance(blade.transform.localPosition, grip) < .001f,
+                            "Authored joints or two-handed grip changed: " + name);
+                        var original = reference.poses[drawing];
+                        Vector2 originalGrip = (new Vector2(reference.sockets[drawing].x,
+                            original.rect.height - reference.sockets[drawing].y) - original.pivot) / original.pixelsPerUnit;
+                        float heightRatio = form == 2 ? 2.79f / 2.68f : form == 3 ? 2.77f / 2.68f : 1;
+                        Check(Vector2.Distance(grip, originalGrip * heightRatio) < .002f, "Grip changed relative to feet");
+                        if (drawing == 11) Check(firstRelease >= 0, "Downcut before shot");
                         float length = blade.transform.TransformVector(Vector3.right * blade.sprite.bounds.size.x).magnitude;
                         Check(Mathf.Abs(length - idleLength) < 0.01f, "Blade length changed from Idle");
                         Check(!blade.flipX && !blade.flipY, "Blade edge flipped");
                         var tip = blade.transform.TransformPoint(Vector3.right * blade.sprite.bounds.size.x);
                         Check(tip.y >= picture.transform.position.y - 0.03f, "Blade crossed below feet: " + name);
-                        if (name == "CastDowncut_02")
-                        {
-                            // Head crown measured on each new drawing; test actual world-space
-                            // geometry, including the left-facing mirror and inherited forms.
-                            float crown = new[] {275f,275f,268f,284f}[form];
-                            float headLocalY = (picture.sprite.rect.height - crown - picture.sprite.pivot.y) / picture.sprite.pixelsPerUnit;
-                            float headY = picture.transform.TransformPoint(MeshPoint(picture.sprite, new Vector2(0, headLocalY))).y;
-                            // The hand is behind the guard on the hilt. A loaded
-                            // down/back blade can put its guard below the crown
-                            // while both hands remain correctly above the head.
-                            float angle = binding.angles[drawing] * Mathf.Deg2Rad;
-                            Vector2 hand = grip - new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.18f;
-                            float handY = picture.transform.TransformPoint(MeshPoint(picture.sprite, hand)).y;
-                            Check(handY > headY, "Windup hand did not rise above head");
-                            Check((blade.transform.position.x - picture.transform.position.x) * side < 0,
-                                "Windup grip did not move behind head");
+                        if (drawing == 6)
                             Check((tip.x - blade.transform.position.x) * side < -length * 0.5f && tip.y < blade.transform.position.y,
                                 "Sword did not load down behind the boss");
-                        }
-                        if (name == "SW02Downcut_06" || name == "CastDowncut_04" || name == "CastDowncut_05")
+                        if (drawing == 11 || drawing == 12)
                             Check((tip.x - blade.transform.position.x) * side > 0, "Release points backwards");
                         object[] points = { picture, null, null, null };
                         var animation = typeof(KarmaEnemy).Assembly.GetType("KarmaPrototype.KarmaSwordWaveAnimation");
@@ -539,26 +594,20 @@ public static class KarmaSwordCastRecoveryChecks
                     }
                 }
                 Set(enemy, "running", true);
-                if (form == 0)
-                {
-                    Check(drawings.SequenceEqual(binding.poses.Select(p => p.name).Concat(new[] { idle.name })),
-                        "Incorrect SW02 sequence: " + string.Join(" > ", drawings));
-                    float tracking = 0.34f * (float)enemy.GetType().GetProperty("Tempo", Flags).GetValue(enemy);
-                    Check(Mathf.Abs(chargeAt - tracking) <= 2f / fps, "Slow lift to the seventh drawing: " + chargeAt);
-                    Check(swingAt > chargeAt && Mathf.Abs(firstRelease - swingAt - 4f / 30) <= 1f / fps + .001f,
-                        "Incorrect downstroke to release: " + (firstRelease - swingAt));
-                    Check(lowAt > firstRelease && Mathf.Abs(lowAt - firstRelease - 1f / 30) <= 1f / fps + .001f,
-                        "Incorrect contact to low pose: " + (lowAt - firstRelease));
-                }
+                Check(drawings.SequenceEqual(binding.poses.Select(p => p.name).Concat(new[] { idle.name })),
+                    "Incorrect SW02 sequence: " + string.Join(" > ", drawings));
+                float tracking = 0.34f * (float)enemy.GetType().GetProperty("Tempo", Flags).GetValue(enemy);
+                Check(Mathf.Abs(chargeAt - tracking) <= 2f / fps, "Slow lift to the seventh drawing: " + chargeAt);
+                Check(swingAt > chargeAt && Mathf.Abs(firstRelease - swingAt - 4f / 30) <= 1f / fps + .001f,
+                    "Incorrect downstroke to release: " + (firstRelease - swingAt));
+                Check(lowAt > firstRelease && Mathf.Abs(lowAt - firstRelease - 1f / 30) <= 1f / fps + .001f,
+                    "Incorrect contact to low pose: " + (lowAt - firstRelease));
                 Check(seen.Count == 1 && contacts == 1, "Release count changed: " + seen.Count + "/" + contacts);
                 Check(firstRelease >= 0.34f * (float)enemy.GetType().GetProperty("Tempo", Flags).GetValue(enemy) + 0.8f - 0.05f, "SW02 fired before warning");
-                if (form != 0)
-                    foreach (int frame in new[] { 1,2,3,4,5,6 })
-                        Check(drawings.Contains("CastDowncut_" + frame.ToString("00")), "Missing action phase " + frame);
                 Check(picture.sprite == idle && !blade.enabled, "Did not return to unchanged Idle");
                 results.Add("PASS " + forms[form] + " " + attack + " side=" + side + " fps=" + fps
                     + " shots=" + seen.Count + " first=" + firstRelease.ToString("F3")
-                    + (form == 0 ? " charge=" + chargeAt.ToString("F3") + " swing=" + swingAt.ToString("F3") : "")
+                    + " charge=" + chargeAt.ToString("F3") + " swing=" + swingAt.ToString("F3")
                     + " " + string.Join(" > ", drawings));
             }
             Time.captureDeltaTime = 1f / 60;
@@ -604,7 +653,7 @@ public static class KarmaSwordCastRecoveryChecks
                 Finish("PASS: Wave-only SW02 two-handed downcut, sixteen poses, Idle scale and blade length, both facings, release and cancellation. Captured frames=" + capture);
                 return;
             }
-            Finish("PASS: 16 casts across four forms and both facings, 2 enraged final casts at 30 fps; planted feet, torso/hip/knee weight transfer, rigid arm proportions, unchanged UVs, hand/blade/VFX attachment and cached meshes; 8 windup/interruption/stun/death checks. Basic and Idle assets unchanged. Captured frames=" + capture);
+            Finish("PASS: 16 casts across four forms and both facings, 2 enraged final casts at 30 fps; shared SW02 timeline, sole registration, own-form steel and hand/blade/VFX attachment; 8 windup/interruption/stun/death checks. Basic and Idle assets unchanged. Captured frames=" + capture);
         }
         catch (Exception error) { Finish("FAIL: " + error); Debug.LogException(error); }
         finally { Time.captureDeltaTime = 0; Application.logMessageReceived -= Error; EditorApplication.ExitPlaymode(); }

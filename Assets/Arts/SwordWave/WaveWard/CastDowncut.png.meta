@@ -6,7 +6,7 @@ TextureImporter:
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -34,7 +34,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 2
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 136.5
+  spritePixelsToUnits: 138.32258065
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
@@ -86,12 +86,12 @@ TextureImporter:
     buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
+    textureFormat: 25
+    textureCompression: 2
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
-    overridden: 0
+    overridden: 1
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
@@ -112,17 +112,17 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: CastDowncut_00
+      name: SW02Downcut_01
       rect:
         serializedVersion: 2
         x: 0
-        y: 443
-        width: 444
-        height: 444
+        y: 1536
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.46396396, y: 0.074324325}
+      pivot: {x: 0.45187499, y: 0.10929688}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -130,21 +130,43 @@ TextureImporter:
       spriteID: 09ae2d243f9463f408bcdba51e1d1590
       internalID: -1491762950
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_01
+      name: SW02Downcut_01b
       rect:
         serializedVersion: 2
-        x: 444
-        y: 443
-        width: 443
-        height: 444
+        x: 512
+        y: 1536
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.4650113, y: 0.074324325}
+      pivot: {x: 0.50070311, y: 0.12882813}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b218f6546008537f87f85827909a5e94
+      internalID: 21314001
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_02
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1536
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.49679686, y: 0.15421875}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -152,21 +174,87 @@ TextureImporter:
       spriteID: 90b8e14836cbc7e41806cf9fd65856a2
       internalID: 357268862
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_02
+      name: SW02Downcut_03
       rect:
         serializedVersion: 2
-        x: 887
-        y: 443
-        width: 443
-        height: 444
+        x: 1536
+        y: 1536
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.4650113, y: 0.074324325}
+      pivot: {x: 0.50460936, y: 0.13859375}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be2fa60e043e5f2c801c58890d1cac8b
+      internalID: 21314003
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_03b
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1024
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.41671874, y: 0.15617188}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4b00336f15915314920a0b076ea0ed4c
+      internalID: 21314004
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_03c
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 1024
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.48312499, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f89c2c11af8b5e9a9bf893e620c804ec
+      internalID: 21314005
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_04
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1024
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.48117186, y: 0.04484375}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -174,21 +262,43 @@ TextureImporter:
       spriteID: a20cdf793b55bb54194540f6d43f2715
       internalID: 41146001
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_03
+      name: SW02Downcut_04b
       rect:
         serializedVersion: 2
-        x: 1330
-        y: 443
-        width: 444
-        height: 444
+        x: 1536
+        y: 1024
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.46396396, y: 0.074324325}
+      pivot: {x: 0.43429686, y: 0.07609375}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c5ad422c19965708ad7bebc4fc4551b0
+      internalID: 21314007
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_05
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.38546874, y: 0.15226563}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -196,21 +306,65 @@ TextureImporter:
       spriteID: c366f84fb4111964a9f212412ee33069
       internalID: -271460881
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_04
+      name: SW02Downcut_05b
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 444
-        height: 443
+        x: 512
+        y: 512
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.46396396, y: 0.0744921}
+      pivot: {x: 0.39132811, y: 0.13664063}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a1d2fe98a4585585acea6d185224343e
+      internalID: 21314009
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_05c
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.41281249, y: 0.16007813}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08a61d37de0e52e499efc3ff215be746
+      internalID: 21314010
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_06
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.40499999, y: 0.14445313}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -218,21 +372,21 @@ TextureImporter:
       spriteID: 7ed54e24d8a6a474f91b3eb7fb1d6c84
       internalID: -590431726
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_05
+      name: SW02Downcut_07
       rect:
         serializedVersion: 2
-        x: 444
+        x: 0
         y: 0
-        width: 443
-        height: 443
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.4650113, y: 0.0744921}
+      pivot: {x: 0.38937499, y: 0.13859375}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -240,21 +394,43 @@ TextureImporter:
       spriteID: 029b56f497b6b5e49a7d0bdd40fc8475
       internalID: 582804792
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_06
+      name: SW02Downcut_07b
       rect:
         serializedVersion: 2
-        x: 887
+        x: 512
         y: 0
-        width: 443
-        height: 443
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.4650113, y: 0.0744921}
+      pivot: {x: 0.40890624, y: 0.14640625}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dab9afa048055ba9ab1a2740194e338f
+      internalID: 21314013
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SW02Downcut_08
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.41671874, y: 0.0878125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -262,21 +438,21 @@ TextureImporter:
       spriteID: 62a80084e6f7a9f44bbb695e21a7f0b5
       internalID: -758967114
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CastDowncut_07
+      name: SW02Downcut_09
       rect:
         serializedVersion: 2
-        x: 1330
+        x: 1536
         y: 0
-        width: 444
-        height: 443
+        width: 512
+        height: 512
       alignment: 9
-      pivot: {x: 0.46396396, y: 0.0744921}
+      pivot: {x: 0.45968749, y: 0.126875}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -284,33 +460,41 @@ TextureImporter:
       spriteID: 3c507022d79273945a1758dd0b6f2c5b
       internalID: 570125499
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     outline: []
-    customData: 
+    customData:
     physicsShape: []
     bones: []
     spriteID: c0a0012fabc00414195ab5e2e1858992
     internalID: 0
     vertices: []
-    indices: 
+    indices:
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      CastDowncut_00: -1491762950
-      CastDowncut_01: 357268862
-      CastDowncut_02: 41146001
-      CastDowncut_03: -271460881
-      CastDowncut_04: -590431726
-      CastDowncut_05: 582804792
-      CastDowncut_06: -758967114
-      CastDowncut_07: 570125499
-  mipmapLimitGroupName: 
+      SW02Downcut_01: -1491762950
+      SW02Downcut_01b: 21314001
+      SW02Downcut_02: 357268862
+      SW02Downcut_03: 21314003
+      SW02Downcut_03b: 21314004
+      SW02Downcut_03c: 21314005
+      SW02Downcut_04: 41146001
+      SW02Downcut_04b: 21314007
+      SW02Downcut_05: -271460881
+      SW02Downcut_05b: 21314009
+      SW02Downcut_05c: 21314010
+      SW02Downcut_06: -590431726
+      SW02Downcut_07: 582804792
+      SW02Downcut_07b: 21314013
+      SW02Downcut_08: -758967114
+      SW02Downcut_09: 570125499
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData: ReferenceColorsBaked
+  assetBundleName:
+  assetBundleVariant:

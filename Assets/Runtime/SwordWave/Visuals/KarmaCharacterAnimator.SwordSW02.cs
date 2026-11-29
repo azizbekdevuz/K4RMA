@@ -59,7 +59,7 @@ namespace KarmaPrototype
             sw02PhaseAt = Time.time; sw02PhaseSeconds = warningSeconds;
             PrepareSwordBody("Heavy", warningSeconds);
             // The pattern attaches its charge to the current blade immediately after this call.
-            if (motionForm == "Wave" && SwordBodyCanOverride("Telegraph", EnemyAttack.SW02))
+            if (SwordBodyCanOverride("Telegraph", EnemyAttack.SW02))
                 DrawSwordCastArt(EnemyAttack.SW02);
         }
         internal void ReleaseSW02Presentation()
@@ -109,7 +109,7 @@ namespace KarmaPrototype
                 case SW02VisualPhase.Recovery:
                     // Let the support hand leave the hilt and the point pass the knee before standing.
                     if (sw02VisualPhase == SW02VisualPhase.Recovery
-                        && elapsed >= (motionForm == "Wave" ? WaveDowncutEnd : 5 * KarmaBootstrap.Step)) return;
+                        && elapsed >= WaveDowncutEnd) return;
                     frame = Mathf.Min(sw02VisualPhase == SW02VisualPhase.Recovery ? 7 : 5,
                         3 + Mathf.RoundToInt(elapsed * KarmaBootstrap.FramesPerSecond));
                     break;
@@ -158,7 +158,6 @@ namespace KarmaPrototype
             if (sheet != "Wave" || deathAt >= 0 || Time.time < hurtUntil) return;
             SwordBodyAction = action; SwordStrikeIndex = strike;
             swordBodyAt = swordBodyReleasedAt = Time.time;
-            if (action == "UltimateCommand") swordRainCutAt = swordBodyReleasedAt;
             swordPreviousRelease = float.NegativeInfinity;
             WaveMotionRevision++;
             // Real coroutine release is authoritative, even between Update and
@@ -189,7 +188,6 @@ namespace KarmaPrototype
             swordGroundDrawing = -1;
             RegisterSwordGroundArt();
             swordCastDrawing = -1;
-            swordRainCutAt = float.NegativeInfinity;
             if (swordCastBlade != null) swordCastBlade.enabled = false;
             swordBasicDrawing = -1;
             if (swordBasicBlade != null) swordBasicBlade.enabled = false;
@@ -250,7 +248,7 @@ namespace KarmaPrototype
 
         string SwordPatternMotion(EnemyAttack attack)
         {
-            return SwordBodyAction == "UltimateRecover" ? "FollowThrough"
+            return SwordBodyAction == "UltimateRecover" && swordRainFrames == null ? "FollowThrough"
                 : SwordBodyAction == "Counter" ? "SW04" : SwordBodyAction == "Summon" ? "SW03"
                 : attack == EnemyAttack.SWBasic && RangedBasicBody ? "SWBasicRanged" : attack.ToString();
         }
@@ -258,7 +256,9 @@ namespace KarmaPrototype
         void ShowSwordPatternMotion(EnemyAttack attack, string action = "Attack")
         {
             if (attack == EnemyAttack.SW01 && SwordBodyAction == "Volley") { DrawSwordVolley(action); return; }
-            if (SwordBodyAction == ShieldRaiseAction) { DrawSwordShieldRaise(); return; }
+            if (SwordBodyAction == ShieldRaiseAction || SwordBodyAction == "Counter" && shieldRaiseFrames != null)
+            { DrawSwordShieldRaise(); return; }
+            if (DrawSwordRain(attack)) return;
             if (DrawSwordGroundArt(attack)) return;
             if (DrawSwordCastArt(attack)) return;
             if (attack == EnemyAttack.SWBasic && BasicBodyActive && swordBasicArt != null)
@@ -345,13 +345,8 @@ namespace KarmaPrototype
         {
             if (motionForm != "WaveFinal" || texture == null) return 1;
             // Final wears its own gear on the Rise ground strike and the Ward shield lift.
-            if (texture.name == "GroundPlunge" && swordGroundArt != null)
-            {
-                // Fit the whole rigid pose to the final blade. Its painted guard is
-                // exactly one blade length above the soles on the contact drawing.
-                return swordGroundArt.bladeLength / ShieldLocalPoint(swordGroundArt.poses[4], swordGroundArt.sockets[4]).y;
-            }
             string source = texture.name switch {
+                "GroundPlunge" => "WaveRise",
                 "ShieldRaise" => "WaveWard",
                 _ => null
             };
@@ -370,13 +365,12 @@ namespace KarmaPrototype
             if (texture != registeredSwordTexture)
             {
                 registeredSwordTexture = texture;
-                swordSheetScale = texture != null && texture.name is
+                swordSheetScale = texture != null && texture != swordRainFrames?[0].texture && texture.name is
                     ("SWBasic" or "SWBasicRanged" or "SW01" or "SW02" or "SW03" or "SW04" or "SW05"
                     or "Guard" or "Windup" or "FollowThrough") ? 1 / CombatSheetPacking : 1;
                 swordSheetScale *= SwordInheritedDrawingScale(texture);
             }
-            float scale = IsVolleyDrawing(picture.sprite) ? volleyDrawingScale : swordSheetScale;
-            picture.transform.localScale = Vector3.Scale(pictureScale, new Vector3(scale, scale, 1));
+            picture.transform.localScale = Vector3.Scale(pictureScale, new Vector3(swordSheetScale, swordSheetScale, 1));
         }
         void ApplySwordBodyColor(Color color)
         {

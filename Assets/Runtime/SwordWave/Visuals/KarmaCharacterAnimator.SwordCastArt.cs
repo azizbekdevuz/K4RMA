@@ -10,45 +10,49 @@ namespace KarmaPrototype
         const float WaveDowncutEnd = 6 * KarmaBootstrap.Step;
         int swordCastDrawing = -1;
         Sprite[] volleyDrawings;
-        float volleyDrawingScale;
-        internal bool IsVolleyDrawing(Sprite sprite) => volleyDrawings != null && sprite != null
-            && sprite.texture == volleyDrawings[0].texture;
+        internal bool UsesVolleyBladeSockets(Sprite sprite) => sprite != null &&
+            ((volleyDrawings != null && sprite.texture == volleyDrawings[0].texture) ||
+             (swordBasicArt != null && sprite.texture == swordBasicArt.rangedPoses[0].texture));
 
         void DrawSwordVolley(string action)
         {
-            // The generic windup and follow-through were sampled at frame zero on
-            // each pose update. Their pull-era drawings are private to this cast.
             const int windup = 4, followThrough = 5;
+            // The next lane starts tracking immediately, and recovery can start
+            // before the third drawing. Finish the released swing on its own clock.
+            float releaseAge = Time.time - (action == "Telegraph" ? swordPreviousRelease : swordBodyReleasedAt);
+            int frame;
+            if (releaseAge < 3 * KarmaBootstrap.Step)
+                frame = 1 + Mathf.FloorToInt(releaseAge * KarmaBootstrap.FramesPerSecond);
+            else if (action == "Recover") frame = followThrough;
+            else if (action == "Telegraph")
+                frame = SwordBodyAge < SwordFrameTime(SwordBodyDuration - KarmaBootstrap.Step) ? windup : 0;
+            else frame = 3;
             if (volleyDrawings == null)
             {
                 volleyDrawings = KarmaArtResource.Frames("SwordWave/Volley/" + motionForm);
                 if (volleyDrawings.Length != 6)
                     throw new System.InvalidOperationException("Missing SW01 cast drawings for " + motionForm);
             }
-            int frame;
-            if (action == "Recover") frame = followThrough;
-            else if (action == "Telegraph" && (CurrentPose == "Windup" || CurrentPose == "Guard")) frame = windup;
-            else frame = SwordBodyReleased
-                ? Mathf.Min(3, 1 + Mathf.FloorToInt(SwordReleaseAge * KarmaBootstrap.FramesPerSecond)) : 0;
-
-            string motion = frame == windup ? "Windup" : frame == followThrough ? "FollowThrough" : "SW01";
-            var registration = motionArt.Frames(motionForm, motion)[frame < windup ? frame : 0];
             var sprite = volleyDrawings[frame];
-            volleyDrawingScale = sprite.pixelsPerUnit / registration.pixelsPerUnit;
             displayForm = motionForm;
             displayMotion = "SW01";
             picture.sprite = displaySprite = sprite;
             RegisterSwordAppearance();
         }
 
-        float swordRainCutAt = float.NegativeInfinity;
-        const float CastDownstrokeSeconds = KarmaBootstrap.Step / BasicDowncutPlaybackRate;
-        const float CastSettleSeconds = CastDownstrokeSeconds + 3 * KarmaBootstrap.Step;
-
+        const int SwordRainChestDrawing = 13;
+        const int SwordRainLiftDrawing = 14;
+        Sprite[] swordRainFrames;
         void ConfigureSwordCastArt()
         {
+            if (motionForm == "WaveFinal")
+            {
+                swordRainFrames = KarmaArtResource.Frames("SwordWave/WaveFinal/SwordRain");
+                if (swordRainFrames.Length != SwordRainLiftDrawing || System.Array.Exists(swordRainFrames, sprite => sprite == null))
+                    throw new System.InvalidOperationException("Missing WaveFinal SW05 drawings");
+            }
             swordCastArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + motionForm);
-            int expectedDrawings = motionForm == "Wave" ? 16 : 8;
+            const int expectedDrawings = 16;
             if (swordCastArt == null || swordCastArt.idle == null || swordCastArt.blade == null
                 || swordCastArt.poses.Length != expectedDrawings || swordCastArt.sockets.Length != expectedDrawings || swordCastArt.angles.Length != expectedDrawings)
                 throw new System.InvalidOperationException("Missing SwordWave cast artwork: " + motionForm);
@@ -63,20 +67,6 @@ namespace KarmaPrototype
             swordCastWeight.Configure(swordCastArt, picture, SwordStandingHeight(motionForm));
             swordCastWeight.ConfigureBasic(swordBasicArt);
         }
-
-        // The contact drawing starts on the existing projectile event. Only
-        // the downstroke uses the requested 2x speed; warnings and recovery do not.
-        static int SwordCastReleaseDrawing(float age)
-        {
-            if (age < CastDownstrokeSeconds) return 4;
-            if (age < CastDownstrokeSeconds + KarmaBootstrap.Step) return 5;
-            if (age < CastDownstrokeSeconds + 2 * KarmaBootstrap.Step) return 6;
-            if (age < CastSettleSeconds) return 7;
-            return -1;
-        }
-
-        static int SwordCastWindupDrawing(bool lifting, float remaining)
-            => remaining <= CastDownstrokeSeconds ? 3 : lifting ? 1 : 2;
 
         // The warning can grow with distance. Spend that time on the overhead hold.
         int WaveDowncutFrame(float age)
@@ -105,7 +95,7 @@ namespace KarmaPrototype
 
         internal void SampleWaveDownstroke()
         {
-            if (motionForm != "Wave" || SwordBodyAction != "Heavy" || !SW02UsesIntermediateFrame
+            if (SwordBodyAction != "Heavy" || !SW02UsesIntermediateFrame
                 || Time.time < hurtUntil || sw02VisualPhase is not (SW02VisualPhase.Locked or SW02VisualPhase.Released)) return;
             // The projectile runs on the render clock. Sample the short cut on that same clock.
             int frame = WaveDowncutFrame(Time.time - sw02PhaseAt);
@@ -113,55 +103,51 @@ namespace KarmaPrototype
                 DrawSwordCastArt(EnemyAttack.SW02);
         }
 
+        bool DrawSwordRain(EnemyAttack attack)
+        {
+            if (attack != EnemyAttack.SW05 || swordRainFrames == null) return false;
+            int beat = Mathf.RoundToInt(SwordBodyAge * KarmaBootstrap.FramesPerSecond);
+            // Each rain release starts one cut. Its last drawing holds until the next lift or descent.
+            int drawing;
+            switch (SwordBodyAction)
+            {
+                case "UltimateStart":
+                    drawing = beat switch { 0 => 12, 1 => SwordRainChestDrawing, 2 => 6, 3 => 1, _ => 2 };
+                    break;
+                case "UltimateAscent":  drawing = beat switch { 0 => SwordRainLiftDrawing, 1 or 2 => 3, _ => 4 }; break;
+                case "UltimateHold":    drawing = 5; break;
+                case "UltimateWindup":
+                    // Bring the wrist up in one arc; begin the downstroke on the last warning beat.
+                    int beatsLeft = Mathf.FloorToInt(SwordBodyDuration * KarmaBootstrap.FramesPerSecond) - beat;
+                    drawing = beatsLeft switch {
+                        > 7 => 5, > 5 => SwordRainChestDrawing, > 3 => SwordRainLiftDrawing, > 1 => 6,
+                        _ => SwordRainLiftDrawing
+                    };
+                    break;
+                case "UltimateCommand": drawing = beat switch { 0 => 7, 1 => 8, _ => 9 }; break;
+                case "UltimateRecover":
+                    drawing = beat switch { < 4 => 10, 4 => SwordRainChestDrawing, 5 => SwordRainLiftDrawing, 6 => 6, _ => 1 };
+                    break;
+                case "UltimateLand":
+                    drawing = beat switch { < 2 => 11, 2 => 1, 3 => 6, 4 => SwordRainChestDrawing, 5 => 12, _ => 0 };
+                    break;
+                default: return false;
+            }
+            displayForm = motionForm; displayMotion = "SW05";
+            picture.sprite = displaySprite = drawing == 0 ? swordBasicArt.idle : swordRainFrames[drawing - 1];
+            RegisterSwordAppearance();
+            return true;
+        }
+
         bool DrawSwordCastArt(EnemyAttack attack)
         {
-            if (swordCastArt == null) return false;
-            float step = KarmaBootstrap.Step;
-            bool aimedSlash = attack == EnemyAttack.SW02 && motionForm == "Wave";
-            int frame;
-            if (attack == EnemyAttack.SW05 && motionForm == "WaveFinal")
-            {
-                switch (SwordBodyAction)
-                {
-                    case "UltimateWindup":
-                        float age = SwordGroundProgress * SwordBodyDuration;
-                        frame = SwordStrikeIndex > 0 ? SwordCastReleaseDrawing(Time.time - swordRainCutAt) : -1;
-                        if (frame < 0)
-                        {
-                            float settleAt = SwordStrikeIndex > 0 ? Mathf.Max(0, swordRainCutAt + CastSettleSeconds - swordBodyAt) : 0;
-                            frame = SwordCastWindupDrawing(age < settleAt + step, SwordBodyDuration - age);
-                        }
-                        break;
-                    case "UltimateCommand":
-                    case "UltimateCharge":
-                    case "UltimateFinish":
-                        // Landing can start the detonation warning while the arm is
-                        // still lowering. Only an actual volley restarts the cut.
-                        frame = SwordCastReleaseDrawing(Time.time - swordRainCutAt);
-                        break;
-                    default: return false;
-                }
-            }
-            else if (attack == EnemyAttack.SW02 && SwordBodyAction == "Heavy")
-            {
-                float age = Mathf.Max(0, Time.time - sw02PhaseAt);
-                if (sw02VisualPhase == SW02VisualPhase.None) return false;
-                if (aimedSlash) frame = WaveDowncutFrame(age);
-                else switch (sw02VisualPhase)
-                {
-                    case SW02VisualPhase.Tracking: frame = age < step ? 1 : 2; break;
-                    case SW02VisualPhase.Locked: frame = SwordCastWindupDrawing(false, sw02PhaseSeconds - age); break;
-                    case SW02VisualPhase.Released:
-                    case SW02VisualPhase.Recovery: frame = SwordCastReleaseDrawing(age); break;
-                    default: return false;
-                }
-            }
-            else return false;
+            if (swordCastArt == null || attack != EnemyAttack.SW02 || SwordBodyAction != "Heavy") return false;
+            if (sw02VisualPhase == SW02VisualPhase.None) return false;
+            int frame = WaveDowncutFrame(Mathf.Max(0, Time.time - sw02PhaseAt));
             displayForm = motionForm; displayMotion = attack.ToString();
             swordCastDrawing = frame;
-            // Wave's new drawings already contain the hip, knee and shoulder movement.
             picture.sprite = displaySprite = frame < 0 ? swordCastArt.idle
-                : aimedSlash ? swordCastArt.poses[frame] : swordCastWeight.Drawing(frame, heavy: true);
+                : swordCastArt.poses[frame];
             picture.transform.localScale = pictureScale;
             RegisterSwordAppearance();
             return true;
@@ -171,8 +157,7 @@ namespace KarmaPrototype
         {
             if (swordCastArt == null || picture == null || swordCastBlade == null) return;
             bool visible = swordCastDrawing >= 0 && swordCastDrawing < swordCastArt.poses.Length
-                && (motionForm == "Wave" ? picture.sprite == swordCastArt.poses[swordCastDrawing]
-                    : swordCastWeight.Matches(picture.sprite, swordCastDrawing))
+                && picture.sprite == swordCastArt.poses[swordCastDrawing]
                 && deathAt < 0 && Time.time >= hurtUntil && sw02Owner != null && !sw02Owner.Stunned;
             swordCastBlade.enabled = visible && picture.enabled;
             if (!visible) return;
@@ -180,18 +165,14 @@ namespace KarmaPrototype
             Vector2 pixel = swordCastArt.sockets[swordCastDrawing];
             Vector2 grip = (new Vector2(pixel.x, sprite.rect.height - pixel.y) - sprite.pivot) / sprite.pixelsPerUnit;
             float angle = swordCastArt.angles[swordCastDrawing];
-            if (motionForm != "Wave")
-            {
-                grip = swordCastWeight.Point(grip, swordCastDrawing, heavy: true);
-                angle += swordCastWeight.Angle(swordCastDrawing, heavy: true);
-            }
             swordCastBlade.transform.localPosition = grip;
             swordCastBlade.transform.localRotation = Quaternion.Euler(0, 0, angle);
             swordCastBlade.transform.localScale = Vector3.one * (swordCastArt.bladeLength / swordCastArt.blade.bounds.size.x);
             swordCastBlade.sharedMaterial = picture.sharedMaterial;
             swordCastBlade.color = picture.color;
             swordCastBlade.sortingLayerID = picture.sortingLayerID;
-            swordCastBlade.sortingOrder = picture.sortingOrder - 1;
+            // The hand brings the sword in front of the buckler and trailing ribbons throughout the cut.
+            swordCastBlade.sortingOrder = picture.sortingOrder + 1;
         }
 
         internal bool SwordCastBladePoints(out Vector2 heel, out Vector2 bend, out Vector2 tip)

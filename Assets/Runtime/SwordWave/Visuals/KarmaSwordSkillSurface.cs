@@ -7,13 +7,14 @@ namespace KarmaPrototype
     public sealed class KarmaSwordSkillSurface : MonoBehaviour
     {
         internal const int SteelPalette = 7;
-        internal bool UsesSteelPalette => style == SteelPalette;
+        internal const int LuminousSteelPalette = 8;
+        internal int Palette { get; private set; }
         static Material material;
         static readonly int Style = Shader.PropertyToID("_Style");
         static readonly int Phase = Shader.PropertyToID("_Phase");
         SpriteRenderer picture;
         MaterialPropertyBlock properties;
-        float age, style;
+        float age;
         public static int ProjectileStyle(int pattern)
         {
             if (pattern == (int)EnemyAttack.SW01) return 1;
@@ -35,8 +36,8 @@ namespace KarmaPrototype
         }
         internal void Restart(int mode)
         {
-            age = 0; style = mode;
-            enabled = mode != SteelPalette;
+            age = 0; Palette = mode;
+            enabled = mode < SteelPalette;
             Paint();
         }
         void Update()
@@ -47,7 +48,7 @@ namespace KarmaPrototype
         void Paint()
         {
             picture.GetPropertyBlock(properties);
-            properties.SetFloat(Style, style); properties.SetFloat(Phase, age);
+            properties.SetFloat(Style, Palette); properties.SetFloat(Phase, age);
             picture.SetPropertyBlock(properties);
         }
     }

@@ -74,9 +74,6 @@ namespace KarmaPrototype
 
                 owner.animator.PlayPose("Windup", tracking + 0.18f);
                 owner.animator.BeginSW02Presentation(tracking);
-                // The sixteen-drawing Wave cast starts its charge at the overhead pose.
-                if (owner.animator.MotionForm != "Wave")
-                    KarmaSwordWaveAnimation.Charge(owner.game, owner, owner.art, marker.transform, tracking, true, true);
                 while (elapsed < tracking && owner.Active)
                 {
                     if (owner.game.Paused) { yield return null; continue; }
@@ -112,6 +109,7 @@ namespace KarmaPrototype
                 yield return owner.Wait(ReleaseSeconds);
                 owner.animator.RecoverSW02Presentation();
                 yield return owner.Recovery(1.1f);
+                if (owner.Active) owner.animator.CancelSwordBodyPresentation();
             }
             public override void Interrupt() { owner.animator.CancelSW02Presentation(); }
             public override bool CanReach(Vector2 from, Vector2 target)

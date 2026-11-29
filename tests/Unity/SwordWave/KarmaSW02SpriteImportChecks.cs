@@ -8,28 +8,22 @@ public static class KarmaSW02SpriteImportChecks
 {
     public static void CheckSheet(string form)
     {
-        string path = "Assets/Arts/SwordWave/" + form + "/CastDowncut.png";
+        string path = "Assets/Arts/SwordWave/" + form + (form == "Wave" ? "/SW02Downcut.png" : "/CastDowncut.png");
         var binding = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + form);
         if (binding == null || binding.blade == null || binding.idle == null)
             throw new InvalidOperationException("Missing SW02 cast binding: " + form);
         var frames = binding.poses;
-        if (frames.Length != (form == "Wave" ? 16 : 8)) throw new InvalidOperationException("Unexpected SW02 frame count in " + path);
-        if (form == "Wave")
+        var reference = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/Wave");
+        if (frames.Length != 16 || binding.sockets.Length != frames.Length || binding.angles.Length != frames.Length)
+            throw new InvalidOperationException("Incomplete SW02 cast in " + path);
+        for (int i = 0; i < frames.Length; i++)
         {
-            for (int i = 0; i < frames.Length; i++)
-            {
-                var frame = frames[i];
-                if (!frame.name.StartsWith("SW02Downcut_", StringComparison.Ordinal) || (i > 0 && string.CompareOrdinal(frames[i-1].name, frame.name) >= 0) || AssetDatabase.GetAssetPath(frame) != "Assets/Arts/SwordWave/Wave/SW02Downcut.png"
-                    || Vector2.Distance(frame.pivot, new Vector2(156,17)) > .05f)
-                    throw new InvalidOperationException("Incorrect Wave downcut registration " + i);
-            }
-            return;
-        }
-        for (int i = 0; i < 8; i++)
-        {
-            string expected = i >= 1 && i <= 3 ? path.Replace("CastDowncut.png", "CastWindup.png") : path;
-            if (frames[i].name != $"CastDowncut_{i:00}" || frames[i].pixelsPerUnit <= 0 || AssetDatabase.GetAssetPath(frames[i]) != expected)
-                throw new InvalidOperationException("Unexpected SW02 drawing at " + path + ", frame " + i);
+            var frame = frames[i];
+            if (frame == null || frame.name != reference.poses[i].name || AssetDatabase.GetAssetPath(frame) != path
+                || frame.pixelsPerUnit <= 0 || binding.angles[i] != reference.angles[i]
+                || (i > 0 && string.CompareOrdinal(frames[i - 1].name, frame.name) >= 0)
+                || (form == "Wave" && Vector2.Distance(frame.pivot, new Vector2(156, 17)) > .05f))
+                throw new InvalidOperationException("Incorrect downcut registration at " + path + ", frame " + i);
         }
     }
 

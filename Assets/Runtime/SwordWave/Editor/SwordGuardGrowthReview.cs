@@ -120,7 +120,8 @@ static class SwordGuardGrowthReview
                     if(route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="ShieldRaise") throw new Exception("Incorrect shield "+body.sprite.name);
                 }
                 if (stamp == "rise") {
-                    if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite.name!="Idle") throw new Exception("Missing inherited combat idle");
+                    if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite != Resources.Load<KarmaSwordBasicArt>(route == 2 ? "SwordWave/Basic/WaveRise" : "SwordWave/Basic/WaveFinal").idle)
+                        throw new Exception("Missing inherited combat idle");
                     if (route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="GroundPlunge")
                         throw new Exception("Wrong rise demonstration "+body.sprite.name);
                     if (route==2 && beat==KarmaGuardianGrowth.Beat.Inspect && actor.CurrentPose=="Growth/InspectWeapon" &&

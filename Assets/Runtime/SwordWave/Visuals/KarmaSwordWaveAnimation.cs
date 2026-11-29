@@ -47,7 +47,8 @@ namespace KarmaPrototype
             if (pattern == (int)EnemyAttack.SW01 || pattern == (int)EnemyAttack.SW02)
             {
                 picture.color = Color.white;
-                KarmaSwordSkillSurface.Apply(picture, KarmaSwordSkillSurface.SteelPalette);
+                bool volley = pattern == (int)EnemyAttack.SW01;
+                KarmaSwordSkillSurface.Apply(picture, volley ? KarmaSwordSkillSurface.LuminousSteelPalette : KarmaSwordSkillSurface.SteelPalette);
             }
             else picture.color = KarmaSwordAttackPolish.WaveTint;
         }
@@ -115,7 +116,8 @@ namespace KarmaPrototype
             Vector2 anchor = BladePoints(renderer, out _, out _, out var tip) ? tip : at;
             var burst = Burst(game, owner, anchor, new Vector2(Mathf.Min(size.x, heavy ? 4.2f : 2.8f), Mathf.Min(size.y, heavy ? 4.7f : 3.2f)),
                 0, 3, heavy ? 0.23f : 0.18f, facing < 0, heavy: heavy);
-            bool downcut = basicRelease || at.y >= 4 || sword != null && sword.GetComponentInParent<KarmaCharacterAnimator>()?.SwordCarriesShield == true;
+            bool downcut = basicRelease || at.y >= 4 || (owner.CurrentPattern != (int)EnemyAttack.SW01
+                && renderer != null && renderer.GetComponentInParent<KarmaCharacterAnimator>()?.SwordCarriesShield == true);
             // The discharge starts on the contact drawing; the projectile keeps its advertised path.
             burst.energy?.ConfigureRelease(anchor, heavy ? 0 : downcut ? -1 : 1);
             burst.DrawEnergy(0);
@@ -240,33 +242,53 @@ namespace KarmaPrototype
         // Coordinates follow the middle of the steel at the guard, midpoint and tip, in a 96-unit cell.
         static readonly System.Collections.Generic.Dictionary<string, (Vector2 heel, Vector2 bend, Vector2 tip)> volleyBlades = new()
         {
-            ["Wave/SW01_00"] = (new(32.85f, 30.41f), new(19.93f, 26.86f), new(6.76f, 24.36f)),
-            ["Wave/SW01_01"] = (new(57.40f, 41.17f), new(74.11f, 41.75f), new(90.83f, 40.92f)),
-            ["Wave/SW01_02"] = (new(62.45f, 40.16f), new(77.49f, 41.94f), new(92.66f, 42.75f)),
-            ["Wave/SW01_03"] = (new(57.53f, 43.43f), new(71.84f, 45.41f), new(86.29f, 46.26f)),
-            ["Wave/Windup_00"] = (new(35.42f, 56.16f), new(23.03f, 72.35f), new(9.83f, 87.92f)),
-            ["Wave/FollowThrough_00"] = (new(36.60f, 54.58f), new(21.28f, 67.23f), new(4.68f, 78.30f)),
-            ["WaveRise/SW01_00"] = (new(55.25f, 20.65f), new(42.41f, 15.28f), new(28.68f, 12.22f)),
-            ["WaveRise/SW01_01"] = (new(62.77f, 49.70f), new(76.69f, 47.49f), new(90.26f, 43.31f)),
-            ["WaveRise/SW01_02"] = (new(71.31f, 34.46f), new(80.64f, 33.58f), new(89.79f, 31.27f)),
-            ["WaveRise/SW01_03"] = (new(63.59f, 62.73f), new(74.47f, 70.56f), new(86.51f, 76.57f)),
-            ["WaveRise/Windup_00"] = (new(41.16f, 57.15f), new(24.14f, 71.32f), new(5.63f, 83.63f)),
-            ["WaveRise/FollowThrough_00"] = (new(68.31f, 58.29f), new(80.12f, 67.20f), new(92.73f, 75.09f)),
-            ["WaveWard/SW01_00"] = (new(42.12f, 20.06f), new(28.29f, 26.64f), new(16.53f, 36.27f)),
-            ["WaveWard/SW01_01"] = (new(57.20f, 47.20f), new(72.35f, 46.10f), new(87.13f, 41.68f)),
-            ["WaveWard/SW01_02"] = (new(61.73f, 31.81f), new(75.47f, 30.83f), new(89.04f, 28.63f)),
-            ["WaveWard/SW01_03"] = (new(54.23f, 51.37f), new(70.13f, 55.26f), new(86.54f, 56.88f)),
-            ["WaveWard/Windup_00"] = (new(32.91f, 59.51f), new(21.76f, 73.34f), new(9.29f, 86.06f)),
-            ["WaveWard/FollowThrough_00"] = (new(33.67f, 54.59f), new(21.37f, 63.26f), new(7.33f, 68.13f)),
-            ["WaveFinal/SW01_00"] = (new(42.66f, 17.09f), new(26.17f, 21.85f), new(10.96f, 29.72f)),
-            ["WaveFinal/SW01_01"] = (new(59.68f, 44.17f), new(74.29f, 43.42f), new(88.75f, 41.15f)),
-            ["WaveFinal/SW01_02"] = (new(67.09f, 28.69f), new(78.74f, 28.71f), new(90.37f, 28.19f)),
-            ["WaveFinal/SW01_03"] = (new(65.41f, 59.29f), new(77.63f, 64.31f), new(90.48f, 67.74f)),
-            ["WaveFinal/Windup_00"] = (new(39.32f, 59.27f), new(24.49f, 71.94f), new(8.80f, 83.61f)),
-            ["WaveFinal/FollowThrough_00"] = (new(68.01f, 64.55f), new(79.22f, 74.47f), new(90.85f, 83.89f)),
+            ["Wave/SW01_00"] = (new(41.090f, 21.643f), new(23.054f, 15.838f), new(4.469f, 11.028f)),
+            ["Wave/SW01_01"] = (new(53.875f, 33.654f), new(72.496f, 34.041f), new(91.467f, 33.302f)),
+            ["Wave/SW01_02"] = (new(54.911f, 36.302f), new(73.423f, 38.850f), new(92.367f, 40.316f)),
+            ["Wave/SW01_03"] = (new(53.100f, 40.089f), new(71.585f, 42.927f), new(90.512f, 44.691f)),
+            ["Wave/Windup_00"] = (new(57.81595f, 56.97406f), new(75.73190f, 64.08318f), new(93.72184f, 70.89409f)),
+            ["Wave/FollowThrough_00"] = (new(58.41595f, 57.53656f), new(76.33190f, 64.64568f), new(94.32184f, 71.45659f)),
+            ["WaveRise/SW01_00"] = (new(40.458f, 22.390f), new(24.460f, 16.891f), new(8.297f, 12.485f)),
+            ["WaveRise/SW01_01"] = (new(61.468f, 37.670f), new(77.991f, 38.063f), new(94.482f, 37.342f)),
+            ["WaveRise/SW01_02"] = (new(59.722f, 39.837f), new(76.146f, 42.267f), new(92.616f, 43.583f)),
+            ["WaveRise/SW01_03"] = (new(57.803f, 42.723f), new(74.203f, 45.426f), new(90.659f, 47.017f)),
+            ["WaveRise/Windup_00"] = (new(51.6423f, 57.0387f), new(67.3046f, 63.8864f), new(83.2357f, 69.7653f)),
+            ["WaveRise/FollowThrough_00"] = (new(51.3184f, 56.1326f), new(66.9807f, 62.9803f), new(82.9118f, 68.8592f)),
+            ["WaveWard/SW01_00"] = (new(40.0340f, 22.3900f), new(24.2374f, 16.9026f), new(8.2502f, 12.6005f)),
+            ["WaveWard/SW01_01"] = (new(54.9740f, 34.2950f), new(71.2986f, 34.7387f), new(87.6004f, 33.9707f)),
+            ["WaveWard/SW01_02"] = (new(55.9100f, 36.8370f), new(72.1330f, 39.2928f), new(88.4180f, 40.5393f)),
+            ["WaveWard/SW01_03"] = (new(54.4150f, 40.2850f), new(70.6135f, 43.0109f), new(86.8855f, 44.5287f)),
+            ["WaveWard/Windup_00"] = (new(49.7754f, 55.8159f), new(65.6358f, 61.3033f), new(81.6424f, 65.1166f)),
+            ["WaveWard/FollowThrough_00"] = (new(48.7457f, 55.8473f), new(64.6060f, 61.3347f), new(80.6126f, 65.1480f)),
+            ["WaveFinal/SW01_00"] = (new(40.458f, 22.390f), new(24.533f, 16.866f), new(8.418f, 12.522f)),
+            ["WaveFinal/SW01_01"] = (new(60.339f, 36.170f), new(76.795f, 36.610f), new(93.228f, 35.843f)),
+            ["WaveFinal/SW01_02"] = (new(58.875f, 38.337f), new(75.229f, 40.805f), new(91.645f, 42.069f)),
+            ["WaveFinal/SW01_03"] = (new(56.815f, 41.223f), new(73.145f, 43.963f), new(89.547f, 45.501f)),
+            ["WaveFinal/Windup_00"] = (new(46.97279f, 54.67762f), new(62.54311f, 61.71645f), new(78.29140f, 68.01824f)),
+            ["WaveFinal/FollowThrough_00"] = (new(47.53750f, 55.61512f), new(63.10781f, 62.65395f), new(78.85611f, 68.95574f)),
         };
         static readonly System.Collections.Generic.Dictionary<string, (Vector2 heel, Vector2 bend, Vector2 tip)> combatBlades = new()
         {
+            // Painted SW05 blade in the same 96-unit cell space as the other combat sockets.
+            // Standing grips can be sampled on the first tick of a charge.
+            ["Wave/Idle"] = (new(30.24463f, 59.77359f), new(54.74555f, 68.77192f), new(79.34766f, 77.39279f)),
+            ["WaveWard/Idle"] = (new(29.8565f, 57.4928f), new(57.1866f, 64.6124f), new(84.7687f, 69.5600f)),
+            ["WaveRise/Idle"] = (new(45.2912f, 58.2654f), new(68.5508f, 66.8673f), new(92.2096f, 74.2522f)),
+            ["WaveFinal/Idle"] = (new(43.73413f, 57.84510f), new(67.29477f, 66.98400f), new(91.12471f, 75.16596f)),
+            ["WaveFinal/SwordRain_01"] = (new(35.97f, 55.87f), new(20.33f, 69.63f), new(3.77f, 82.75f)),
+            ["WaveFinal/SwordRain_02"] = (new(41.99f, 53.51f), new(21.51f, 57.36f), new(0.57f, 60.17f)),
+            ["WaveFinal/SwordRain_03"] = (new(42.68f, 22.27f), new(61.91f, 14.26f), new(81.81f, 7.17f)),
+            ["WaveFinal/SwordRain_04"] = (new(44.06f, 19.41f), new(62.49f, 9.71f), new(81.68f, 0.86f)),
+            ["WaveFinal/SwordRain_05"] = (new(38.27414f, 51.07541f), new(58.24428f, 57.48294f), new(78.21442f, 63.89047f)),
+            ["WaveFinal/SwordRain_06"] = (new(43.59946f, 17.91253f), new(22.63464f, 18.49488f), new(1.66981f, 19.07724f)),
+            ["WaveFinal/SwordRain_07"] = (new(48.51282f, 30.31731f), new(69.47906f, 29.78843f), new(90.44530f, 29.25955f)),
+            ["WaveFinal/SwordRain_08"] = (new(51.94444f, 46.38983f), new(69.20773f, 58.29956f), new(86.47102f, 70.20929f)),
+            ["WaveFinal/SwordRain_09"] = (new(52.19381f, 46.98453f), new(69.73258f, 58.48473f), new(87.27134f, 69.98493f)),
+            ["WaveFinal/SwordRain_10"] = (new(41.09483f, 37.78125f), new(59.42505f, 27.58979f), new(77.75527f, 17.39833f)),
+            ["WaveFinal/SwordRain_14"] = (new(59.51349f, 46.91923f), new(76.69966f, 58.93998f), new(93.88583f, 70.96074f)),
+            ["WaveFinal/SwordRain_15"] = (new(34.07f, 50.46f), new(17.48f, 63.07f), new(1.35f, 76.71f)),
+            ["WaveFinal/SwordRain_16"] = (new(44.34f, 55.33f), new(63.63f, 62.71f), new(84.28f, 68.13f)),
+            ["WaveFinal/SwordRain_17"] = (new(48f, 40.875f), new(39.75f, 21.1875f), new(33.1635f, 1.6407f)),
             ["Wave/FollowThrough_00"] = (new(63.875f, 60.375f), new(73.125f, 69.000f), new(81.500f, 78.000f)),
             ["Wave/FollowThrough_01"] = (new(56.750f, 63.375f), new(62.125f, 74.750f), new(66.500f, 86.250f)),
             ["Wave/FollowThrough_02"] = (new(42.375f, 68.250f), new(34.500f, 78.625f), new(26.125f, 88.125f)),
@@ -422,8 +444,9 @@ namespace KarmaPrototype
             if (animator.SwordGroundBladePoints(out heel, out bend, out tip)) return true;
             if (animator.SwordBasicBladePoints(out heel, out bend, out tip)) return true;
             if (animator.SwordCastBladePoints(out heel, out bend, out tip)) return true;
+            if (animator.SwordShieldBladePoints(renderer, out heel, out bend, out tip)) return true;
             string key = animator.MotionForm + "/" + sprite.name;
-            var drawings = animator.IsVolleyDrawing(sprite) ? volleyBlades : combatBlades;
+            var drawings = animator.UsesVolleyBladeSockets(sprite) ? volleyBlades : combatBlades;
             if (drawings.TryGetValue(key, out var cut))
             {
                 heel = ChargeBladePoint(renderer, cut.heel);

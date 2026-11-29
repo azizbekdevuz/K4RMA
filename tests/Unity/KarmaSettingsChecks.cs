@@ -98,7 +98,7 @@ public static class KarmaSettingsChecks
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.U)); InputSystem.Update();
             typeof(KarmaPlayer).GetMethod("ReadUniqueSwordInput", f).Invoke(p, null);
             Check(Mathf.Abs(p.Position.x - 3) < 0.01f, "U stays locked before SwordWave personalization");
-            p.Essences.Preview(Essence.SwordWave); p.Essences.Confirm(out _);
+            p.Essences.Personalize(Essence.SwordWave);
             typeof(KarmaPlayer).GetField("nextSword", f).SetValue(p, 0f);
             typeof(KarmaPlayer).GetMethod("ReadUniqueSwordInput", f).Invoke(p, null);
             Check(p.Position.x > 3.5f, "U executes personalized directional pierce");

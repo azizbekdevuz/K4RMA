@@ -37,7 +37,12 @@ namespace KarmaPrototype
             behavior.Tick();
             shieldHalo.enabled = Armored || behavior.BlocksSelection;
             shieldHalo.color = behavior.ShieldColor;
-            animator.GuardianPose(ActionStateNames[(int)state], selected, Position.y > KarmaSpace.Units(1.5f), Armored);
+            if (learningTechnique is Essence learning)
+                animator.PresentCombatTechnique(behavior.GrowthTechnique(learning).Release);
+            else if (queuedImitation is Essence imitation)
+                animator.PresentCombatImitation(imitation, PrimaryType.HasValue);
+            else
+                animator.GuardianPose(ActionStateNames[(int)state], selected, Position.y > KarmaSpace.Units(1.5f), Armored);
             if (Stunned)
             {
                 if (FightSeconds < stunnedUntil) return;
@@ -56,6 +61,7 @@ namespace KarmaPrototype
         }
         void BeginAttack()
         {
+            if (TryPresentTechnique()) return;
             float distance = Mathf.Abs(game.Player.Position.x - Position.x);
             bool escape = Position.x > KarmaStage.ArenaLeft + 5 && Position.x < KarmaStage.ArenaRight - 5;
             bool sight = ClearShot(Position, game.Player.Position);
@@ -70,11 +76,86 @@ namespace KarmaPrototype
 
             StartCoroutine(RunPattern());
         }
+        bool TryPresentTechnique()
+        {
+            if (game.StageIndex == 2 && !revealedFinalTechnique && Health <= MaxHealth * 0.6f
+                && game.Player.Essences.NextPersonalization is Essence last)
+            {
+                learningTechnique = last;
+                ShowFinalTechniqueCue(last);
+                ShowTechniqueLine("…이 동작도 내 검술에 넣을 수 있겠군.");
+            }
+            else
+            {
+                int pending = observedSkills & ~imitatedSkills;
+                if (pending == 0) return false;
+                int index = 0;
+                while ((pending & (1 << index)) == 0) index++;
+                imitatedSkills |= 1 << index;
+                queuedImitation = (Essence)index;
+                ShowTechniqueLine(KarmaPatternCatalog.Name(queuedImitation.Value) + "… 이런 자세였지.");
+                if (game.StageIndex == 0)
+                {
+                    string pose = index == 0 ? "Wave" : index == 1 ? "Rising" : "Barrier";
+                    KarmaCombatVFX.SpawnSprite(effectsRoot, Position + new Vector2(Facing * 0.8f, 0.7f),
+                        "PlayerVFX", pose, Vector2.one * 1.8f, 0.35f, emitSparks: false);
+                }
+            }
+
+            running = true;
+            patternStarted = FightSeconds;
+            StartCoroutine(PresentTechnique());
+            return true;
+        }
+
+        IEnumerator PresentTechnique()
+        {
+            yield return Wait(0.38f);
+            if (learningTechnique.HasValue && Active)
+            {
+                revealedFinalTechnique = true;
+                ShowFusionSpark();
+                yield return Wait(0.27f);
+            }
+            queuedImitation = learningTechnique = null;
+            running = false;
+            timer = 0.2f;
+        }
+
+        void ShowFinalTechniqueCue(Essence skill)
+        {
+            var technique = behavior.GrowthTechnique(skill);
+            if (technique.Effect != null)
+                KarmaCombatVFX.Burst(game.World, Position + new Vector2(Facing * 0.9f, 1.1f), technique.Effect,
+                    "수호자 융합 전조", technique.Size, 0.55f, 0,
+                    KarmaPersonalizationVFX.TechniqueColor(game, skill), restrained: true, emitSparks: false);
+        }
+
+        void ShowFusionSpark()
+        {
+            KarmaCombatVFX.SpawnSprite(game.World, Position + new Vector2(Facing * 0.9f, 1.1f),
+                "PersonalizationVFX", "Fusion", Vector2.one * 2.4f, 0.45f, emitSparks: false);
+        }
+
+        internal bool CompleteUnseenLearning()
+        {
+            if (game.StageIndex != 2 || revealedFinalTechnique ||
+                !(game.Player.Essences.NextPersonalization is Essence last)) return false;
+            revealedFinalTechnique = true;
+            ShowFinalTechniqueCue(last);
+            ShowFusionSpark();
+            return true;
+        }
+
         IEnumerator RunPattern()
         {
             var inherited = game.Player.Essences.PersonalizationOrder;
             if (inherited.Count == 3 && behavior.IsUltimate(selected))
+            {
+                ShowFinalTechniqueCue(inherited[2]);
+                ShowFusionSpark();
                 KarmaGuardianGrowth.RecallMastery(game, this, animator);
+            }
             yield return behavior.Execute(selected);
             if (!Active) yield break;
             ClearPatternObjects();
@@ -147,6 +228,7 @@ namespace KarmaPrototype
         {
             StopAllCoroutines(); behavior?.Interrupt(preservePressure); ClearPatternObjects(); HideStunCue();
             behavior?.OnInterrupted();
+            queuedImitation = learningTechnique = null;
             fullShield = running = pendingParry = false;
             transform.position = new Vector3(Mathf.Clamp(Position.x, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), KarmaSpace.GuardianGroundY, 0);
         }

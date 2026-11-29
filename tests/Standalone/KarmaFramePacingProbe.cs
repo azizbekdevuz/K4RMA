@@ -60,8 +60,7 @@ public sealed class KarmaFramePacingProbe : MonoBehaviour
         // Enter the ending through final-room defeat so the guardian mesh and camera are present.
         foreach (var essence in new[] { Essence.Guard, Essence.SwordWave, Essence.RisingSlash })
         {
-            game.Player.Essences.Preview(essence);
-            game.Player.Essences.Confirm(out _);
+            game.Player.Essences.Personalize(essence);
         }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         typeof(KarmaGame).GetMethod("LoadRoom", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(game, new object[] { true });
@@ -147,8 +146,7 @@ public sealed class KarmaFramePacingProbe : MonoBehaviour
             Record("StartRun", 0, player, guardian);
             foreach (var essence in new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard })
             {
-                game.Player.Essences.Preview(essence);
-                game.Player.Essences.Confirm(out _);
+                game.Player.Essences.Personalize(essence);
             }
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
             typeof(KarmaGame).GetMethod("LoadRoom", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(game, new object[] { true });

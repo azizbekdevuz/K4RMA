@@ -32,12 +32,15 @@ namespace KarmaPrototype
         public bool JustTriggered(Essence e) { return Time.time - lastProc[(int)e] < 0.7f; }
         public IReadOnlyList<Essence> PersonalizationOrder { get { return progression.Order; } }
         public int Count { get { return progression.Count; } }
-        public Essence? Pending { get { return progression.Pending; } }
-        public bool Preview(Essence e) { return progression.Preview(e); }
-        public void Cancel() { progression.Cancel(); }
-        public bool Confirm(out Essence e) { return progression.Confirm(out e); }
         public bool HasRemnant(Essence e) { return progression.HasRemnant(e); }
-        public bool HasActive(Essence e) { return !HasRemnant(e); }
+        internal int BattleUses(Essence essence) => progression.BattleUses(essence);
+        internal Essence? NextPersonalization => progression.NextPersonalization;
+        internal void BeginBattle() => progression.BeginBattle();
+        public bool Personalize(Essence essence) => progression.TryInternalize(essence);
+        internal void RecordSuccessfulUse(Essence essence)
+        {
+            if (game.IsCombat && game.Tutorial == null) progression.RecordSuccessfulUse(essence);
+        }
         public float Cooldown(Essence e) { return Mathf.Max(0, readyAt[(int)e] - Time.time); }
         public void Initialize(KarmaPlayer owner, KarmaGame director) { player = owner; game = director; }
         public void ResetTemporaryState()
@@ -48,7 +51,10 @@ namespace KarmaPrototype
 
         public void TryUse(Essence e)
         {
-            if (!game.AllowsPlayerActions || game.Tutorial != null && !game.Tutorial.Learned(e) || player.ControlLocked || !HasActive(e) || Cooldown(e) > 0) return;
+            if (!game.AllowsPlayerActions || game.Tutorial != null && !game.Tutorial.Learned(e) || player.ControlLocked || Cooldown(e) > 0) return;
+            if (game.IsCombat && game.Tutorial == null)
+                foreach (var enemy in game.Enemies)
+                    enemy.ObservePlayerSkill(e);
             var c = game.Config;
             switch (e)
             {
@@ -56,7 +62,7 @@ namespace KarmaPrototype
                     readyAt[0] = Time.time + c.swordWaveCooldown;
                     player.BeginSwordWave();
                     KarmaProjectile.Spawn(game, player.Position + Vector2.right * player.Facing * KarmaSpace.Units(0.7f),
-                        Vector2.right * player.Facing * c.swordWaveSpeed, c.swordWaveDamage, c.swordWaveColor, KarmaSpace.Units(0.25f));
+                        Vector2.right * player.Facing * c.swordWaveSpeed, c.swordWaveDamage, c.swordWaveColor, KarmaSpace.Units(0.25f), countsForMastery: true);
                     break;
                 case Essence.RisingSlash:
                     readyAt[1] = Time.time + c.risingSlashCooldown;

@@ -276,7 +276,7 @@ public static class KarmaTutorialChecks
         Check(game.Player.Position.y <= arrivalY + 0.1f, "Dismissing arrival speech does not trigger a jump");
         Capture("combat"); await Wait(150); Check(Mathf.Abs(game.GameCamera.orthographicSize - tutorialCameraSize) < 0.01f, "Tutorial and first combat have identical character screen size");
         Check(game.Enemies[0].PrimaryType == null, "First guardian has no inherited technique");
-        Check(game.Player.Essences.HasActive(Essence.SwordWave) && game.Player.Essences.HasActive(Essence.RisingSlash) && game.Player.Essences.HasActive(Essence.Guard), "All three originals available");
+        Check(game.Player.Essences.Count == 0, "Tutorial does not personalize the three originals");
         Check(game.Player.Essences.Count == 0 && game.Player.Health == game.Config.playerHealth && game.DamageTaken == 0 && Time.timeScale == 1, "Combat starts with clean original skills and records");
         Check(game.World.GetComponentsInChildren<KarmaTrainingTarget>().Length == 0, "Tutorial actors cleaned");
         game.Player.ToggleTestInvincibility();

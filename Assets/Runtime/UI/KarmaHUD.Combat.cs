@@ -23,7 +23,6 @@ namespace KarmaPrototype
                     case RunPhase.GuardianFallen:
                     case RunPhase.PlayerFallen:
                     case RunPhase.Ending: return 1 - Ease((Time.time - combatHudFadeAt) / 0.55f);
-                    case RunPhase.Choosing: return 0;
                     case RunPhase.Transition: return game.GuardianInheriting && entranceBoss != null
                         ? NameReveal(Time.time - entranceAt) : 0;
                     default: return 1;
@@ -50,24 +49,17 @@ namespace KarmaPrototype
                 GUI.EndGroup();
             }
 
-            // Only confirmed personalizations appear, packed in acquisition order.
-            var owned = game.Player.Essences.PersonalizationOrder;
-            for (int i = 0; i < owned.Count; i++)
-            {
-                var essence = owned[i];
-                var r = new Rect(43 + i * 45, 76, 32, 32);
-                bool cooling = game.Player.Essences.Cooldown(essence) > 0;
-                Color color = HudIvory;
-                color.a = cooling ? 0.35f : 1;
-                if (game.Player.Essences.JustTriggered(essence)) color = HudBrass;
-                SpriteArt(r, KarmaArtwork.SkillIcon(essence), WithOpacity(color, opacity));
-
-            }
+            if (game.Phase == RunPhase.Combat) DrawMastery(opacity);
 
             var enemy = game.Enemies.Count > 0 ? game.Enemies[0] : null;
             string name = enemy != null && enemy.Alive ? enemy.DisplayName :
                 game.Phase == RunPhase.GuardianFallen || game.Phase == RunPhase.Ending ? fallenBossName : null;
             if (name == null) return;
+            if (enemy != null && game.IsCombat && enemy.TechniqueLine is string line)
+            {
+                Panel(new Rect(365, 84, 550, 39), opacity);
+                Label(377, 84, 526, 39, line, centered);
+            }
             float ratio = enemy != null ? Mathf.Clamp01(enemy.Health / Mathf.Max(1, enemy.MaxHealth)) : 0;
             // Keep the boss readable above the action, clear of the player's corner HUD.
             const float left = 330, width = 620, y = 56;
@@ -84,5 +76,35 @@ namespace KarmaPrototype
             Fill(new Rect(left + width + 2, y - 5, 1.2f, 20), track);
         }
 
+        void DrawMastery(float opacity)
+        {
+            var skills = game.Player.Essences;
+            Essence? leading = game.StageIndex < 3 ? skills.NextPersonalization : null;
+            int highest = Mathf.Max(1, leading.HasValue ? skills.BattleUses(leading.Value) : 0);
+            Color saved = GUI.color;
+            GUI.color = WithOpacity(saved, opacity);
+            for (int i = 0; i < 3; i++)
+            {
+                var skill = (Essence)i;
+                float y = 81 + 34 * i;
+                bool acquired = skills.HasRemnant(skill);
+                bool triggered = skills.JustTriggered(skill);
+                Color accent = leading == skill || triggered ? HudBrass : HudIvory;
+                float iconAlpha = skills.Cooldown(skill) > 0 && !triggered ? 0.5f : 1;
+                SpriteArt(new Rect(45, y, 25, 25), KarmaArtwork.SkillIcon(skill), WithOpacity(accent, iconAlpha));
+                Label(79, y - 3, 80, 21, KarmaPatternCatalog.Name(skill), small);
+                int uses = skills.BattleUses(skill);
+                Label(169, y - 3, 132, 21, acquired ? "고유화 완료" : uses + (leading == skill ? "  ·  고유화 예상" : ""), small);
+                if (acquired) continue;
+                Fill(new Rect(79, y + 18, 84, 3), HudRule);
+                Fill(new Rect(79, y + 18, 84 * Mathf.Clamp01((float)uses / highest), 3), accent);
+            }
+            bool sharedWave = skills.HasRemnant(Essence.SwordWave) &&
+                KarmaInput.SharesPrimaryBinding(KarmaAction.SwordWave, KarmaAction.Pierce);
+            bool sharedGuard = skills.HasRemnant(Essence.Guard) &&
+                KarmaInput.SharesPrimaryBinding(KarmaAction.Guard, KarmaAction.Counter);
+            if (sharedWave || sharedGuard) Label(45, 185, 265, 23, "원형 사용  ·  Ctrl + 공유 키", small);
+            GUI.color = saved;
+        }
     }
 }

@@ -79,7 +79,8 @@ namespace KarmaPrototype
         void DrawMastery(float opacity)
         {
             var skills = game.Player.Essences;
-            Essence? leading = game.StageIndex < 3 ? skills.NextPersonalization : null;
+            bool showMastery = game.StageIndex > 0;
+            Essence? leading = showMastery && game.StageIndex < 3 ? skills.NextPersonalization : null;
             int highest = Mathf.Max(1, leading.HasValue ? skills.BattleUses(leading.Value) : 0);
             Color saved = GUI.color;
             GUI.color = WithOpacity(saved, opacity);
@@ -93,6 +94,7 @@ namespace KarmaPrototype
                 float iconAlpha = skills.Cooldown(skill) > 0 && !triggered ? 0.5f : 1;
                 SpriteArt(new Rect(45, y, 25, 25), KarmaArtwork.SkillIcon(skill), WithOpacity(accent, iconAlpha));
                 Label(79, y - 3, 80, 21, KarmaPatternCatalog.Name(skill), small);
+                if (!showMastery) continue;
                 int uses = skills.BattleUses(skill);
                 Label(169, y - 3, 132, 21, acquired ? "고유화 완료" : uses + (leading == skill ? "  ·  고유화 예상" : ""), small);
                 if (acquired) continue;

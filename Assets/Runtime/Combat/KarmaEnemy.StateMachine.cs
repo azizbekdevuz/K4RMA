@@ -94,12 +94,6 @@ namespace KarmaPrototype
                 imitatedSkills |= 1 << index;
                 queuedImitation = (Essence)index;
                 ShowTechniqueLine(KarmaPatternCatalog.Name(queuedImitation.Value) + "… 이런 자세였지.");
-                if (game.StageIndex == 0)
-                {
-                    string pose = index == 0 ? "Wave" : index == 1 ? "Rising" : "Barrier";
-                    KarmaCombatVFX.SpawnSprite(effectsRoot, Position + new Vector2(Facing * 0.8f, 0.7f),
-                        "PlayerVFX", pose, Vector2.one * 1.8f, 0.35f, emitSparks: false);
-                }
             }
 
             running = true;

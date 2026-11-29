@@ -39,7 +39,9 @@ namespace KarmaPrototype
         public bool Personalize(Essence essence) => progression.TryInternalize(essence);
         internal void RecordSuccessfulUse(Essence essence)
         {
-            if (game.IsCombat && game.Tutorial == null) progression.RecordSuccessfulUse(essence);
+            if (!game.IsCombat || game.Tutorial != null) return;
+            progression.RecordSuccessfulUse(essence);
+            game.FlashGuardianLearning(essence);
         }
         public float Cooldown(Essence e) { return Mathf.Max(0, readyAt[(int)e] - Time.time); }
         public void Initialize(KarmaPlayer owner, KarmaGame director) { player = owner; game = director; }

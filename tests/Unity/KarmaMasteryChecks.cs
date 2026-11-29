@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using KarmaPrototype;
@@ -30,6 +31,12 @@ public static class KarmaMasteryChecks
         gameView.Show();
         EditorSceneManager.OpenScene("Assets/Scenes/KarmaPrototype.unity");
         EditorApplication.EnterPlaymode();
+    }
+
+    public static void RunAfterimagesBatch()
+    {
+        SessionState.SetBool(Session + ".AfterimagesOnly", true);
+        RunBatch();
     }
 
     static void Tick()
@@ -65,6 +72,128 @@ public static class KarmaMasteryChecks
     static int Uses(KarmaGame game, Essence skill) =>
         (int)typeof(KarmaEssences).GetMethod("BattleUses", Members)
             .Invoke(game.Player.Essences, new object[] { skill });
+
+    static SpriteRenderer[] Layers(KarmaGuardianAfterimages afterimages, string field) =>
+        (SpriteRenderer[])typeof(KarmaGuardianAfterimages).GetField(field, Members).GetValue(afterimages);
+
+    static void RiseAt(KarmaGame game, KarmaEnemy boss)
+    {
+        game.Player.ResetForRoom(boss.Position + Vector2.left, false);
+        game.Player.BeginRisingSlash();
+    }
+
+    static void BlockAt(KarmaGame game, KarmaEnemy boss)
+    {
+        game.Player.ResetForRoom(boss.Position + Vector2.left, false);
+        game.Player.Essences.TryUse(Essence.Guard);
+        game.Player.TakeDamage(1);
+    }
+
+    static async Task CheckAfterimages(KarmaGame game, Keyboard keyboard, Essence? expected)
+    {
+        game.StartRun();
+        var boss = game.Enemies[0];
+        var afterimages = boss.GetComponentInChildren<KarmaGuardianAfterimages>();
+        Check(afterimages != null, "The neutral guardian owns the three display-only slots");
+        var poses = Layers(afterimages, "poses");
+        var glows = Layers(afterimages, "glows");
+        float playerScale = Mathf.Abs(game.Player.GetComponentInChildren<SpriteRenderer>().transform.lossyScale.y);
+        Check(poses.Length == 3 && poses.All(p => !p.enabled && p.sprite != null)
+            && poses.Select(p => p.sprite).Distinct().Count() == 3 && glows.All(p => !p.enabled),
+            "All three original technique poses start hidden");
+        Check(poses[0].sharedMaterial.shader.name == "K4RMA/GuardianAfterimage"
+            && poses[0].sharedMaterial.shader.isSupported && !ShaderUtil.ShaderHasError(poses[0].sharedMaterial.shader),
+            "The afterimage tint shader is compiled and supported");
+        var winner = expected ?? Essence.SwordWave;
+        if (expected.HasValue)
+        {
+            game.Player.Essences.TryUse(Essence.RisingSlash);
+            int nextFrame = Time.frameCount + 2;
+            await Until(() => Time.frameCount >= nextFrame, "Whiff did not complete");
+            Check(Uses(game, Essence.RisingSlash) == 0 && poses.All(p => !p.enabled),
+                "A cast without a hit does not show the afterimage");
+            if (expected == Essence.Guard) BlockAt(game, boss);
+            RiseAt(game, boss);
+            int rising = (int)Essence.RisingSlash, guard = (int)Essence.Guard;
+            await Until(() => poses[rising].enabled && glows[rising].enabled,
+                "A rising hit did not create its afterimage and flash");
+            float opacity = poses[rising].color.a;
+            float xOffset = poses[rising].bounds.center.x - boss.Position.x;
+            Vector3 moved = boss.transform.position + Vector3.right * 2;
+            boss.transform.position = moved;
+            Check(Mathf.Abs(poses[rising].bounds.center.x - moved.x - xOffset) < 0.001f,
+                "The slot offset remains fixed when the guardian moves");
+            await Until(() => !glows[rising].enabled, "A rising hit's flash did not end");
+            Check(poses[rising].color.a == opacity, "The pose remains at its learned opacity after its flash");
+            if (expected != Essence.Guard)
+            {
+                BlockAt(game, boss);
+                await Until(() => poses[guard].enabled && glows[guard].enabled,
+                    "A successful guard did not create its afterimage and flash");
+            }
+            if (expected == Essence.RisingSlash)
+            {
+                RiseAt(game, boss);
+                await Until(() => poses[rising].color.a > opacity, "A second rising hit did not increase opacity");
+                Check(poses[rising].color.a > poses[guard].color.a, "More successful uses make a denser afterimage");
+            }
+            Check(poses.Where(p => p.enabled).All(p => (p.transform.position.x - boss.Position.x) * boss.Facing < 0
+                && Mathf.Sign(p.transform.lossyScale.x) == boss.Facing
+                && Mathf.Abs(p.transform.lossyScale.y - playerScale) < 0.001f),
+                "Combat afterimages have the player's scale and trail the guardian in its facing");
+        }
+        Check(typeof(KarmaEnemy).GetProperty("TechniqueLine", Members).GetValue(boss) == null,
+            "The neutral guardian no longer performs an imitation cue");
+        if (expected == Essence.SwordWave)
+        {
+            game.Player.ResetForRoom(new Vector2(boss.Position.x - 2.2f, KarmaSpace.PlayerHalfHeight), false);
+            boss.TakeDamage(boss.Health - game.Config.swordWaveDamage * 1.5f);
+            game.Player.Essences.TryUse(Essence.SwordWave);
+            await Until(() => poses[0].enabled && glows[0].enabled, "Sword wave did not flash on impact");
+            Check(Uses(game, Essence.SwordWave) == 1, "The first sword wave was registered");
+            Check(Mathf.Abs(poses[0].transform.localPosition.x) < Mathf.Abs(poses[1].transform.localPosition.x),
+                "Sword wave occupies the nearest rear slot");
+            game.Player.ResetForRoom(new Vector2(boss.Position.x - 2.2f, KarmaSpace.PlayerHalfHeight), false);
+            game.Player.Essences.TryUse(Essence.SwordWave);
+            await Until(() => !game.IsCombat, "The second sword wave did not kill");
+            Check(Uses(game, Essence.SwordWave) == 2, "The lethal hit is included in the winning mastery");
+        }
+        else boss.TakeDamage(100000);
+
+        var selected = poses[(int)winner];
+        await Until(() => game.Phase == RunPhase.GuardianFallen && poses[1].transform.localPosition.y > 0
+            && poses.All(p => p.enabled && p.color.a > 0.15f),
+            "The defeated guardian did not present all three afterimages");
+        Vector3 playerPosition = game.Player.transform.position;
+        Vector3 showcaseOrigin = afterimages.transform.position;
+        Check(poses.All(p => p.transform.position.y > playerPosition.y
+                && Mathf.Abs(p.transform.lossyScale.y - playerScale) < 0.001f)
+            && Mathf.Abs(poses[1].transform.position.x - showcaseOrigin.x) < 0.001f
+            && Vector3.Distance(showcaseOrigin, playerPosition) < 0.5f,
+            $"The defeat showcase presents three player-sized poses above the player "
+                + $"(player {playerPosition}, anchor {showcaseOrigin}, pose {poses[1].transform.position}, scale {poses[1].transform.lossyScale.y}/{playerScale})");
+        await Until(() => selected.enabled && poses.Where(p => p != selected).All(p => !p.enabled),
+            "The losing afterimages did not fade out");
+        await Until(() => game.GuardianInheriting && selected.enabled, "The selected afterimage did not carry into revival");
+        var growth = afterimages.GetComponentInParent<KarmaGuardianGrowth>();
+        Check(growth != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Absorb
+            && poses.Where(p => p != selected).All(p => !p.enabled),
+            "Only the selection from automatic mastery enters the absorption");
+        float startHeight = selected.bounds.center.y;
+        await Until(() => selected.enabled && selected.bounds.center.y < startHeight - 0.3f,
+            "The selected afterimage did not move towards the guardian");
+        var impact = (SpriteRenderer)typeof(KarmaGuardianAfterimages).GetField("impact", Members).GetValue(afterimages);
+        await Until(() => impact.enabled, "The absorption impact was not rendered");
+        Check(!selected.enabled, "The selection disappears into the guardian before the form reveal");
+        Check(game.Enemies[0].PrimaryType == winner && game.Player.Essences.PersonalizationOrder[0] == winner,
+            "The absorbed technique, boss type and automatic personalization agree");
+        var hud = game.GetComponent<KarmaHUD>();
+        Check((string)typeof(KarmaHUD).GetField("entranceName", Members).GetValue(hud)
+            == KarmaPatternCatalog.TypeName(game.Player.Essences.PersonalizationOrder), "The HUD uses the canonical type name");
+        await BeginNextEncounter(game, keyboard, winner);
+        Check(afterimages == null && game.World.GetComponentInChildren<KarmaGuardianAfterimages>() == null,
+            "The display is cleaned up before Stage 2 combat");
+    }
 
     static async Task BeginNextEncounter(KarmaGame game, Keyboard keyboard, Essence expected)
     {
@@ -152,13 +281,24 @@ public static class KarmaMasteryChecks
     {
         Keyboard keyboard = null;
         int exitCode = 0;
+        var background = InputSystem.settings.backgroundBehavior;
+        var routing = InputSystem.settings.editorInputBehaviorInPlayMode;
         try
         {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             CheckRules();
             Debug.Log("K4RMA mastery Play Mode checks started.");
             Time.captureDeltaTime = 1f / 24;
             keyboard = InputSystem.AddDevice<Keyboard>();
             var game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
+            if (SessionState.GetBool(Session + ".AfterimagesOnly", false))
+            {
+                foreach (Essence? winner in new Essence?[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard, null })
+                    await CheckAfterimages(game, keyboard, winner);
+                Debug.Log("K4RMA AFTERIMAGES PASS: " + assertions + " checks");
+                return;
+            }
             game.StartRun();
 
             var neutral = game.Enemies[0];
@@ -209,8 +349,11 @@ public static class KarmaMasteryChecks
         finally
         {
             if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+            InputSystem.settings.backgroundBehavior = background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = routing;
             Time.captureDeltaTime = 0;
             SessionState.SetBool(Session, false);
+            SessionState.SetBool(Session + ".AfterimagesOnly", false);
             EditorApplication.Exit(exitCode);
         }
     }

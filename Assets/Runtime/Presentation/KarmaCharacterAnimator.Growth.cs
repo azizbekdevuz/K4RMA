@@ -192,15 +192,25 @@ namespace KarmaPrototype
         // equipped technique, independently of combat input and physics.
         internal void SampleGrowthSource(Essence essence, float seconds)
         {
-            string pose = essence == Essence.SwordWave ? "SwordWave"
-                : essence == Essence.RisingSlash ? "Rising" : "Guard";
-            var sequence = LoadNativePlayerPose(pose);
-            if (sequence.Length > 0)
-                picture.sprite = sequence[Mathf.Clamp(Mathf.FloorToInt(seconds * playerSampleRate), 0, sequence.Length - 1)];
-            else picture.sprite = KarmaArtwork.Sprite("Player", essence == Essence.SwordWave ? "Slash" : pose);
+            string pose = GrowthSourcePose(essence);
+            picture.sprite = GrowthSourceFrame(pose, seconds);
             picture.transform.localScale = pictureScale;
             picture.transform.localPosition = pictureHome;
             CurrentPose = "Memory/" + pose;
+        }
+
+        internal Sprite GrowthSourceFrame(Essence essence, float seconds) =>
+            GrowthSourceFrame(GrowthSourcePose(essence), seconds);
+
+        static string GrowthSourcePose(Essence essence) => essence == Essence.SwordWave ? "SwordWave"
+            : essence == Essence.RisingSlash ? "Rising" : "Guard";
+
+        Sprite GrowthSourceFrame(string pose, float seconds)
+        {
+            var sequence = LoadNativePlayerPose(pose);
+            if (sequence.Length > 0)
+                return sequence[Mathf.Clamp(Mathf.FloorToInt(seconds * playerSampleRate), 0, sequence.Length - 1)];
+            return KarmaArtwork.Sprite("Player", pose == "SwordWave" ? "Slash" : pose);
         }
     }
 }

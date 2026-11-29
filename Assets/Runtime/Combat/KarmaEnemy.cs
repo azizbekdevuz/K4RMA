@@ -43,6 +43,7 @@ namespace KarmaPrototype
         internal void ObservePlayerSkill(Essence skill)
         {
             if (!Active || game.StageIndex > 1 || game.Player.Essences.HasRemnant(skill)) return;
+            if (game.StageIndex == 0) { engaged = true; return; }
             int bit = 1 << (int)skill;
             if ((observedSkills & bit) != 0) return;
             observedSkills |= bit;
@@ -104,8 +105,8 @@ namespace KarmaPrototype
         }
         internal Sprite GrowthReflection => behavior.GrowthReflection;
         internal Vector2 GrowthInspectionAnchor => behavior.GrowthInspectionAnchor;
-        internal KarmaGuardianGrowth BeginGrowth(Sprite fallen, string previousForm)
-            => KarmaGuardianGrowth.Play(game, this, animator, game.Player.Essences.PersonalizationOrder, fallen, previousForm, shieldHalo);
+        internal KarmaGuardianGrowth BeginGrowth(Sprite fallen, string previousForm, KarmaGuardianAfterimages afterimages)
+            => KarmaGuardianGrowth.Play(game, this, animator, game.Player.Essences.PersonalizationOrder, fallen, previousForm, shieldHalo, afterimages);
         bool Active { get { return !stopped && Alive && game != null && game.Phase == RunPhase.Combat; } }
     }
 }

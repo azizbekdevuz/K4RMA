@@ -87,6 +87,15 @@ namespace KarmaPrototype
             lastShake = Vector3.zero;
         }
 
+        void FrameAfterimages(Vector3 guardian, float minimumSize, float blend)
+        {
+            Vector3 player = Player.transform.position;
+            float aspect = Mathf.Max(GameCamera.aspect, 0.01f);
+            float halfWidth = Mathf.Abs(player.x - guardian.x) * 0.5f + 6;
+            var focus = new Vector3((player.x + guardian.x) * 0.5f, Mathf.Max(3.6f, player.y + 1.3f), -10);
+            FrameCeremony(focus, Mathf.Max(minimumSize, halfWidth / aspect), blend);
+        }
+
         public void SwordHitFeedback()
         {
             if (!IsCombat) return;
@@ -125,6 +134,13 @@ namespace KarmaPrototype
             }
             if (Phase == RunPhase.GuardianFallen)
             {
+                if (guardianAfterimages != null)
+                {
+                    float blend = Offscreen(fallenGuardianPosition) || Offscreen(Player.transform.position)
+                        ? 1 : 1 - Mathf.Exp(-5 * Time.deltaTime);
+                    FrameAfterimages(fallenGuardianPosition, 11.5f, blend);
+                    return;
+                }
                 float x = fallenGuardianPosition.x;
                 var focus = new Vector3(x + Mathf.Clamp((Player.Position.x - x) * 0.5f, -4, 4), 3.6f, -10);
                 FrameCeremony(focus, 11.5f, Offscreen(fallenGuardianPosition) ? 1 : 1 - Mathf.Exp(-5 * Time.deltaTime));
@@ -140,6 +156,11 @@ namespace KarmaPrototype
             if (Phase == RunPhase.Transition)
             {
                 if (Paused) return;
+                if (GuardianInheriting && guardianGrowth != null && guardianGrowth.FramingAbsorption)
+                {
+                    FrameAfterimages(Enemies[0].transform.position, 10.5f, 1);
+                    return;
+                }
                 var actor = GuardianInheriting && Enemies.Count > 0 ? Enemies[0].transform : Player.transform;
                 float height = GuardianInheriting ? 2.2f : 0.6f;
                 var focus = actor.position + new Vector3(GuardianInheriting ? 0 : Player.Facing * 2, height, -10);

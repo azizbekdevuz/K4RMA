@@ -12,15 +12,12 @@ namespace KarmaPrototype
             {
                 // Recovery and pattern interruption clear this through the existing host lifecycle.
                 owner.fullShield = true;
-                ((RisingBossBehavior)owner.behavior).BeginBarrier(0.5f);
                 owner.state = ActionState.Telegraph;
                 owner.animator.StartRisingCrossing();
-                var charge = BeginRisingCharge(KarmaRisingCue.Charging);
                 float warning = owner.Warning(0.62f);
                 KarmaRisingAudio.Charge(warning);
                 yield return owner.Wait(warning);
                 KarmaRisingAudio.EndWarning();
-                EndRisingCharge(charge);
                 float left = KarmaStage.ArenaLeft + 4f, right = KarmaStage.ArenaRight - 4f;
                 float ground = KarmaSpace.GuardianGroundY, mid = KarmaSpace.Units(3.15f), high = KarmaSpace.Units(5.35f);
                 Vector2[] points =
@@ -33,7 +30,6 @@ namespace KarmaPrototype
                 };
                 yield return owner.Motion(points[0], DashSeconds(points[0], ultimate: true), Vector2.zero);
                 Vector2 slash = KarmaSpace.Units(new Vector2(2.2f, 1.8f));
-                var trail = KarmaRisingArt.Get("Slash");
                 for (int i = 0; i < points.Length - 1 && owner.Active; i++)
                 {
                     Vector2 start = owner.Position;
@@ -64,14 +60,13 @@ namespace KarmaPrototype
                         KarmaRisingAudio.Crossing();
                     }
                     if (i == points.Length - 2)
-                        yield return ((RisingBossBehavior)owner.behavior).MotionWithImpact(target, duration, slash, trail, KarmaSfxId.RsUp05Final);
+                        yield return ((RisingBossBehavior)owner.behavior).MotionWithImpact(target, duration, slash, null, KarmaSfxId.RsUp05Final, showSweep: false);
                     else
-                        yield return owner.Motion(target, duration, slash, null, trail);
+                        yield return owner.Motion(target, duration, slash, showSweep: false);
                 }
                 var returnPoint = new Vector2(Mathf.Clamp(owner.Position.x, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), ground);
                 yield return owner.Motion(returnPoint, DashSeconds(returnPoint, ultimate: true), Vector2.zero);
                 owner.animator.EndRisingMotion();
-                ((RisingBossBehavior)owner.behavior).ClearBarrier();
                 yield return owner.Recovery(2.5f);
             }
 

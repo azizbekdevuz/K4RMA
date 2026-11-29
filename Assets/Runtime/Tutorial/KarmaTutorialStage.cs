@@ -46,6 +46,7 @@ namespace KarmaPrototype
                     const float dummyHeight = 5f;
                     float centerY = dummyHeight * (0.5f - DummyBaseNotchInset);
                     var post = Picture(parent, "TrainingDummy", new Vector2(x + 5, centerY), new Vector2(10f / 3, dummyHeight), 2);
+                    AddDummyShadow(post);
                     targets[i] = post.gameObject.AddComponent<KarmaTrainingTarget>();
                 }
                 else targets[i] = targets[0].gameObject.AddComponent<KarmaTrainingTarget>();
@@ -53,6 +54,37 @@ namespace KarmaPrototype
                 targets[i].enabled = false;
             }
         }
+
+        static void AddDummyShadow(SpriteRenderer post)
+        {
+            const int width = 128, height = 32;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+                { name = "Training dummy ground shadow", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var pixels = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float u = (x + 0.5f) / width * 2 - 1;
+                    float v = (y + 0.5f) / height * 2 - 1;
+                    // The darkest part sits beneath the crossed feet. A softer shadow extends across the dirt.
+                    float contact = Mathf.Clamp01(1 - 3.8f * (u + 0.15f) * (u + 0.15f) - 4 * v * v);
+                    float diffuse = Mathf.Clamp01(1 - u * u - v * v);
+                    float alpha = 0.56f * contact * contact + 0.32f * diffuse * diffuse;
+                    pixels[y * width + x] = new Color32(40, 26, 23, (byte)Mathf.RoundToInt(255 * alpha));
+                }
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.425f, 0.5f), width, 0, SpriteMeshType.FullRect);
+            var body = post.sprite.bounds;
+            var foot = new Vector2(body.center.x, body.min.y + body.size.y * DummyBaseNotchInset);
+            var size = new Vector2(body.size.x * 1.35f, body.size.y * 0.18f / sprite.bounds.size.y);
+            var shadow = KarmaVisuals.Box(post.transform, "Ground shadow", foot, size, Color.white, post.sortingOrder - 1);
+            shadow.sprite = sprite;
+            shadow.gameObject.AddComponent<KarmaTutorialResources>().Own(sprite, texture);
+        }
+
         static void BuildGround(Transform parent)
         {
             float left = -26;

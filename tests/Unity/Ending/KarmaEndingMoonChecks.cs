@@ -150,11 +150,12 @@ public static class KarmaEndingMoonChecks
         Render(nativeViewport ? "restored-mountain-native" : "restored-mountain", nativeViewport: nativeViewport);
         var bounds = Background.bounds;
         var camera = game.GameCamera;
-        // Measure only the original moon's known source region, excluding warm house windows.
-        Vector3 World(float x, float y) => new Vector3(bounds.min.x + (x + 669) / 4682 * bounds.size.x,
-            bounds.max.y - y / 1882 * bounds.size.y, bounds.center.z);
-        var lo = camera.WorldToViewportPoint(World(1207, 617.5f));
-        var hi = camera.WorldToViewportPoint(World(1295, 529.5f));
+        // In the supplied panorama the disk spans x=795..826 and y=223..255, before resampling.
+        const float sourceWidth = 1979f, sourceHeight = 795f;
+        Vector3 World(float x, float y) => new Vector3(bounds.min.x + x / sourceWidth * bounds.size.x,
+            bounds.max.y - y / sourceHeight * bounds.size.y, bounds.center.z);
+        var lo = camera.WorldToViewportPoint(World(791, 260));
+        var hi = camera.WorldToViewportPoint(World(831, 219));
         var viewport = renderedViewport;
         int left = Mathf.Max(0, Mathf.FloorToInt(viewport.x + lo.x * viewport.width));
         int right = Mathf.Min(image.width - 1, Mathf.CeilToInt(viewport.x + hi.x * viewport.width));
@@ -171,7 +172,7 @@ public static class KarmaEndingMoonChecks
             minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
         }
         Check(maxX > minX && maxY > minY, "Original embedded mountain moon is visible");
-        float expectedWidth = 78f / 4682 * bounds.size.x / (camera.orthographicSize * 2 * camera.aspect) * viewport.width;
+        float expectedWidth = 32f / sourceWidth * bounds.size.x / (camera.orthographicSize * 2 * camera.aspect) * viewport.width;
         Check(Mathf.Abs(maxX - minX + 1 - expectedWidth) <= 3,
             $"Embedded moon retains its original projected diameter without a shrinking overlay (actual={maxX-minX+1}x{maxY-minY+1}, expected width={expectedWidth}, viewport={viewport})");
         return (maxX - minX + 1f) / (maxY - minY + 1f);

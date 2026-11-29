@@ -200,7 +200,7 @@ namespace KarmaPrototype
                 var node = new Rect(x - diameter / 2, top - diameter / 2, diameter, diameter);
                 GUI.DrawTexture(node, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, color, cleared ? 0 : 1, diameter / 2);
                 choiceProgressText.normal.textColor = cleared ? HudInk : color;
-                GUI.Label(node, cleared ? "✓" : (i + 1).ToString(), choiceProgressText);
+                Label(node, cleared ? "✓" : (i + 1).ToString(), choiceProgressText);
                 choiceProgressText.normal.textColor = color;
                 Label(x - 42, top + 15, 84, 22, next ? "다음 시련" : "시련 " + (i + 1), choiceProgressText);
             }
@@ -245,7 +245,7 @@ namespace KarmaPrototype
             Fill(new Rect(0, 622, 1280, 98), new Color(0.008f, 0.012f, 0.018f, alpha * 0.65f));
             Color previous = GUI.color;
             GUI.color = new Color(0.94f, 0.93f, 0.87f, alpha);
-            GUI.Label(new Rect(160, 658, 960, 36), game.DefeatLine, centered);
+            Label(new Rect(160, 658, 960, 36), game.DefeatLine, centered);
             GUI.color = previous;
         }
 

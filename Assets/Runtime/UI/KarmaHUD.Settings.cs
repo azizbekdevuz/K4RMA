@@ -22,7 +22,8 @@ namespace KarmaPrototype
         {
             var style = new GUIStyle(source) { alignment = alignment };
             style.normal.textColor = style.focused.textColor = HudIvory;
-            style.hover.textColor = style.active.textColor = HudBrass;
+            style.hover = style.normal;
+            style.active.textColor = HudBrass;
             return style;
         }
 

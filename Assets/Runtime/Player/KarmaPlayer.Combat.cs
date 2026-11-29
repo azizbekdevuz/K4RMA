@@ -71,7 +71,7 @@ namespace KarmaPrototype
             animator.PlayPlayerAction(piercePose, 0.22f);
             if (direction.x != 0) Facing = direction.x > 0 ? 1 : -1;
             FaceAction();
-            Vector2 from = Position;
+            Vector2 from = body.position;
             Vector2 to = MoveSlash(direction, distance);
             // MoveSlash teleports the collision body: attacks along the skipped path miss,
             // while the destination remains vulnerable throughout the existing slash visuals.
@@ -109,11 +109,11 @@ namespace KarmaPrototype
         }
         Vector2 MoveSlash(Vector2 direction, float distance)
         {
-            Vector2 from = Position;
-            Vector2 to = from + direction * Mathf.Max(0, distance);
-            to.x = Mathf.Clamp(to.x, KarmaStage.ArenaLeft + KarmaSpace.PlayerHalfWidth, KarmaStage.ArenaRight - KarmaSpace.PlayerHalfWidth);
-            float travel = Vector2.Distance(from, to);
-            direction = travel > 0 ? (to - from).normalized : direction;
+            Vector2 from = body.position;
+            Vector2 delta = LimitPlayerTravel(from, direction * Mathf.Max(0, distance));
+            float travel = delta.magnitude;
+            if (travel <= 0) return from;
+            direction = delta / travel;
             KarmaPhysicsQueries.BoxCast(from, KarmaSpace.PlayerSize, direction, travel, movementHits);
             foreach (var h in movementHits)
             {
@@ -125,7 +125,7 @@ namespace KarmaPrototype
                 if (Vector2.Dot(h.normal, direction) >= -0.001f) continue;
                 travel = Mathf.Min(travel, Mathf.Max(0, h.distance - KarmaSpace.Units(0.05f)));
             }
-            to = from + direction * travel;
+            Vector2 to = from + direction * travel;
             body.position = to; transform.position = to;
             if (to != from) SuppressLandingAudioIfGrounded();
             return to;

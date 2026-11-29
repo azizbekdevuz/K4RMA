@@ -15,22 +15,11 @@ namespace KarmaPrototype
         public static void LockPop(Transform parent, Vector2 at)
         {
             if (parent == null) return;
-            var ring = KarmaArtwork.Sprite("GuardianVFX", "GroundRing");
-            if (ring != null)
-                KarmaCombatVFX.Burst(parent, at, ring, "상승베기 고정", KarmaSpace.Units(new Vector2(3.6f, 1.2f)), 0.28f, 0f, new Color(1f, 0.38f, 0.05f));
             var flash = KarmaVisuals.Box(parent, "고정 섬광", at + Vector2.up * KarmaSpace.Units(1.1f),
                 KarmaSpace.Units(new Vector2(1.7f, 3.1f)), new Color(1f, 0.78f, 0.28f, 0.55f), 28);
             flash.gameObject.AddComponent<KarmaEffect>().Initialize(0.1f);
         }
 
-        public static void Stride(Transform parent, Vector2 at, float direction)
-        {
-            var sprite = KarmaRisingArt.Get("SlashEcho");
-            if (parent == null || sprite == null) return;
-            var sweep = KarmaCombatVFX.Burst(parent, at + Vector2.up * KarmaSpace.Units(0.85f), sprite,
-                "상승 접근", KarmaSpace.Units(new Vector2(2.4f, 0.85f)), 0.16f, 0f, new Color(1f, 0.72f, 0.28f));
-            if (sweep != null) sweep.transform.parent.localScale = new Vector3(direction < 0 ? -1 : 1, 1, 1);
-        }
         public static void AreaImpact(KarmaGame game, Transform parent, Vector2 at, Vector2 size)
         {
             if (parent == null) return;

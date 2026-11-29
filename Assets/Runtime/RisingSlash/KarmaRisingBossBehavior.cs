@@ -16,7 +16,7 @@ namespace KarmaPrototype
             KarmaRisingBossSettings Settings { get { return owner.Tuning.rising; } }
             public override Sprite StunSprite { get { return KarmaArtwork.Sprite("RisingStunStars", "Frame00"); } }
             public override KarmaBossBalance Balance { get { return Settings; } }
-            float nextStride, nextAirPursuit;
+            float nextAirPursuit;
             KarmaRisingBarrier barrier;
             public override bool ReduceDamage(Vector2 source) => barrier != null && barrier.Formed;
             public void BeginBarrier(float seconds)
@@ -69,14 +69,15 @@ namespace KarmaPrototype
             bool knockbackSoundPending;
             float knockbackLeft, knockbackDirection;
 
-            public IEnumerator MotionWithImpact(Vector2 target, float seconds, Vector2 size, Sprite trail, KarmaSfxId impact)
+            public IEnumerator MotionWithImpact(Vector2 target, float seconds, Vector2 size, Sprite trail, KarmaSfxId impact,
+                bool showSweep = true)
             {
                 var contact = new KarmaAttackContact();
                 motionContact = contact;
                 motionImpact = impact;
                 try
                 {
-                    var motion = owner.Motion(target, seconds, size, contact, trail);
+                    var motion = owner.Motion(target, seconds, size, contact, trail, showSweep);
                     while (motion.MoveNext()) yield return motion.Current;
                 }
                 finally
@@ -243,11 +244,7 @@ namespace KarmaPrototype
 #endif
                 Face(dx);
                 if (Mathf.Abs(dx) > Settings.preferredDistance)
-                {
                     owner.Move(Mathf.Sign(dx) * owner.game.Config.enemyMoveSpeed * owner.Tuning.moveMultiplier * Settings.movementScale * Settings.approachSpeedMultiplier * dt);
-                    if (owner.FightSeconds >= nextStride)
-                    { nextStride = owner.FightSeconds + 0.12f; KarmaRisingPolish.Stride(owner.effectsRoot, owner.Position, Mathf.Sign(dx)); }
-                }
                 return false;
             }
             protected override bool Eligible(EnemyAttack attack, float distance, bool sight, bool escape)

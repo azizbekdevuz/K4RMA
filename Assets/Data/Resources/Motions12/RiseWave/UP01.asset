@@ -16,3 +16,5 @@ MonoBehaviour:
   frames:
   - {fileID: 2121818078, guid: 394ca64a40c344379b2816e672603831, type: 3}
   - {fileID: 560612586, guid: 394ca64a40c344379b2816e672603831, type: 3}
+  - {fileID: 1827911507, guid: 394ca64a40c344379b2816e672603831, type: 3}
+  - {fileID: 1467350714, guid: 394ca64a40c344379b2816e672603831, type: 3}

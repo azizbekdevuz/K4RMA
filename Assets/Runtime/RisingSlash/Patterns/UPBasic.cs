@@ -31,7 +31,8 @@ namespace KarmaPrototype
                 KarmaRisingAudio.EndWarning();
                 if (owner.Active) KarmaRisingAudio.Dash();
                 yield return rising.MotionWithImpact(target, DashSeconds(target),
-                    bodyAttackSize, KarmaRisingArt.Get("Slash"), KarmaSfxId.RsDashImpact);
+                    bodyAttackSize, KarmaRisingArt.Get("Slash"), KarmaSfxId.RsDashImpact,
+                    showSweep: owner.Position.y <= KarmaSpace.GuardianGroundY + 0.01f);
                 if (slashMark != null)
                 {
                     slashMark.gameObject.SetActive(false);

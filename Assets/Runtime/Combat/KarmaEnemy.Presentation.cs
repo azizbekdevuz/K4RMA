@@ -41,7 +41,8 @@ namespace KarmaPrototype
                 Damage * multiplier, visual.Color, contact, stun, visualPose ?? visual.Pose,
                 visual.Restrained, visual.SeparateLaunch, visual.ExtraPose, visual.Sheet, parryStun, sourcePattern: attack);
         }
-        IEnumerator Motion(Vector2 target, float duration, Vector2 hitSize, KarmaAttackContact contact = null, Sprite sweepSprite = null)
+        IEnumerator Motion(Vector2 target, float duration, Vector2 hitSize, KarmaAttackContact contact = null,
+            Sprite sweepSprite = null, bool showSweep = true)
         {
             Vector2 from = Position; float elapsed = 0;
             var ledger = contact ?? new KarmaAttackContact();
@@ -49,7 +50,7 @@ namespace KarmaPrototype
             if (Mathf.Abs(heading.x) > 0.01f) { direction = Mathf.Sign(heading.x); art.localScale = new Vector3(Facing * Mathf.Abs(art.localScale.x), art.localScale.y, art.localScale.z); }
             state = ActionState.Attack; animator.Attack(heading.normalized);
             SpriteRenderer sweep = null;
-            if (hitSize != Vector2.zero)
+            if (hitSize != Vector2.zero && showSweep)
             {
                 sweep = KarmaCombatVFX.Burst(effectsRoot, from, (sweepSprite != null ? sweepSprite : KarmaArtwork.Sprite("GuardianVFX", "AirSlash")),
                     "Guardian motion slash", hitSize * (WaveVisuals ? 0.9f : 1.4f), duration, 0, new Color(1, 0.45f, 0.15f), WaveVisuals);
@@ -68,12 +69,10 @@ namespace KarmaPrototype
                 yield return null;
             }
             if (sweep != null)
-            {
                 Destroy(sweep.transform.parent.gameObject);
-                if (heading.y < -0.1f && target.y <= KarmaSpace.GuardianGroundY + 0.1f)
-                    KarmaCombatVFX.Burst(effectsRoot, target, KarmaArtwork.Sprite("GuardianVFX", "Landing"),
-                        "Guardian landing impact", hitSize * new Vector2(2.4f, 1.2f), 0.35f, 0, new Color(1, 0.55f, 0.1f), WaveVisuals);
-            }
+            if (hitSize != Vector2.zero && heading.y < -0.1f && target.y <= KarmaSpace.GuardianGroundY + 0.1f)
+                KarmaCombatVFX.Burst(effectsRoot, target, KarmaArtwork.Sprite("GuardianVFX", "Landing"),
+                    "Guardian landing impact", hitSize * new Vector2(2.4f, 1.2f), 0.35f, 0, new Color(1, 0.55f, 0.1f), WaveVisuals);
         }
         public void TryAttackHit(Vector2 from, Vector2 to, Vector2 size, float amount, KarmaAttackContact contact, float stun, Vector2? attackAxis = null, bool parryStun = false, bool shieldBreak = false, EnemyAttack? sourcePattern = null, float? segmentStart = null, float segmentSeconds = 0)
         {

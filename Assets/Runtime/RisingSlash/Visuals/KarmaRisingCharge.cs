@@ -19,7 +19,8 @@ namespace KarmaPrototype
             charge.punch = 0.14f;
             charge.core = charge.Make("기둥", "GuardianVFX", "Rising", KarmaSpace.Units(new Vector2(2.4f, 4.1f)), 16);
             charge.glow = charge.Make("빛", "GuardianVFX", "Rising", KarmaSpace.Units(new Vector2(2.9f, 4.6f)), 15);
-            charge.ring = charge.Make("발밑", "GuardianVFX", "GroundRing", KarmaSpace.Units(new Vector2(2.8f, 0.95f)), 14);
+            if (follow.position.y <= KarmaSpace.GuardianGroundY + 0.01f)
+                charge.ring = charge.Make("발밑", "GuardianVFX", "GroundRing", KarmaSpace.Units(new Vector2(2.8f, 0.95f)), 14);
             if (KarmaCombatVFX.GlowMaterial != null && charge.glow != null) charge.glow.sharedMaterial = KarmaCombatVFX.GlowMaterial;
             return charge;
         }
@@ -62,6 +63,7 @@ namespace KarmaPrototype
             }
             if (ring != null)
             {
+                ring.enabled = follow.position.y <= KarmaSpace.GuardianGroundY + 0.01f;
                 var mark = tint;
                 mark.a = alpha * 0.9f;
                 ring.color = mark;

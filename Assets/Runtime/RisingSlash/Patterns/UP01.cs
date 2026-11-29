@@ -33,7 +33,7 @@ namespace KarmaPrototype
                     owner.animator.StartRisingDescent(fallTime);
                     KarmaRisingAudio.Descent(fallTime);
                 }
-                yield return owner.Motion(landing, fallTime, bodyAttackSize, contact, KarmaRisingArt.Get("Slash"));
+                yield return owner.Motion(landing, fallTime, bodyAttackSize, contact, showSweep: false);
                 // Hold the landing tell through the descent, until the impact goes live.
                 if (zone != null) { zone.gameObject.SetActive(false); Destroy(zone.gameObject); }
                 // The shards burst from the impact point when the downward strike lands.

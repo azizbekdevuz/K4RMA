@@ -78,12 +78,17 @@ public static class KarmaSW03ReverseGripChecks
     {
         bool armBack = frame == 3 || frame == 4 || frame == 5;
         Check((shield.sprite == art.shieldInside) == armBack, "Wrong shield face on frame " + frame);
-        Check((shield.sortingOrder < body.sortingOrder) == armBack, "Wrong forearm occlusion on frame " + frame);
+        var forearm = body.transform.Find("SW03 shield forearm").GetComponent<SpriteRenderer>();
+        Check(shield.sortingOrder > body.sortingOrder && forearm.enabled == armBack, "Wrong shield/mantle occlusion on frame " + frame);
         Check(strap.enabled == armBack, "Wrong strap visibility on frame " + frame);
         if (armBack)
         {
             Check(art.shieldInside.texture != art.idle.texture, "Reused the decorated shield face for its interior");
-            Check(strap.sprite == art.shieldStrap && strap.sortingOrder > body.sortingOrder, "Strap must cross the visible arm");
+            Check(forearm.sortingOrder > shield.sortingOrder && forearm.sprite.texture == body.sprite.texture,
+                "The painted wrist must sit in front of the shield interior");
+            Check(forearm.sprite.vertices.Length > 4 && forearm.sprite.uv.All(uv => uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1),
+                "Invalid forearm outline or UVs");
+            Check(strap.sprite == art.shieldStrap && strap.sortingOrder > forearm.sortingOrder, "Strap must cross the visible arm");
             Check(strap.transform.parent == shield.transform && strap.transform.localPosition == Vector3.zero, "Strap slipped off its anchors");
         }
         var sprite = body.sprite;
@@ -101,6 +106,28 @@ public static class KarmaSW03ReverseGripChecks
             if (Mathf.Min(ab,bc,ca)>=0 || Mathf.Max(ab,bc,ca)<=0) return;
         }
         throw new Exception("Shield missed painted wrist on SW03 frame " + frame);
+    }
+    static Vector2 PaintedGrip(Sprite source, Sprite drawing, Vector2 pixel)
+    {
+        Vector2 localPixel = new Vector2(pixel.x, source.rect.height - pixel.y);
+        if (drawing == source) return (localPixel - source.pivot) / source.pixelsPerUnit;
+        // Locate the painted brass guard on the posed mesh, independently of its blade attachment.
+        Vector2 texel = source.rect.position + localPixel;
+        Vector2 targetUv = new Vector2(texel.x / source.texture.width, texel.y / source.texture.height);
+        var positions = drawing.vertices;
+        var uv = drawing.uv;
+        var triangles = drawing.triangles;
+        for (int i = 0; i < triangles.Length; i += 3)
+        {
+            int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+            Vector2 v = uv[b] - uv[a], w = uv[c] - uv[a], d = targetUv - uv[a];
+            float determinant = v.x * w.y - w.x * v.y;
+            if (Mathf.Abs(determinant) < 1e-10f) continue;
+            float s = (d.x * w.y - w.x * d.y) / determinant, t = (v.x * d.y - d.x * v.y) / determinant;
+            if (s >= -.001f && t >= -.001f && s + t <= 1.001f)
+                return positions[a] + s * (positions[b] - positions[a]) + t * (positions[c] - positions[a]);
+        }
+        throw new Exception("Painted socket missing from " + drawing.name);
     }
     static object Ground => Get(Get(enemy, "behavior"), "ground");
     static bool GroundRunning => (bool)Ground.GetType().GetProperty("Running", F).GetValue(Ground);
@@ -181,8 +208,9 @@ public static class KarmaSW03ReverseGripChecks
                 if (form == 3 || plungeOnly)
                 {
                     var plunge = Resources.Load<KarmaSwordBasicArt>("SwordWave/Ground/WaveRise");
-                    Check(art.poses.SequenceEqual(plunge.poses) && art.poses.Distinct().Count() == 9
-                        && art.poses.All(s => AssetDatabase.GetAssetPath(s) == "Assets/Arts/SwordWave/WaveRise/GroundPlunge.png"),
+                    Check(art.poses.Select(s => s.name).SequenceEqual(plunge.poses.Select(s => s.name))
+                        && art.poses.Distinct().Count() == 9
+                        && art.poses.All(s => AssetDatabase.GetAssetPath(s) == "Assets/Arts/SwordWave/" + forms[form] + "/GroundPlunge.png"),
                         "Incorrect plunge drawings or frame order");
                     Check(art.blade == basic.blade && blade.sprite == basic.blade && art.idle == basic.idle,
                         "Plunge replaced the form's own equipment");
@@ -240,13 +268,14 @@ public static class KarmaSW03ReverseGripChecks
                     if(blade.enabled)
                     {
                         int frame=(int)Get(actor,"swordGroundDrawing"); bool first=seen.Add(frame);
-                        if (form == 3 || plungeOnly)
+                        if (first && (form == 3 || plungeOnly))
                         {
-                            Check(picture.sprite == art.poses[frame], "Plunge joint geometry was deformed");
+                            Check(picture.sprite.texture == art.poses[frame].texture, "Plunge replaced the form's drawing");
                             Check(blade.color == picture.color, "Plunge blade tint differs from body renderer");
-                            var source = art.poses[frame];
-                            var p = art.sockets[frame];
-                            var socket = (new Vector2(p.x, source.rect.height - p.y) - source.pivot) / source.pixelsPerUnit;
+                            var socket = PaintedGrip(art.poses[frame], picture.sprite, art.sockets[frame]);
+                            if (form == 3)
+                                Check(Mathf.Abs(picture.transform.localScale.y * picture.transform.parent.lossyScale.y /
+                                    standingScale - 2.77f / 2.68f) < .001f, "Ground plunge scale must follow the final body");
                             Check(Vector2.Distance(socket, blade.transform.localPosition) < .001f, "Blade left its painted guard");
                         }
                         if (shield != null && first) CheckShield(picture, shield, strap, art, frame);

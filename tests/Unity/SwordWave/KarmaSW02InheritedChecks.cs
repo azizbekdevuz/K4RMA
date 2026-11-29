@@ -18,7 +18,7 @@ public static class KarmaSW02InheritedChecks
     const string Key = "K4RMA.SW02Inherited";
     const BindingFlags F = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
     static readonly string[] Forms = { "WaveRise", "WaveWard", "WaveFinal" };
-    static readonly string[] Names = Enumerable.Range(1, 7).Select(i => "CastDowncut_" + i.ToString("00")).ToArray();
+    static string[] Names;
     static bool started;
     static KarmaGame game;
     static int form, side;
@@ -79,7 +79,7 @@ public static class KarmaSW02InheritedChecks
         int frame = Array.IndexOf(Names, picture.sprite.name);
         if (frame < 0) return;
         string name = Names[frame];
-        if ((side < 0 && name != "CastDowncut_04") || !captured.Add(name)) return;
+        if ((side < 0 && name != "SW02Downcut_06") || !captured.Add(name)) return;
         CapturePicture(picture, name);
     }
     static void CapturePicture(SpriteRenderer picture, string name)
@@ -112,6 +112,7 @@ public static class KarmaSW02InheritedChecks
         try
         {
             game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
+            Names = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/Wave").poses.Select(p => p.name).ToArray();
             Application.targetFrameRate = 120; Time.captureDeltaTime = 1f / 60; game.GameCamera.aspect = 1600f / 700;
             Observer.GetField("game", F).SetValue(null, game);
             var old = JsonUtility.FromJson<KarmaSW02AnimationChecks.Data>(File.ReadAllText(Folder + "/phase2-baseline.json"));
@@ -135,7 +136,7 @@ public static class KarmaSW02InheritedChecks
                 results.Add("PASS: " + Forms[form - 1] + "/" + side + " all cast phases; release=" + cast.releaseTick + "; unchanged projectile and per-frame incoming bounds");
                 data.casts.Add(cast);
             }
-            results.Insert(0, "PASS: inherited SW02 only, three forms x two directions; seven active phases per form rendered");
+            results.Insert(0, "PASS: inherited SW02 only, three forms x two directions; sixteen active poses per form rendered");
         }
         catch (Exception e) { results.Insert(0, "FAIL: " + e); Debug.LogException(e); exit = 1; }
         File.WriteAllText(Folder + "/updated.json", JsonUtility.ToJson(data, true));

@@ -8,7 +8,6 @@ namespace KarmaPrototype
         sealed class SW05Pattern : SwordBossPattern
         {
             public SW05Pattern(KarmaEnemy owner, SwordBossBehavior sword) : base(owner, sword) { }
-            public bool Framing { get; private set; }
             Vector2 AerialSwordCastPosition { get { return new Vector2(KarmaStage.ArenaCenter, KarmaSpace.Units(3.75f)); } }
             int thresholdsUsed;
             public bool ThresholdPending
@@ -97,11 +96,9 @@ namespace KarmaPrototype
             {
                 // Keep the ordinary combat ceiling for the escape simulation and physical drops.
                 float ceiling = KarmaAerialSwordPlanner.FormationCeiling(owner.game.GameCamera);
-                Framing = true;
                 try { yield return Cast(ceiling); }
-                finally { Framing = false; KarmaAudio.StopSlot("sw-summon", 0.12f); }
+                finally { KarmaAudio.StopSlot("sw-summon", 0.12f); }
             }
-            public override void Interrupt() { Framing = false; }
             IEnumerator Cast(float ceiling)
             {
                 // Consume at cast start, never at completion: an interruption or
@@ -199,11 +196,10 @@ namespace KarmaPrototype
                         KarmaSW05RainBlade.CommitFinalRange(planted);
                         foreach (var blade in planted) if (blade != null) blade.ArmExplosion(DetonationWarning);
                         var ignition = KarmaSW05Energy.Prepare(owner.effectsRoot, owner.game, planted, DetonationWarning);
-                        owner.animator.PrepareSwordBody("UltimateCharge", DetonationWarning);
+                        // Hold the third command while the planted blades charge and erupt.
                         yield return owner.Wait(DetonationWarning);
                         if (!owner.Active) yield break;
                         ignition.Ignite();
-                        owner.animator.ReleaseSwordBody("UltimateFinish");
                         KarmaAudio.StopSlot("sw-summon", 0.12f);
                         KarmaAudio.Play(KarmaSfxId.SwFinalExplosion, lifetimeOwner: owner);
                         var contact = new KarmaAttackContact();
@@ -217,7 +213,8 @@ namespace KarmaPrototype
                 owner.animator.PrepareSwordBody("UltimateRecover", 0.7f);
                 owner.animator.PlayWavePhase("Rising");
                 yield return FlyBoss(ground, 0.7f);
-                Framing = false;
+                if (!owner.Active) yield break;
+                owner.animator.PrepareSwordBody("UltimateLand", 4 * KarmaBootstrap.Step);
                 // Let the last harmless impact finish during descent rather than
                 // clearing it in the same frame as the last blade's ground contact.
                 yield return owner.Recovery(2);

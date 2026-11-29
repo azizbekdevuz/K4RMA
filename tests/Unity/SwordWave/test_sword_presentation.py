@@ -69,8 +69,10 @@ class PresentationChecks(unittest.TestCase):
     def test_original_warning_boxes_keep_their_pattern_owners(self):
         patterns = ROOT / "Assets/Runtime/SwordWave/Patterns"
         melee = (patterns / "SWBasic.cs").read_text(encoding="utf-8-sig")
-        self.assertEqual(method(melee, "IEnumerator Melee()").count("owner.Mark("), 2)
-        self.assertIn("KarmaSwordAttackPolish.Warning(returnMark)", melee)
+        downcut = method(melee, "IEnumerator Melee()")
+        self.assertEqual(downcut.count("owner.Mark("), 1)
+        self.assertEqual(downcut.count("owner.Attack("), 1)
+        self.assertIn("KarmaSwordAttackPolish.Warning(mark)", downcut)
         for name in ("SwordWaveVolley.cs", "SW02.cs", "SW04.cs"):
             code = (patterns / name).read_text(encoding="utf-8-sig")
             self.assertIn("SetPath(", code)
@@ -345,7 +347,8 @@ public class SpriteRenderer{public Sprite sprite;public Transform transform=new 
 public class Node{public KarmaSwordWaveAnimation flight;public T AddComponent<T>() where T:new(){var v=new T();flight=v as KarmaSwordWaveAnimation;return v;}}
 public class KarmaBossAttack{public SpriteRenderer Visual=new SpriteRenderer();public Node gameObject=new Node();public Transform transform=new Transform();}
 public class KarmaGame{}
-public class KarmaEnemy{public int CurrentPattern;}
+public class KarmaCharacterAnimator{public string MotionForm="Wave";}
+public class KarmaEnemy{public int CurrentPattern;public T GetComponentInChildren<T>() where T:new()=>new T();}
 public enum EnemyAttack{SWBasic,SW01,SW02}
 public static class KarmaBootstrap{public const int FramesPerSecond=12;}
 public enum SwordEnergyPhase{Flight}
@@ -354,7 +357,7 @@ public static class KarmaVisuals{static object material=new object();public stat
 public static class KarmaArtwork{public static Sprite Sprite(string group,string key){return new Sprite{name=group+"/"+key,bounds=new Bounds{size=new Vector2(2+key[key.Length-1]%3,4+key[key.Length-1]%2)}};}}
 public class KarmaSwordVfxPool{static KarmaSwordVfxPool pool=new KarmaSwordVfxPool();public static KarmaSwordVfxPool For(KarmaGame g){return pool;}}
 public static class KarmaSwordAttackPolish{public static readonly Color WaveTint = Color.white;public static void Core(KarmaBossAttack s){}}
-public static class KarmaSwordSkillSurface{public const int SteelPalette=7;public static readonly object Steel=new object();public static void Apply(SpriteRenderer r,int mode){if(mode==SteelPalette)r.sharedMaterial=Steel;}}
+public static class KarmaSwordSkillSurface{public const int SteelPalette=7,LuminousSteelPalette=8;public static readonly object Steel=new object();public static void Apply(SpriteRenderer r,int mode){if(mode==LuminousSteelPalette)r.sharedMaterial=Steel;}}
 public static class BasicRoute{RANGED}
 public class KarmaSwordWaveAnimation{
  enum Playback{Flight}const int FrameCount=5; static readonly int[] FlightDrawings = { 0, 3 };
@@ -430,8 +433,7 @@ public class KarmaSwordWaveAnimation{
         body = (SWORD / "Visuals/KarmaCharacterAnimator.SwordSW02.cs").read_text()
         register = method(body, "internal void RegisterSwordAppearance()")
         self.assertIn("1 / CombatSheetPacking : 1", register)
-        self.assertIn("IsVolleyDrawing(picture.sprite) ? volleyDrawingScale : swordSheetScale", register)
-        self.assertIn("Vector3.Scale(pictureScale, new Vector3(scale, scale, 1))", register)
+        self.assertIn("Vector3.Scale(pictureScale, new Vector3(swordSheetScale, swordSheetScale, 1))", register)
 
     def test_late_body_color_preserves_shared_damage_flash_and_restores_idle(self):
         local = (SWORD / "Visuals/KarmaCharacterAnimator.SwordSW02.cs").read_text(encoding="utf-8-sig")

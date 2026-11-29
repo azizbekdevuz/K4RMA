@@ -48,7 +48,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 184.47899
+  spritePixelsToUnits: 148
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -74,8 +74,8 @@ TextureImporter:
     maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
+    textureCompression: 2
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
@@ -86,12 +86,12 @@ TextureImporter:
     buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
+    textureFormat: 25
+    textureCompression: 2
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
-    overridden: 0
+    overridden: 1
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
@@ -116,11 +116,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 1536
-        width: 768
-        height: 768
+        y: 512
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.38542, y: 0.16927}
+      pivot: {x: 0.468248844, y: 0.093612671}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -137,12 +137,12 @@ TextureImporter:
       name: SW01_01
       rect:
         serializedVersion: 2
-        x: 768
-        y: 1536
-        width: 768
-        height: 768
+        x: 640
+        y: 512
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.38542, y: 0.16927}
+      pivot: {x: 0.352607500, y: 0.121093750}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -159,12 +159,12 @@ TextureImporter:
       name: SW01_02
       rect:
         serializedVersion: 2
-        x: 0
-        y: 768
-        width: 768
-        height: 768
+        x: 1280
+        y: 512
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.38542, y: 0.16927}
+      pivot: {x: 0.308743594, y: 0.121597290}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -181,12 +181,12 @@ TextureImporter:
       name: SW01_03
       rect:
         serializedVersion: 2
-        x: 768
-        y: 768
-        width: 768
-        height: 768
+        x: 0
+        y: 0
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.38542, y: 0.16927}
+      pivot: {x: 0.339879687, y: 0.121449788}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -203,12 +203,12 @@ TextureImporter:
       name: Windup_00
       rect:
         serializedVersion: 2
-        x: 0
+        x: 640
         y: 0
-        width: 768
-        height: 768
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.56771, y: 0.06771}
+      pivot: {x: 0.628183141, y: 0.116406759}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -225,12 +225,12 @@ TextureImporter:
       name: FollowThrough_00
       rect:
         serializedVersion: 2
-        x: 768
+        x: 1280
         y: 0
-        width: 768
-        height: 768
+        width: 640
+        height: 512
       alignment: 9
-      pivot: {x: 0.60417, y: 0.05208}
+      pivot: {x: 0.624448922, y: 0.111996969}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

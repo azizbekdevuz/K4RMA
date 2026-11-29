@@ -7,7 +7,7 @@ namespace KarmaPrototype
         KarmaSwordBasicArt swordGroundArt;
         KarmaSwordGroundPose swordGroundPose;
         SpriteRenderer swordGroundBlade;
-        SpriteRenderer swordGroundShield, swordGroundStrap;
+        SpriteRenderer swordGroundShield, swordGroundStrap, swordGroundForearm;
         Sprite swordGroundShieldFront;
         int swordGroundDrawing = -1;
 
@@ -37,6 +37,7 @@ namespace KarmaPrototype
                     throw new System.InvalidOperationException("Missing WaveFinal SW03 shield interior or strap");
                 swordGroundShieldFront = swordGroundPose.CutIdleShield(bodyScale);
                 swordGroundShield = CreateShieldMantlePart(swordGroundShieldFront, picture.transform);
+                swordGroundForearm = CreateShieldMantlePart(swordGroundPose.Forearm(3), picture.transform);
                 swordGroundStrap = CreateShieldMantlePart(swordGroundArt.shieldStrap, swordGroundShield.transform);
             }
         }
@@ -46,12 +47,19 @@ namespace KarmaPrototype
             if (swordGroundArt == null || attack != EnemyAttack.SW03 || SwordBodyAction != "Summon") return false;
             float step = KarmaBootstrap.Step;
             int frame;
-            if (SwordBodyReleased) frame = SwordReleaseAge < SwordGroundPlantSeconds ? 4 : 5;
+            if (SwordBodyReleased)
+            {
+                float age = SwordReleaseAge;
+                // Reuse the higher descent pose on the way out, keeping the
+                // blade pointed at the plant while the trailing foot draws in.
+                frame = age < SwordGroundPlantSeconds ? 4 : age < SwordGroundPlantSeconds + step ? 5 : 3;
+            }
             else
             {
-                float remaining = (1 - SwordGroundProgress) * SwordBodyDuration;
+                float elapsed = SwordGroundProgress * SwordBodyDuration;
+                float remaining = SwordBodyDuration - elapsed;
                 // Raise and lower the sword during the windup. The plant starts the ground sequence.
-                int lift = Mathf.FloorToInt(SwordBodyAge / step);
+                int lift = Mathf.FloorToInt(elapsed / step);
                 frame = remaining <= step ? 3 : lift == 0 ? 0 : lift == 1 ? 1
                     : lift < 5 ? lift + 4 : 2;
             }
@@ -148,7 +156,7 @@ namespace KarmaPrototype
         {
             bool armBack = swordGroundDrawing >= 3 && swordGroundDrawing <= 5;
             swordGroundShield.enabled = visible;
-            swordGroundStrap.enabled = visible && armBack;
+            swordGroundStrap.enabled = swordGroundForearm.enabled = visible && armBack;
             if (!visible) return;
 
             var anchor = GroundShieldStraps[swordGroundDrawing];
@@ -156,12 +164,17 @@ namespace KarmaPrototype
             swordGroundShield.transform.localPosition = ShieldLocalPoint(body, (Vector2)anchor);
             swordGroundShield.transform.localRotation = Quaternion.Euler(0, 0, anchor.z);
             swordGroundShield.sprite = armBack ? swordGroundArt.shieldInside : swordGroundShieldFront;
-            swordGroundShield.color = swordGroundStrap.color = picture.color;
-            swordGroundShield.sharedMaterial = swordGroundStrap.sharedMaterial = picture.sharedMaterial;
-            swordGroundShield.sortingLayerID = swordGroundStrap.sortingLayerID = picture.sortingLayerID;
-            // The forearm sits against the inside of the shield and under the leather strap.
-            swordGroundShield.sortingOrder = picture.sortingOrder + (armBack ? -1 : 1);
-            swordGroundStrap.sortingOrder = picture.sortingOrder + 1;
+            swordGroundShield.color = swordGroundStrap.color = swordGroundForearm.color = picture.color;
+            swordGroundShield.sharedMaterial = swordGroundStrap.sharedMaterial = swordGroundForearm.sharedMaterial = picture.sharedMaterial;
+            swordGroundShield.sortingLayerID = swordGroundStrap.sortingLayerID = swordGroundForearm.sortingLayerID = picture.sortingLayerID;
+            swordGroundShield.sortingOrder = picture.sortingOrder + 1;
+            if (armBack)
+            {
+                // The mantle is behind the shield. Only the exposed arm and its strap cross the inside face.
+                swordGroundForearm.sprite = swordGroundPose.Forearm(swordGroundDrawing);
+                swordGroundForearm.sortingOrder = picture.sortingOrder + 2;
+                swordGroundStrap.sortingOrder = picture.sortingOrder + 3;
+            }
         }
         internal bool SwordGroundBladePoints(out Vector2 heel, out Vector2 bend, out Vector2 tip)
         {

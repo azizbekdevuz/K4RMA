@@ -40,7 +40,19 @@ Shader "K4RMA/SwordSkillPolish"
             {
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 if (_Style > 6.5)
+                {
+                    // Dark blue paint at the rim is coverage for the luminous arc, including opaque texels.
+                    if (_Style > 7.5)
+                    {
+                        half3 source = tex.rgb;
+                        #ifndef UNITY_COLORSPACE_GAMMA
+                            source = LinearToSRGB(source);
+                        #endif
+                        half brightness = dot(source, half3(0.2126h, 0.7152h, 0.0722h));
+                        tex.a *= smoothstep(0.12h, 0.40h, brightness);
+                    }
                     return half4(SwordScarSteel(tex.rgb, 0) * 0.94h, tex.a) * i.color;
+                }
                 if (_Style > 2.5 && _Style < 3.5)
                 {
                     // Keep the steel facets crisp. Only the painted translucent

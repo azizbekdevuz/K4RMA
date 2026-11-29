@@ -35,4 +35,11 @@ MonoBehaviour:
   - 0
   - -48
   - -22
-  bladeLength: 1.4828038
+  bladeLength: 1.6933848
+  rangedPoses:
+  - {fileID: -338083244, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}
+  - {fileID: -89146416, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}
+  - {fileID: -1387734556, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}
+  - {fileID: -629163504, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}
+  - {fileID: 456122722, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}
+  - {fileID: 39788070, guid: 66aa9d4203a14d1f9db195598ee562a3, type: 3}

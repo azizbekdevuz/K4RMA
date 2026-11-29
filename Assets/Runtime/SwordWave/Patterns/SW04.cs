@@ -87,7 +87,7 @@ namespace KarmaPrototype
                             var slot = volley.Slots[i];
                             var mark = SwordGuardPathMark(slot, origin, origin, size, false);
                             if (!owner.running || owner.selected == EnemyAttack.SW04)
-                                owner.animator.PrepareSwordBody("Counter", GuardTrackingTime + GuardLockTime, i);
+                                owner.animator.PrepareSwordCounter(GuardTrackingTime + GuardLockTime, i);
                             float trackingUntil = owner.FightSeconds + GuardTrackingTime;
                             while (owner.Active && volley.Allows(i) && owner.FightSeconds < trackingUntil)
                             {

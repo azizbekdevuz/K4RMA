@@ -13,10 +13,11 @@ public static class KarmaSwordBasicArtChecks
     static readonly float[] BodyPpu = { 153.65f, 150.75f, 138.94f, 138.43f };
     static readonly float[] FootX = { 230, 255, 228, 255 };
     static readonly float[] FootY = { 425, 425, 419, 404 };
-    // Pixel anchors are measured on the approved forward idle, not its old canvas.
-    static readonly Vector2[] IdleFeet = { new(514,1148), new(754,1167), new(718,1265), new(884,1155) };
-    static readonly Vector2[] IdleHeel = { new(425,726), new(631,724), new(527,779), new(610,708) };
-    static readonly Vector2[] IdleTip = { new(1115,940), new(1293,923), new(1167,956), new(1271,920) };
+    // Blade endpoints are in the bound standing sprite's top-left pixel coordinates.
+    static readonly Vector2[] IdleFeet = { new(514,1148), new(754,1167), new(552,1222), new(884,1155) };
+    static readonly Vector2[] IdleHeel = { new(425,726), new(627,718), new(390,751), new(610,708) };
+    static readonly Vector2[] IdleTip = { new(1115,940), new(1276.5272f,915.00375f), new(1107.2917f,908.6271f), new(1271,920) };
+    public static string CombatIdlePath(int form) => "Assets/Arts/SwordWave/" + Forms[form] + "/Idle.png";
     static readonly Vector2[][] Sockets = {
         new[] { new Vector2(288,75), new(256,40), new(279,40), new(328,158), new(323,225), new(286,251) },
         new[] { new Vector2(311,88), new(309,43), new(312,64), new(378,160), new(349,230), new(256,247) },
@@ -54,7 +55,9 @@ public static class KarmaSwordBasicArtChecks
             idleSettings.spriteAlignment = (int)SpriteAlignment.Custom;
             idleSettings.spritePivot = new Vector2(IdleFeet[form].x / idleTexture.width,
                 1 - IdleFeet[form].y / idleTexture.height);
-            idleSettings.spritePixelsPerUnit = reference.pixelsPerUnit * idleTexture.height / reference.rect.height;
+            // The new shield stance is registered by its 1210 painted helmet-to-sole pixels.
+            idleSettings.spritePixelsPerUnit = form == 2 ? 1210f / 2.79f
+                : reference.pixelsPerUnit * idleTexture.height / reference.rect.height;
             idleImporter.SetTextureSettings(idleSettings); idleImporter.SaveAndReimport();
 
             var importer = (TextureImporter)AssetImporter.GetAtPath(motionPath);
@@ -87,8 +90,12 @@ public static class KarmaSwordBasicArtChecks
             var binding = AssetDatabase.LoadAssetAtPath<KarmaSwordBasicArt>(path);
             if (binding == null) { binding = ScriptableObject.CreateInstance<KarmaSwordBasicArt>(); AssetDatabase.CreateAsset(binding,path); }
             var sprites = AssetDatabase.LoadAllAssetsAtPath(motionPath).OfType<Sprite>().ToArray();
-            binding.idle = AssetDatabase.LoadAssetAtPath<Sprite>(idlePath);
+            binding.idle = AssetDatabase.LoadAssetAtPath<Sprite>(CombatIdlePath(form));
             binding.poses = sprites.Where(s => s.name.StartsWith("BasicDowncut_")).OrderBy(s => s.name).ToArray();
+            var footwork = AssetDatabase.LoadAllAssetsAtPath(root + "RangedFootwork.png")
+                .OfType<Sprite>().ToDictionary(s => s.name);
+            binding.rangedPoses = new[] { "SW01_00", "SW01_01", "SW01_02", "SW01_03", "Windup_00", "FollowThrough_00" }
+                .Select(name => footwork[name]).ToArray();
             binding.blade = sprites.Single(s => s.name == "BasicBlade");
             binding.sockets = Sockets[form]; binding.angles = Angles[form];
             binding.bladeLength = Vector2.Distance(IdleHeel[form], IdleTip[form]) / binding.idle.pixelsPerUnit;
@@ -105,130 +112,40 @@ public static class KarmaSwordBasicArtChecks
         tip = picture.transform.TransformPoint(Local(IdleTip[form]));
     }
 
-    // SW01/SW02 share the approved Idle-reference action, but never replace
-    // the basic sheets or Idle bindings. Reuse their existing rigid steel.
+    // Register the shared downcut on each form using its own soles, hilt and steel.
     public static void ImportCasts()
     {
-        var factory = new SpriteDataProviderFactories(); factory.Init();
-        float[] ppu = { 120.4f, 126.5f, 136.5f, 128.3f };
-        float[] footX = { 201, 235, 206, 230 };
-        float[][] footY = { new[] {439f,403f}, new[] {417f,415f}, new[] {411f,410f}, new[] {401f,403f} };
-        Vector2[][] sockets = {
-            new[] {new Vector2(185,322),new(259,219),new(245,143),new(272,220),new(282,213),new(256,272),new(232,273),new(185,285)},
-            new[] {new Vector2(214,291),new(301,173),new(264,105),new(308,177),new(313,210),new(294,266),new(261,268),new(218,286)},
-            new[] {new Vector2(249,278),new(300,126),new(216,60),new(288,126),new(301,179),new(273,262),new(257,264),new(252,277)},
-            new[] {new Vector2(257,259),new(326,128),new(272,71),new(335,125),new(325,187),new(315,254),new(291,256),new(257,259)}
-        };
-        float[][] angles = {
-            new[] {-18f,67f,145f,60f,0f,-32f,-18f,-18f},
-            new[] {-18f,60f,145f,60f,0f,-32f,-18f,-18f},
-            new[] {-18f,60f,145f,60f,0f,-25f,-18f,-18f},
-            new[] {-18f,60f,145f,60f,0f,-20f,-18f,-18f}
-        };
-        string resources = "Assets/Arts/SwordWave/Resources/SwordWave/Cast";
-        Directory.CreateDirectory(resources);
-        AssetDatabase.Refresh();
-        for (int form = 1; form < Forms.Length; form++)
-        {
-            string path = "Assets/Arts/SwordWave/" + Forms[form] + "/CastDowncut.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
-            Configure(importer); importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = ppu[form];
-            var data = factory.GetSpriteEditorDataProviderFromObject(importer); data.InitSpriteEditorDataProvider();
-            var capability = data.GetDataProvider<ISpriteFrameEditCapability>();
-            if (capability == null || !capability.GetEditCapability().HasCapability(EEditCapability.CreateAndDeleteSprite))
-                throw new InvalidOperationException("Cannot slice " + path);
-            var old = data.GetSpriteRects().ToDictionary(r => r.name);
-            var rects = new SpriteRect[8];
-            for (int i = 0; i < rects.Length; i++)
-            {
-                int x = Mathf.RoundToInt(i % 4 * width / 4f);
-                int top = Mathf.RoundToInt(i / 4 * height / 2f);
-                int w = Mathf.RoundToInt((i % 4 + 1) * width / 4f) - x;
-                int h = Mathf.RoundToInt((i / 4 + 1) * height / 2f) - top;
-                string name = "CastDowncut_" + i.ToString("00");
-                rects[i] = new SpriteRect { name = name,
-                    spriteID = old.TryGetValue(name, out var previous) ? previous.spriteID : GUID.Generate(),
-                    rect = new Rect(x, height - top - h, w, h), alignment = SpriteAlignment.Custom,
-                    pivot = new Vector2(footX[form] / w, (h - footY[form][i / 4]) / h) };
-            }
-            data.SetSpriteRects(rects);
-            data.GetDataProvider<ISpriteNameFileIdDataProvider>().SetNameFileIdPairs(
-                rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)));
-            data.Apply(); importer.SaveAndReimport();
-            var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + Forms[form]);
-            string bindingPath = resources + "/" + Forms[form] + ".asset";
-            var binding = AssetDatabase.LoadAssetAtPath<KarmaSwordBasicArt>(bindingPath);
-            if (binding == null) { binding = ScriptableObject.CreateInstance<KarmaSwordBasicArt>(); AssetDatabase.CreateAsset(binding, bindingPath); }
-            binding.idle = basic.idle; binding.blade = basic.blade; binding.bladeLength = basic.bladeLength;
-            binding.poses = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().OrderBy(s => s.name).ToArray();
-            binding.sockets = sockets[form]; binding.angles = angles[form];
-            if (binding.poses.Length != 8) throw new InvalidOperationException("Incomplete cast sequence " + Forms[form]);
-            EditorUtility.SetDirty(binding);
-        }
-        ImportCastWindups();
-    }
-    // Only the three anticipation drawings change. Release/recovery, steel,
-    // gameplay durations and the approved basic/Idle art remain the same.
-    public static void ImportCastWindups()
-    {
-        var factory = new SpriteDataProviderFactories(); factory.Init();
-        float[] ppu = { 210.7f, 210.5f, 205.25f, 198.9f };
-        float[][] footX = { new[] {338f,340.5f,308.5f}, new[] {344f,349.5f,344f},
-            new[] {338.5f,340.5f,309.5f}, new[] {343f,338.5f,342.5f} };
-        Vector2[][] sockets = {
-            new[] {new Vector2(241,177),new(211,243),new(294,158)},
-            new[] {new Vector2(238,170),new(189,270),new(294,160)},
-            new[] {new Vector2(225,165),new(172,257),new(278,148)},
-            new[] {new Vector2(239,190),new(219,257),new(312,151)}
-        };
-        float[][] angles = { new[] {145f,196f,123f}, new[] {148f,204f,125f},
-            new[] {151f,204f,112f}, new[] {151f,204f,122f} };
-        for (int form = 1; form < Forms.Length; form++)
-        {
-            string path = "Assets/Arts/SwordWave/" + Forms[form] + "/CastWindup.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
-            Configure(importer); importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.spritePixelsPerUnit = ppu[form];
-            var data = factory.GetSpriteEditorDataProviderFromObject(importer); data.InitSpriteEditorDataProvider();
-            var capability = data.GetDataProvider<ISpriteFrameEditCapability>();
-            if (capability == null || !capability.GetEditCapability().HasCapability(EEditCapability.CreateAndDeleteSprite))
-                throw new InvalidOperationException("Cannot slice " + path);
-            var old = data.GetSpriteRects().ToDictionary(r => r.name);
-            var rects = new SpriteRect[3];
-            for (int i = 0; i < rects.Length; i++)
-            {
-                int x = Mathf.RoundToInt(i * width / 3f);
-                int w = Mathf.RoundToInt((i + 1) * width / 3f) - x;
-                string name = "CastDowncut_" + (i + 1).ToString("00");
-                rects[i] = new SpriteRect { name = name,
-                    spriteID = old.TryGetValue(name, out var previous) ? previous.spriteID : GUID.Generate(),
-                    rect = new Rect(x, 0, w, height), alignment = SpriteAlignment.Custom,
-                    pivot = new Vector2(footX[form][i] / w, (height - 839f) / height) };
-            }
-            data.SetSpriteRects(rects);
-            data.GetDataProvider<ISpriteNameFileIdDataProvider>().SetNameFileIdPairs(
-                rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)));
-            data.Apply(); importer.SaveAndReimport();
-            var binding = AssetDatabase.LoadAssetAtPath<KarmaSwordBasicArt>(
-                "Assets/Arts/SwordWave/Resources/SwordWave/Cast/" + Forms[form] + ".asset");
-            if (binding == null || binding.poses.Length != 8)
-                throw new InvalidOperationException("Missing cast sequence " + Forms[form]);
-            var sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().OrderBy(s => s.name).ToArray();
-            if (sprites.Length != 3) throw new InvalidOperationException("Incomplete windup " + Forms[form]);
-            for (int i = 0; i < 3; i++)
-            {
-                binding.poses[i + 1] = sprites[i];
-                binding.sockets[i + 1] = sockets[form][i];
-                binding.angles[i + 1] = angles[form][i];
-            }
-            EditorUtility.SetDirty(binding);
-        }
-        AssetDatabase.SaveAssets();
         ImportWaveDowncut();
+        var wave = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/Wave");
+        for (int form = 1; form < Forms.Length; form++)
+        {
+            string name = Forms[form];
+            var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + name);
+            var cast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + name);
+            var sprites = AssetDatabase.LoadAllAssetsAtPath("Assets/Arts/SwordWave/" + name + "/CastDowncut.png")
+                .OfType<Sprite>().OrderBy(s => s.name, StringComparer.Ordinal).ToArray();
+            if (!sprites.Select(s => s.name).SequenceEqual(wave.poses.Select(s => s.name)))
+                throw new InvalidOperationException("Incomplete SW02 sequence for " + name);
+            float heightRatio = name == "WaveWard" ? 2.79f / 2.68f : name == "WaveFinal" ? 2.77f / 2.68f : 1;
+            cast.poses = sprites;
+            cast.idle = basic.idle; cast.blade = basic.blade; cast.bladeLength = basic.bladeLength;
+            cast.angles = (float[])wave.angles.Clone();
+            cast.sockets = new Vector2[sprites.Length];
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                var source = wave.poses[i];
+                var target = sprites[i];
+                Vector2 sourceFoot = new(source.pivot.x, source.rect.height - source.pivot.y);
+                Vector2 targetFoot = new(target.pivot.x, target.rect.height - target.pivot.y);
+                cast.sockets[i] = targetFoot + (wave.sockets[i] - sourceFoot)
+                    * (target.pixelsPerUnit * heightRatio / source.pixelsPerUnit);
+            }
+            EditorUtility.SetDirty(cast);
+            AssetDatabase.SaveAssetIfDirty(cast);
+        }
     }
+
+    public static void ImportCastWindups() => ImportCasts();
 
     public static void ImportWaveDowncut()
     {
@@ -366,7 +283,8 @@ public static class KarmaSwordBasicArtChecks
         float[] toes = {374,368,373,374,373,378,372,370,379};
         float[] soles = {361,361,361,360,360,360,357,357,357};
         // Keep the planted front toe at the offset it has from the idle pivot.
-        float toeOffset = (1137f - basic.idle.pivot.x) / basic.idle.pixelsPerUnit * ppu;
+        var plantedIdle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Arts/SwordWave/WaveRise/Idle.png");
+        float toeOffset = (1137f - plantedIdle.pivot.x) / plantedIdle.pixelsPerUnit * ppu;
         var rects = new SpriteRect[9];
         for (int i = 0; i < rects.Length; i++)
         {
@@ -394,7 +312,7 @@ public static class KarmaSwordBasicArtChecks
         binding.bladeLength = basic.bladeLength;
         binding.sockets = new Vector2[] {
             new(191,236), new(222,206), new(193,58), new(345,154),
-            new(364.5f, soles[7] - basic.bladeLength * ppu), new(366,156),
+            new(364.5f,155.84598f), new(366,156),
             new(254,159), new(185,112), new(198,79)
         };
         binding.angles = new float[] {-147,-140,-141,-80,-90,-77,-105,-128,-136};
@@ -405,7 +323,10 @@ public static class KarmaSwordBasicArtChecks
         var finalBasic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/WaveFinal");
         var shield = AssetDatabase.LoadAllAssetsAtPath("Assets/Arts/SwordWave/WaveFinal/GroundShieldInside.png")
             .OfType<Sprite>().ToDictionary(s => s.name);
-        final.poses = binding.poses;
+        var finalFrames = AssetDatabase.LoadAllAssetsAtPath("Assets/Arts/SwordWave/WaveFinal/GroundPlunge.png")
+            .OfType<Sprite>().OrderBy(s => s.name).ToArray();
+        if (finalFrames.Length != 9) throw new InvalidOperationException("Incomplete WaveFinal plunge");
+        final.poses = order.Select(i => finalFrames[i]).ToArray();
         final.sockets = binding.sockets;
         final.angles = binding.angles;
         final.idle = finalBasic.idle;

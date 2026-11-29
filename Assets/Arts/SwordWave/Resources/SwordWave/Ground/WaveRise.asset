@@ -44,6 +44,6 @@ MonoBehaviour:
   - -105
   - -128
   - -136
-  bladeLength: 1.6762835
+  bladeLength: 1.6459293
   shieldInside: {fileID: 0}
   shieldStrap: {fileID: 0}

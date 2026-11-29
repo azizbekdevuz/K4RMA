@@ -157,8 +157,8 @@ namespace KarmaPrototype
             e.renderer.flipX = source.flipX; e.renderer.flipY = source.flipY; e.renderer.sortingOrder = source.sortingOrder - 1;
             if (source.sharedMaterial == KarmaSwordBasicPresentation.CrescentMaterial)
                 e.renderer.sharedMaterial = source.sharedMaterial;
-            else if (source.TryGetComponent<KarmaSwordSkillSurface>(out var sourceSurface) && sourceSurface.UsesSteelPalette)
-                e.surface?.Restart(KarmaSwordSkillSurface.SteelPalette);
+            else if (source.TryGetComponent<KarmaSwordSkillSurface>(out var sourceSurface) && sourceSurface.Palette >= KarmaSwordSkillSurface.SteelPalette)
+                e.surface?.Restart(sourceSurface.Palette);
         }
         public void Sparks(KarmaEnemy owner, Vector2 at, Vector2 direction, int count, float speed, Transform scope = null, Material material = null)
         {

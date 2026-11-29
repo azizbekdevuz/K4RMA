@@ -183,13 +183,6 @@ namespace KarmaPrototype
             readonly SW04Pattern counter;
             readonly SW05Pattern ultimate;
             readonly SW03Pattern ground;
-            // Frame the overhead command and the player's landing lanes as the caster ascends.
-            public override Vector3? CameraFocus => ultimate.Framing
-                ? new Vector3((owner.Position.x + owner.game.Player.Position.x) * 0.5f, KarmaSpace.Units(5.2f), -10) : null;
-            public override float CameraSize(float aspect) => ultimate.Framing
-                ? Mathf.Max(KarmaSpace.Units(8.2f),
-                    (Mathf.Abs(owner.Position.x - owner.game.Player.Position.x) * 0.5f + KarmaSpace.Units(4)) / Mathf.Max(aspect, 0.01f))
-                : 0;
             int swordSkillsSinceBasic;
             int attacksSinceGround;
             int consecutiveBasics;

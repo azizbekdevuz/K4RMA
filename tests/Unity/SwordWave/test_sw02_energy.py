@@ -31,7 +31,43 @@ def combat_blade_points():
             for key, points in entries}
 
 
+def sword_rain_geometry():
+    sheet = ROOT / "Assets/Arts/SwordWave/Resources/SwordWave/WaveFinal/SW05.png"
+    meta = sheet.with_suffix(".png.meta").read_text()
+    ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
+    with Image.open(sheet) as image:
+        sheet_height = image.height
+    rects = {}
+    for name, x, y, w, h in re.findall(r"name: (SwordRain_\d+)\s+rect:\s+serializedVersion: \d+\s+"
+                                        r"x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta):
+        x, y, w, h = map(int, (x, y, w, h))
+        rects[name] = x, sheet_height - y - h, w, h
+    return sheet, ppu, rects
+
+
 class EnergyChecks(unittest.TestCase):
+    def test_melee_basic_lifts_plants_and_recovers_the_lead_foot_in_each_form(self):
+        for form in FORMS:
+            path = ROOT / "Assets/Arts/SwordWave" / form / "BasicDowncut.png"
+            meta = path.with_suffix(".png.meta").read_text()
+            feet = []
+            with self.subTest(form=form), Image.open(path) as sheet:
+                for i in range(6):
+                    entry = meta.split(f"name: BasicDowncut_{i:02}\n", 1)[1].split("      border:", 1)[0]
+                    x, y, w, h = (int(re.search(rf"^        {key}: (\d+)$", entry, re.M)[1])
+                                  for key in ("x", "y", "width", "height"))
+                    px, py = map(float, re.search(r"pivot: \{x: ([\d.]+), y: ([\d.]+)", entry).groups())
+                    front = round(w * px) + 50
+                    top = sheet.height - y - h
+                    leg = sheet.crop((x + front, top + h * 3 // 4, x + w, top + h))
+                    bounds = leg.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
+                    self.assertIsNotNone(bounds)
+                    feet.append((front + bounds[2], h * 3 // 4 + bounds[3] - round(h * (1 - py))))
+                self.assertGreater(feet[0][1] - feet[1][1], 10, "lead boot stayed on the floor in windup")
+                self.assertLessEqual(abs(feet[3][1]), 3, "lead boot did not plant at its ground pivot")
+                self.assertGreater(feet[3][0] - feet[0][0], 35, "attack kept the idle stance")
+                self.assertLess(feet[5][0], feet[3][0] - 8, "lead boot did not draw back")
+
     def test_visible_blade_distinguishes_cut_aim_and_ground_commands(self):
         sockets = combat_blade_points()
         catalog = motion_catalog()
@@ -65,6 +101,9 @@ class EnergyChecks(unittest.TestCase):
         catalog = motion_catalog()
         animator = (VISUAL.parent / "KarmaCharacterAnimator.SwordSW02.cs").read_text()
         packing = float(re.search(r"CombatSheetPacking = ([\d.]+)f", animator)[1])
+        _, rain_ppu, rain_rects = sword_rain_geometry()
+        binding = ROOT / "Assets/Arts/SwordWave/Resources/SwordWave/Cast/WaveFinal.asset"
+        rain_idle_length = float(re.search(r"bladeLength: ([\d.]+)", binding.read_text())[1])
         lengths = {}
         for form, (heel, tip) in reference.items():
             path = ROOT / "Assets/Arts/Reference" / (form + "_Idle.png")
@@ -76,6 +115,11 @@ class EnergyChecks(unittest.TestCase):
         for key, (heel, _, tip) in combat_blade_points().items():
             form, frame = key.split("/")
             motion, index = frame.rsplit("_", 1)
+            if (form, motion) == ("WaveFinal", "SwordRain"):
+                _, _, width, height = rain_rects[frame]
+                length = math.hypot((tip[0] - heel[0]) * width, (tip[1] - heel[1]) * height) / (96 * rain_ppu)
+                self.assertAlmostEqual(length, rain_idle_length, delta=.002, msg=key)
+                continue
             row = catalog[form, motion]
             dx = (tip[0] - heel[0]) * int(row[5]) / 96
             dy = (tip[1] - heel[1]) * int(row[6]) / 96
@@ -113,6 +157,31 @@ class EnergyChecks(unittest.TestCase):
                     self.assertGreater(min(color[:3]), 95, (key, x, y))
                     self.assertLess(max(color[:3]) - min(color[:3]), 55, (key, x, y))
 
+    def test_forward_ready_swords_match_their_skill_bindings(self):
+        source = VISUAL.read_text(encoding="utf-8-sig")
+        art = ROOT / "Assets/Arts/SwordWave"
+        for form in FORMS:
+            with self.subTest(form=form):
+                sheet = art / form / "Idle.png"
+                meta = sheet.with_suffix(".png.meta").read_text()
+                guid = re.search(r"^guid: (\w+)", meta, re.MULTILINE)[1]
+                ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
+                entry = re.search(r'\["' + form + r'/Idle"\] = (.+)', source)[1]
+                with Image.open(sheet) as image:
+                    points = [(float(x) * image.width / 96, float(y) * image.height / 96)
+                              for x, y in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", entry)]
+                    heel, bend, tip = points
+                    self.assertGreater(tip[0], heel[0])
+                    for t in (.25, .5, .75, .93):
+                        x, y = [round((1-t)*(1-2*t)*a + 4*t*(1-t)*b + t*(2*t-1)*c)
+                                for a, b, c in zip(heel, bend, tip)]
+                        self.assertGreater(image.getpixel((x, y))[3], 160)
+                for motion in ("Basic", "Cast", "Ground"):
+                    binding = (art / "Resources/SwordWave" / motion / (form + ".asset")).read_text()
+                    self.assertIn("  idle: {fileID: 21300000, guid: " + guid, binding)
+                    length = float(re.search(r"bladeLength: ([\d.]+)", binding)[1])
+                    self.assertAlmostEqual(math.dist(heel, tip) / ppu, length, delta=.002)
+
     def test_restored_volley_charge_covers_the_curved_steel(self):
         source = VISUAL.read_text(encoding="utf-8-sig")
         table = source.split("volleyBlades = new()", 1)[1].split("};", 1)[0]
@@ -120,17 +189,26 @@ class EnergyChecks(unittest.TestCase):
         self.assertEqual(len(entries), 24)
         for key, points in entries:
             form, pose = key.split("/")
-            sheet = ROOT / "Assets/Arts/SwordWave" / form / "SW01Cast.png"
-            meta = sheet.with_suffix(".png.meta").read_text()
-            rect = re.search(r"name: " + pose + r"\s+rect:\s+serializedVersion: \d+\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta)
-            x, y, w, h = map(int, rect.groups())
-            coords = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", points)]
-            with Image.open(sheet) as image:
-                for t in (.12, .35, .5, .72, .9):
-                    p = [(1-t)*(1-2*t)*a + 4*t*(1-t)*b + t*(2*t-1)*c for a,b,c in zip(*coords)]
-                    sx, sy = x + int(p[0]*w/96), image.height-y-h + int(p[1]*h/96)
-                    colors = (image.getpixel((sx+dx,sy+dy)) for dx in range(-2,3) for dy in range(-2,3))
-                    self.assertTrue(any(a>140 and min(r,g,b)>90 and max(r,g,b)-min(r,g,b)<50 for r,g,b,a in colors), (key,t))
+            for sheet_name in ("SW01Cast.png", "RangedFootwork.png"):
+                sheet = ROOT / "Assets/Arts/SwordWave" / form / sheet_name
+                meta = sheet.with_suffix(".png.meta").read_text()
+                rect = re.search(r"name: " + pose + r"\s+rect:\s+serializedVersion: \d+\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta)
+                x, y, w, h = map(int, rect.groups())
+                coords = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", points)]
+                if pose in ("Windup_00", "FollowThrough_00"):
+                    idle = source.split('["' + form + '/Idle"] = (', 1)[1].split("\n", 1)[0]
+                    idle_points = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", idle)]
+                    with Image.open(sheet.with_name("Idle.png")) as standing:
+                        expected_angle = math.atan2((idle_points[-1][1] - idle_points[0][1]) * standing.height,
+                                                    (idle_points[-1][0] - idle_points[0][0]) * standing.width)
+                    actual_angle = math.atan2((coords[-1][1] - coords[0][1]) * h, (coords[-1][0] - coords[0][0]) * w)
+                    self.assertLess(abs(math.degrees(expected_angle - actual_angle)), 5, (sheet_name, key))
+                with Image.open(sheet) as image:
+                    for t in (.12, .35, .5, .72, .9):
+                        p = [(1-t)*(1-2*t)*a + 4*t*(1-t)*b + t*(2*t-1)*c for a,b,c in zip(*coords)]
+                        sx, sy = x + int(p[0]*w/96), image.height-y-h + int(p[1]*h/96)
+                        colors = (image.getpixel((sx+dx,sy+dy)) for dx in range(-2,3) for dy in range(-2,3))
+                        self.assertTrue(any(a>140 and min(r,g,b)>90 and max(r,g,b)-min(r,g,b)<50 for r,g,b,a in colors), (sheet_name,key,t))
 
     def test_charge_mesh_clips_at_both_walls_without_moving_anchor(self):
         from test_sword_presentation import method, run_cs
@@ -187,19 +265,25 @@ class ClipProbe {
 
     def test_sockets_touch_each_authored_blade(self):
         catalog = motion_catalog()
+        rain_sheet, _, rain_rects = sword_rain_geometry()
         images = {}
         for key, (x1, y1, x2, y2) in blade_endpoints().items():
             form, frame = key.split("/")
             motion, index = frame.rsplit("_", 1)
-            row = catalog[form, motion]
-            cols, _, _, width, height = map(int, row[2:7])
+            if (form, motion) == ("WaveFinal", "SwordRain"):
+                sheet_path = rain_sheet
+                left, top, width, height = rain_rects[frame]
+            else:
+                row = catalog[form, motion]
+                cols, _, _, width, height = map(int, row[2:7])
+                left, top = int(index) % cols * width, int(index) // cols * height
+                sheet_path = ROOT / "Assets/Arts/SwordWave" / form / (motion + ".png")
             if (form, motion) not in images:
-                with Image.open(ROOT / "Assets/Arts/SwordWave" / form / (motion + ".png")) as sheet:
+                with Image.open(sheet_path) as sheet:
                     images[form, motion] = sheet.convert("RGBA")
             image = images[form, motion]
             for x, y in ((x1, y1), (x2, y2)):
-                px = int((int(index) % cols + x / 96) * width)
-                py = int((int(index) // cols + y / 96) * height)
+                px, py = int(left + x / 96 * width), int(top + y / 96 * height)
                 patch = image.crop((px-width//36, py-height//36, px+width//36, py+height//36))
                 pixels = (patch.getpixel((x, y)) for x in range(patch.width) for y in range(patch.height))
                 steel = max((min(pixel[:3]) for pixel in pixels if pixel[3] > 90), default=0)
@@ -244,8 +328,10 @@ class ClipProbe {
         self.assertIn("owner.animator.PrepareBasicAttack(warning, false)", execute)
         self.assertIn("yield return owner.Wait(warning)", execute)
         self.assertNotIn("KarmaSwordBasicPresentation.Charge(", execute)
-        self.assertIn("KarmaSwordAttackPolish.Warning(returnMark)", method(source, "IEnumerator Melee()"))
-        self.assertNotIn("FlowWarning(", method(source, "IEnumerator Melee()"))
+        melee = method(source, "IEnumerator Melee()")
+        self.assertIn("KarmaSwordAttackPolish.Warning(mark)", melee)
+        self.assertIn("owner.animator.PrepareBasicAttack(warning, true)", melee)
+        self.assertNotIn("FlowWarning(", melee)
 
     def test_restored_speed_boundary_life_and_reach(self):
         from test_sword_presentation import method, run_cs
@@ -509,7 +595,7 @@ public class GameObject{
  public void SetActive(bool active){activeInHierarchy=active;if(!active)foreach(var c in components)if(c is KarmaSwordWaveAnimation)((KarmaSwordWaveAnimation)c).Deactivate();}
  public void DestroyNow(){SetActive(false);foreach(var c in components)if(c is KarmaSwordWaveAnimation)((KarmaSwordWaveAnimation)c).Destroyed();}
 }
-public class SpriteRenderer:Component{public int sortingLayerID,sortingOrder;public bool flipX;public Bounds bounds=new Bounds{extents=new Vector3(2,3,0)};}
+public class SpriteRenderer:Component{public int sortingLayerID,sortingOrder;public bool flipX;public Bounds bounds=new Bounds{extents=new Vector3(2,3,0)};public T GetComponentInParent<T>() where T:class=>transform.GetComponentInParent<T>();}
 public enum EnemyAttack{SWBasic,SW01,SW02}public enum RunPhase{Combat,End}public enum SwordEnergyPhase{Charge,ChargeRelease}
 public class KarmaCharacterAnimator{public string SwordBodyAction="Volley";public float SwordChargeBodyHeight=4;public bool SwordCarriesShield;}
 public class Camera{public bool orthographic=true;public int pixelHeight=720;public float orthographicSize=14.0625f;}
@@ -646,6 +732,7 @@ class Feedback { public bool armed; public void ArmElectrocution(){armed=true;} 
 public class ParryProbe {
  Owner owner=new Owner(); Feedback stunFeedback=new Feedback();
  bool parryPendingBeforeContact;
+ CALLBACK
  RETURNED
  static void Check(bool value){if(!value)throw new Exception("parry matrix failed");}
  public static void Run(){int cases=0;

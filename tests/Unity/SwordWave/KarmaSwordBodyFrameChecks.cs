@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using KarmaPrototype;
@@ -16,30 +17,42 @@ public static class KarmaSwordBodyFrameChecks
     public static void CheckArmourPalette()
     {
         int checkedFrames = 0, maxError = 0;
+        var mismatches = new List<string>();
         foreach (string form in new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" })
         {
             var reference = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Arts/Reference/" + form + "_Idle.png");
-            var target = ArmourMedian(ReadPixels(reference.texture), reference);
+            var referencePixels = ReadPixels(reference.texture);
+            var target = MaterialMedian(referencePixels, reference.texture.width, reference.rect, true);
             string folder = "Assets/Arts/SwordWave/" + form + "/";
-            foreach (string motion in new[] { "Idle", "Move", "Backstep", "Guard", "Windup", "FollowThrough",
-                "BasicDowncut", "CastWindup", "CastDowncut", "GroundLift", "GroundReverse", "ShieldRaise",
-                "SWBasic", "SWBasicRanged", "SW01", "SW02", "SW03", "SW04", "SW05" })
+            var motions = new[] { "Idle", "Move", "Backstep", "Guard", "Windup", "FollowThrough",
+                "BasicDowncut", "RangedFootwork", "CastWindup", "CastDowncut", "SW02Downcut", "SW01Cast", "GroundLift", "GroundReverse", "GroundPlunge", "ShieldRaise",
+                "SWBasic", "SWBasicRanged", "SW01", "SW02", "SW03", "SW04", "SW05" }.AsEnumerable();
+            if (form == "WaveRise")
             {
-                string path = folder + motion + ".png";
+                motions = System.IO.Directory.GetFiles(folder, "*.png").Select(System.IO.Path.GetFileNameWithoutExtension);
+                try { CheckWaveRiseEquipment(reference, referencePixels); }
+                catch (InvalidOperationException e) { mismatches.Add(e.Message); }
+            }
+            var paths = motions.Select(motion => folder + motion + ".png");
+            if (form == "WaveFinal")
+                paths = paths.Append("Assets/Arts/SwordWave/Resources/SwordWave/WaveFinal/SW05.png");
+            foreach (string path in paths)
+            {
                 if (!System.IO.File.Exists(path)) continue;
                 var frames = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Where(s => s.name != "BasicBlade").ToArray();
                 if (frames.Length == 0) throw new InvalidOperationException(path + " has no body sprites");
                 var pixels = ReadPixels(frames[0].texture);
                 foreach (var frame in frames)
                 {
-                    var actual = ArmourMedian(pixels, frame);
+                    var actual = MaterialMedian(pixels, frame.texture.width, frame.rect, true);
                     int error = Mathf.Max(Math.Abs(actual.r - target.r), Math.Abs(actual.g - target.g), Math.Abs(actual.b - target.b));
-                    if (error > 15) throw new InvalidOperationException(path + "/" + frame.name + " armour " + actual + ", idle " + target);
+                    if (error > 15) mismatches.Add(path + "/" + frame.name + " armour " + actual + ", idle " + target);
                     maxError = Math.Max(maxError, error);
                     checkedFrames++;
                 }
             }
         }
+        if (mismatches.Count > 0) throw new InvalidOperationException(string.Join("\n", mismatches));
         Debug.Log($"Sword armour palette passed: {checkedFrames} imported body drawings, maximum RGB channel difference {maxError}/255.");
     }
 
@@ -66,20 +79,99 @@ public static class KarmaSwordBodyFrameChecks
         }
     }
 
-    static Color32 ArmourMedian(Color32[] pixels, Sprite frame)
+    static void CheckWaveRiseEquipment(Sprite reference, Color32[] referencePixels)
     {
-        Rect rect = frame.rect;
+        var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/WaveRise");
+        float bladeLength = Vector2.Distance(new Vector2(1264, 1650), new Vector2(36, 2562)) / reference.pixelsPerUnit;
+        foreach (string action in new[] { "Basic", "Cast", "Ground" })
+        {
+            var art = Resources.Load<KarmaSwordBasicArt>("SwordWave/" + action + "/WaveRise");
+            var idle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Arts/SwordWave/WaveRise/Idle.png");
+            if (art.idle != idle || art.blade != basic.blade || Mathf.Abs(art.bladeLength - bladeLength) > 0.001f)
+                throw new InvalidOperationException("Incorrect WaveRise standing art or sword scale in " + action);
+        }
+        var tex = reference.texture;
+        var sample = new Rect(tex.width * 0.09f, tex.height * 0.11f, tex.width * 0.18f, tex.height * 0.17f);
+        var expected = MaterialMedian(referencePixels, tex.width, sample, false);
+        var blade = basic.blade;
+        var actual = MaterialMedian(ReadPixels(blade.texture), blade.texture.width, blade.rect, false);
+        if (Mathf.Max(Math.Abs(actual.r - expected.r), Math.Abs(actual.g - expected.g), Math.Abs(actual.b - expected.b)) > 15)
+            throw new InvalidOperationException("WaveRise blade " + actual + ", reference steel " + expected);
+    }
+
+    [MenuItem("K4RMA/검기형/공격 프레임 색상 연속성 검사")]
+    public static void CheckAttackPaint()
+    {
+        int count = 0, largestDifference = 0;
+        foreach (string form in new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" })
+        {
+            foreach (string sheet in new[] { "BasicDowncut", "RangedFootwork", "SW01Cast" })
+            {
+                string path = $"Assets/Arts/SwordWave/{form}/{sheet}.png";
+                var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                try
+                {
+                    if (!ImageConversion.LoadImage(raw, System.IO.File.ReadAllBytes(path)))
+                        throw new InvalidOperationException("Cannot read " + path);
+                    var original = raw.GetPixels32();
+                    // BC7 quantizes each block independently. Compare the production grading step before
+                    // platform compression. CheckArmourPalette also samples the final GPU texture.
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                    KarmaPrototype.EditorTools.KarmaSwordBodyPaletteImport.GradeTexture(raw, importer, sheet,
+                        $"Assets/Arts/Reference/{form}_Idle.png");
+                    var imported = raw.GetPixels32();
+                    var previous = new Dictionary<int, (Color32 paint, Sprite frame)>();
+                    int matches = 0;
+                    foreach (var sprite in AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>())
+                    {
+                        if (sprite.name == "BasicBlade") continue;
+                        Rect rect = sprite.rect;
+                        float sx = (float)raw.width / sprite.texture.width;
+                        float sy = (float)raw.height / sprite.texture.height;
+                        rect = Rect.MinMaxRect(rect.xMin * sx, rect.yMin * sy, rect.xMax * sx, rect.yMax * sy);
+                        for (int y = (int)rect.yMin; y < rect.yMax; y += 3)
+                        for (int x = (int)rect.xMin; x < rect.xMax; x += 3)
+                        {
+                            int index = y * raw.width + x;
+                            var color = original[index];
+                            if (color.a < 224 || imported[index].a < 224) continue;
+                            int rgb = (color.r << 16) | (color.g << 8) | color.b;
+                            if (previous.TryGetValue(rgb, out var prior))
+                            {
+                                if (prior.frame == sprite) continue;
+                                var actual = imported[index];
+                                int difference = Mathf.Max(Math.Abs(actual.r - prior.paint.r), Math.Abs(actual.g - prior.paint.g),
+                                    Math.Abs(actual.b - prior.paint.b));
+                                largestDifference = Math.Max(largestDifference, difference);
+                                matches++;
+                            }
+                            else previous.Add(rgb, (imported[index], sprite));
+                        }
+                    }
+                    if (matches < 100) throw new InvalidOperationException($"Only {matches} matching paint samples in {path}");
+                    count += matches;
+                }
+                finally { UnityEngine.Object.DestroyImmediate(raw); }
+            }
+        }
+        Debug.Log($"Sword attack paint: {count} repeated source colours, maximum graded channel drift {largestDifference}/255");
+        if (largestDifference > 3) throw new InvalidOperationException("Attack paint flickered between frames");
+    }
+
+    static Color32 MaterialMedian(Color32[] pixels, int width, Rect rect, bool armour)
+    {
         int[,] bins = new int[3, 256];
         int count = 0;
-        for (int y = (int)rect.yMin; y < (int)rect.yMax; y += 3)
-        for (int x = (int)rect.xMin; x < (int)rect.xMax; x += 3)
+        int step = armour ? 3 : 1;
+        for (int y = (int)rect.yMin; y < (int)rect.yMax; y += step)
+        for (int x = (int)rect.xMin; x < (int)rect.xMax; x += step)
         {
-            var p = pixels[y * frame.texture.width + x];
-            if (p.a < 224 || p.r - p.g < 12 || p.g - p.b < 12) continue;
+            var p = pixels[y * width + x];
+            if (p.a < 224 || (armour && (p.r - p.g < 12 || p.g - p.b < 12))) continue;
             bins[0, p.r]++; bins[1, p.g]++; bins[2, p.b]++;
             count++;
         }
-        if (count < 32) throw new InvalidOperationException("Missing armour on " + frame.name);
+        if (count < 32) throw new InvalidOperationException("Missing material sample in " + rect);
         byte Median(int channel)
         {
             int sum = 0;
@@ -197,12 +289,8 @@ public static class KarmaSwordBodyFrameChecks
                 Call(actor, "BeginSW02Presentation", 1f);
                 Call(actor, "LockSW02Presentation", 0.5f);
                 Call(actor, "ReleaseSW02Presentation");
-                if (form.Key == "Wave")
-                {
-                    if (picture.sprite != Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/Wave").poses[11])
-                        throw new InvalidOperationException("Basic SW02 did not release on its downcut");
-                }
-                else Expect("CastDowncut", 4);
+                if (picture.sprite != Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + form.Key).poses[11])
+                    throw new InvalidOperationException(form.Key + " SW02 missed its contact drawing");
                 Call(actor, "CancelSwordBodyPresentation");
                 if (order.Contains(Essence.Guard))
                 {
@@ -215,8 +303,9 @@ public static class KarmaSwordBodyFrameChecks
                     actor.GuardianPose("Telegraph", EnemyAttack.SW04, false, false);
                     void ExpectShieldRaise(int index)
                     {
-                        var shared = KarmaArtResource.Frames("SwordWave/WaveWardShieldRaise");
-                        if (picture.sprite != shared[index])
+                        var drawings = KarmaArtResource.Frames(form.Key == "WaveFinal"
+                            ? "SwordWave/WaveFinal/ShieldRaise" : "SwordWave/WaveWardShieldRaise");
+                        if (picture.sprite != drawings[index])
                             throw new InvalidOperationException(form.Key + " missed shield raise frame " + index);
                         var plate = picture.transform.Find("Shield mantle plate");
                         if ((plate != null && plate.GetComponent<SpriteRenderer>().enabled) != (form.Key == "WaveFinal"))
@@ -227,12 +316,12 @@ public static class KarmaSwordBodyFrameChecks
                     ExpectShieldRaise(7);
                     actor.GuardianPose("Recover", EnemyAttack.SW04, false, true);
                     ExpectShieldRaise(7);
-                    Call(actor, "PrepareSwordBody", "Counter", 1f, 0);
+                    Call(actor, "PrepareSwordCounter", 1f, 0);
                     actor.GuardianPose("Telegraph", EnemyAttack.SW04, false, true);
-                    Expect("SW04", 0);
+                    ExpectShieldRaise(7);
                     Call(actor, "ReleaseSwordBody", "Counter", 0);
                     actor.GuardianPose("Approach", EnemyAttack.SW04, false, true);
-                    Expect("SW04", 2);
+                    ExpectShieldRaise(7);
                 }
                 if (order.Contains(Essence.RisingSlash))
                 {
@@ -249,42 +338,45 @@ public static class KarmaSwordBodyFrameChecks
                 }
                 if (order.Count == 3)
                 {
-                    var cast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/WaveFinal");
-                    void ExpectCast(int frame)
+                    var rain = KarmaArtResource.Frames("SwordWave/WaveFinal/SwordRain");
+                    void ExpectRain(int drawing)
                     {
-                        var source = cast.poses[frame];
-                        if (picture.sprite.name != source.name || picture.sprite.texture != source.texture)
-                            throw new InvalidOperationException("SW05 expected SW02 pose " + frame + ", got " + picture.sprite);
+                        if (picture.sprite != rain[drawing - 1])
+                            throw new InvalidOperationException("SW05 expected drawing " + drawing + ", got " + picture.sprite);
                     }
                     Call(actor, "PrepareSwordBody", "UltimateHold", 1f, 0);
                     actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                    Expect("SW05", 0);
+                    ExpectRain(5);
                     for (int group = 0; group < 3; group++)
                     {
-                        if (group > 0)
-                            typeof(KarmaCharacterAnimator).GetField("swordRainCutAt", Instance).SetValue(actor, Time.time - 1f);
                         Call(actor, "PrepareSwordBody", "UltimateWindup", 1f, group);
-                        typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - 0.5f);
-                        Call(actor, "SampleSwordGroundStrike", 0.5f);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                        ExpectCast(2);
-                        Call(actor, "SampleSwordGroundStrike", 0.96f);
+                        ExpectRain(5);
+                        typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .51f);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                        ExpectCast(3);
+                        ExpectRain(13);
+                        typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .69f);
+                        actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
+                        ExpectRain(14);
+                        typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .85f);
+                        actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
+                        ExpectRain(6);
+                        typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .96f);
+                        actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
+                        ExpectRain(14);
                         Call(actor, "ReleaseSwordBody", "UltimateCommand", group);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                        ExpectCast(4);
+                        ExpectRain(7);
                     }
-                    Call(actor, "PrepareSwordBody", "UltimateCharge", 0.6f, 0);
+                    typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .8f);
                     actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                    ExpectCast(4);
-                    typeof(KarmaCharacterAnimator).GetField("swordRainCutAt", Instance).SetValue(actor, Time.time - 1f);
-                    Call(actor, "ReleaseSwordBody", "UltimateFinish", 0);
-                    actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                    if (picture.sprite != cast.idle) throw new InvalidOperationException("SW05 detonation repeated a downcut");
-                    Call(actor, "PrepareSwordBody", "UltimateRecover", 0.7f, 0);
+                    ExpectRain(9);
+                    Call(actor, "PrepareSwordBody", "UltimateRecover", .7f, 0);
                     actor.GuardianPose("Attack", EnemyAttack.SW05, true, false);
-                    Expect("FollowThrough", 0);
+                    ExpectRain(10);
+                    Call(actor, "PrepareSwordBody", "UltimateLand", 4f / 12, 0);
+                    actor.GuardianPose("Recover", EnemyAttack.SW05, false, false);
+                    ExpectRain(11);
                 }
                 Call(actor, "PresentVictory", "Recovery", 0.25f);
                 Expect("Victory", 2);

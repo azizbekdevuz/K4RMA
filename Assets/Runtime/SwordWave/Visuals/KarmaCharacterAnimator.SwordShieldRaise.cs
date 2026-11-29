@@ -9,7 +9,7 @@ namespace KarmaPrototype
         Sprite[] shieldRaiseFrames;
         LineRenderer shieldRim;
         SpriteRenderer shieldMantlePlate, shieldMantleCloth;
-        int shieldRaiseFrame, rimDrawing = -1;
+        int shieldRaiseFrame, shieldCounterStart, rimDrawing = -1;
 
         // Sword-side shoulder in each shared drawing (top-left pixels), and its rotation in degrees.
         static readonly Vector3[] ShieldShoulder = {
@@ -27,10 +27,36 @@ namespace KarmaPrototype
             { new(372,105), new(384,120), new(395,145), new(401,175), new(398,208) }
         };
 
+        // Crossguard, middle of the steel and tip on the two forms' shared sword silhouette.
+        static readonly (Vector2 heel, Vector2 bend, Vector2 tip)[] ShieldBladePixels = {
+            (new(195,287), new(298,315), new(403,336)),
+            (new(193,300), new(296,332), new(399,358.5f)),
+            (new(181,320), new(282,356), new(382,393)),
+            (new(177.5f,302.5f), new(278,337), new(380,374.5f)),
+            (new(179,293), new(283,326), new(385,354)),
+            (new(178,283.5f), new(282,312.5f), new(386,335)),
+            (new(180,280), new(285,307), new(389,327.5f)),
+            (new(173,280), new(278,306.5f), new(382,327.5f)),
+            (new(175,278), new(281,302), new(384,326))
+        };
+
+        internal bool SwordShieldBladePoints(SpriteRenderer renderer, out Vector2 heel, out Vector2 bend, out Vector2 tip)
+        {
+            heel = bend = tip = default;
+            if (renderer != picture || shieldRaiseFrames == null || renderer.sprite != shieldRaiseFrames[shieldRaiseFrame])
+                return false;
+            var steel = ShieldBladePixels[shieldRaiseFrame];
+            heel = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.heel));
+            bend = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.bend));
+            tip = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.tip));
+            return true;
+        }
+
         void ConfigureSwordShieldRaise()
         {
             if (!SwordCarriesShield) return;
-            shieldRaiseFrames = KarmaArtResource.Frames("SwordWave/WaveWardShieldRaise");
+            shieldRaiseFrames = KarmaArtResource.Frames(motionForm == "WaveFinal"
+                ? "SwordWave/WaveFinal/ShieldRaise" : "SwordWave/WaveWardShieldRaise");
             if (shieldRaiseFrames.Length != 9)
                 throw new System.InvalidOperationException("Missing shield raise drawings for " + motionForm);
             if (motionForm == "WaveFinal")
@@ -60,6 +86,13 @@ namespace KarmaPrototype
             PrepareSwordBody(shieldRaiseFrames != null ? ShieldRaiseAction : "Counter", warning);
         }
 
+        internal void PrepareSwordCounter(float warning, int strike)
+        {
+            shieldCounterStart = shieldRaiseFrames != null && picture.sprite == shieldRaiseFrames[shieldRaiseFrame]
+                ? shieldRaiseFrame : 0;
+            PrepareSwordBody("Counter", warning, strike);
+        }
+
         internal Vector2? ActivateSwordShieldRaise()
         {
             if (SwordBodyAction != ShieldRaiseAction) return null;
@@ -70,8 +103,26 @@ namespace KarmaPrototype
 
         void DrawSwordShieldRaise()
         {
-            if (SwordBodyReleased)
-                shieldRaiseFrame = SwordReleaseAge < KarmaBootstrap.Step ? ShieldSnapFrame : ShieldSnapFrame + 1;
+            if (SwordBodyAction == "Counter")
+            {
+                if (SwordBodyReleased)
+                {
+                    // Snap on the actual launch, then lower the arm before the orbit gives the body back.
+                    int beat = Mathf.RoundToInt(SwordReleaseAge * KarmaBootstrap.FramesPerSecond);
+                    shieldRaiseFrame = beat == 0 ? ShieldSnapFrame : beat == 1 ? 4 : 0;
+                }
+                else
+                {
+                    int beat = Mathf.RoundToInt(SwordBodyAge * KarmaBootstrap.FramesPerSecond);
+                    shieldRaiseFrame = (int)Mathf.MoveTowards(shieldCounterStart, ShieldSnapFrame - 1, beat);
+                }
+            }
+            else if (SwordBodyReleased)
+            {
+                // Settle the standing brace during the existing recovery.
+                int beat = Mathf.RoundToInt(SwordReleaseAge * KarmaBootstrap.FramesPerSecond);
+                shieldRaiseFrame = beat switch { 0 => ShieldSnapFrame, 1 => 8, 2 => 4, 3 => 3, 4 => 1, _ => 0 };
+            }
             else
             {
                 // Sample the lift at 12 FPS within the actual warning. The last two
@@ -175,7 +226,7 @@ namespace KarmaPrototype
         void RegisterSwordShieldRaise()
         {
             if (shieldRim == null) return;
-            bool visible = SwordBodyAction == ShieldRaiseAction && picture.enabled && deathAt < 0
+            bool visible = (SwordBodyAction == ShieldRaiseAction || SwordBodyAction == "Counter") && picture.enabled && deathAt < 0
                 && Time.time >= hurtUntil && picture.sprite == shieldRaiseFrames[shieldRaiseFrame];
             if (shieldMantlePlate != null)
             {
@@ -191,7 +242,8 @@ namespace KarmaPrototype
                     shieldMantleCloth.sortingOrder = picture.sortingOrder - 1;
                 }
             }
-            shieldRim.enabled = visible && shieldRaiseFrame >= 3 && shieldRaiseFrame <= ShieldSnapFrame;
+            shieldRim.enabled = visible && SwordBodyAction == ShieldRaiseAction && shieldRaiseFrame >= 3
+                && shieldRaiseFrame <= ShieldSnapFrame && (!SwordBodyReleased || shieldRaiseFrame == ShieldSnapFrame);
             if (!shieldRim.enabled || rimDrawing == shieldRaiseFrame) return;
             rimDrawing = shieldRaiseFrame;
             shieldRim.sortingLayerID = picture.sortingLayerID;

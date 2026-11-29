@@ -25,7 +25,8 @@ namespace KarmaPrototype
             bool stationaryGesture = action == "Approach" && !moved &&
                 (SwordBodyAction == "Counter" || SwordBodyAction == "Summon");
             if (SwordBodyVisible && (action == "Telegraph" || action == "Attack" || stationaryGesture ||
-                action == "Recover" && (SwordBodyAction == "Volley" || SwordBodyAction == ShieldRaiseAction || BasicBodyActive)))
+                action == "Recover" && (SwordBodyAction == "Volley" || SwordBodyAction == ShieldRaiseAction ||
+                    SwordBodyAction == "UltimateLand" || BasicBodyActive)))
                 return SwordPatternMotion(attack);
             // A flinch can end the cast presentation while its attack is still live.
             // The shield arm stays braced until the next explicit release pose.
@@ -36,6 +37,10 @@ namespace KarmaPrototype
                 return attack == EnemyAttack.SWBasic && RangedBasicBody ? "SWBasicRanged" : attack.ToString();
             if (action == "Recover") return "FollowThrough";
             if (action == "Telegraph") return "Windup";
+            // Between casts the persistent ward still grants armour. Its wearer
+            // rests in the forward-sword stance while the orbiting blades guard it.
+            if (SwordCarriesShield && !moved && CurrentPose == "Guard" && action is ("Approach" or "Idle"))
+                return "Idle";
             return moved || CurrentPose == "Move" ? "Move" : CurrentPose == "Guard" ? "Guard" : "Idle";
         }
         float basicStrikeSeconds = BasicSwingSeconds;
@@ -83,6 +88,8 @@ namespace KarmaPrototype
         {
             if (sheet != "Wave" || swordPresentationConfigured) return;
             swordPresentationConfigured = true;
+            // Keep the reference palette from the first rendered frame, including WaveFinal's entrance.
+            picture.color = pictureColor;
             // ConfigureSheet reads the common library, which has no base Wave
             // sheet. Keep its original damage policy BEFORE filling the display
             // poses; inherited forms already supplied their own sixteen poses.

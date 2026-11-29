@@ -135,8 +135,8 @@ namespace KarmaPrototype
             const int width = 128, height = 56;
             // A single beveled silhouette in the HUD's gold and ink palette.
             Vector2[] outline = {
-                new(10, 22), new(20, 18), new(76, 18), new(76, 7), new(119, 29),
-                new(76, 50), new(76, 39), new(20, 39), new(10, 35)
+                new(10, 18), new(76, 18), new(76, 7), new(119, 28.5f),
+                new(76, 50), new(76, 39), new(10, 39)
             };
             Color ink = new Color32(37, 26, 22, 255);
             Color bronze = new Color32(177, 115, 53, 255);
@@ -153,7 +153,7 @@ namespace KarmaPrototype
                     float distance = ArrowOutlineDistance(point, outline);
                     Color color = Color.Lerp(ink, Color.Lerp(gold, ivory, bevel), Mathf.Clamp01(distance - 1));
                     color = Color.Lerp(color, face, Mathf.Clamp01(distance - 3.3f));
-                    color.a = Mathf.Clamp01(distance + 1.5f);
+                    color.a = Mathf.Clamp01(distance + 0.5f);
                     pixels[y * width + x] = color;
                 }
             }

@@ -1,9 +1,49 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 namespace KarmaPrototype
 {
     public sealed partial class KarmaEnemy
     {
+        static readonly string[][] observationLines = {
+            new[] { "검끝에 힘을 모으는 건가.", "검이 멎은 뒤에도 검기는 나아가는군.", "저 손목이 향한 곳으로 뻗는구나.", "그래, 검끝에 모았다가 한 번에 놓는 거다." },
+            new[] { "딛는 발부터 봐야겠군.", "발을 딛고 나서야 검이 따라오는군.", "낮게 든 검이 몸과 함께 솟는구나.", "그래, 발로 땅을 밀며 올려 베는 거다." },
+            new[] { "검을 세우는 순간이 중요하군.", "막을 때는 검을 몸 가까이 두는구나.", "저 자세로 힘을 받아 내는군.", "그래, 맞닿기 전에 자세를 잡는 거다." }
+        };
+        const float ObservationDelay = 0.35f, ObservationDuration = 2.1f, ObservationFade = 0.3f;
+        const float MinObservationSpacing = 0.75f;
+        readonly int[] nextObservationLine = new int[observationLines.Length];
+        readonly Queue<(string line, float readyAt)> pendingObservations = new Queue<(string, float)>();
+        string currentObservation;
+        float observationShownAt = float.NegativeInfinity;
+
+        internal void ObservePlayerSkill(Essence skill)
+        {
+            int index = (int)skill;
+            var lines = observationLines[index];
+            int next = nextObservationLine[index];
+            pendingObservations.Enqueue((lines[next], Time.time + ObservationDelay));
+            // The first line is a discovery. Later casts cycle through the follow-up observations.
+            nextObservationLine[index] = next + 1 == lines.Length ? 1 : next + 1;
+        }
+
+        internal bool TryGetObservation(out string line, out float opacity)
+        {
+            float now = Time.time;
+            if (pendingObservations.Count > 0 && now >= pendingObservations.Peek().readyAt
+                && now >= observationShownAt + MinObservationSpacing)
+            {
+                currentObservation = pendingObservations.Dequeue().line;
+                observationShownAt = now;
+            }
+            float end = observationShownAt + ObservationDuration;
+            if (pendingObservations.Count > 0)
+                end = Mathf.Min(end, Mathf.Max(observationShownAt + MinObservationSpacing, pendingObservations.Peek().readyAt));
+            opacity = Mathf.Clamp01((end - now) / ObservationFade);
+            line = currentObservation;
+            return opacity > 0;
+        }
+
         bool WaveVisuals { get { return behavior.OrientedWarnings; } }
         SpriteRenderer Mark(string name, Vector2 center, Vector2 size, bool locked = true)
         {

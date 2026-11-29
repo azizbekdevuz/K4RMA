@@ -127,10 +127,10 @@ namespace KarmaPrototype
             float reveal = Ease((Time.unscaledTime - choiceChangedAt) / 0.2f);
             float opacity = Mathf.Lerp(0.64f, 1, reveal);
             SpriteArt(new Rect(84 + 10 * (1 - reveal), 155, 524, 346), choicePortrait, WithOpacity(Color.white, opacity));
-            Panel(new Rect(107, 495, 476, 60));
+            Panel(new Rect(107, 492, 476, 64));
             string caption = game.StageIndex == 2 ? "다음 상대 · 최종 시련" : "다음 상대";
-            Label(107, 495, 476, 21, caption, choiceProgressText);
-            Label(107, 516, 476, 36, choiceGuardianName, choicePortraitName ??= new GUIStyle(title) { fontSize = 27 });
+            Label(107, 492, 476, 23, caption, choiceProgressText);
+            Label(107, 515, 476, 41, choiceGuardianName, choicePortraitName ??= new GUIStyle(title) { fontSize = 27 });
         }
 
         GUIStyle choicePortraitName;
@@ -174,8 +174,8 @@ namespace KarmaPrototype
             if (GUI.Button(bounds, GUIContent.none, GUIStyle.none)) game.Choose(option);
             KeyPrompt(new Rect(bounds.x + 13, bounds.y + 10, 64, 38), 18, false, choiceKeys[(int)option]);
             SpriteArt(new Rect(bounds.x + 66, bounds.y + 12, 37, 34), KarmaArtwork.SkillIcon(option));
-            Label(bounds.x + 115, bounds.y + 8, bounds.width - 182, 25, names[(int)option], text);
-            Label(bounds.x + 115, bounds.y + 31, bounds.width - 125, 22, KarmaPatternCatalog.UniqueName(option) + " 획득", small);
+            Label(bounds.x + 115, bounds.y + 3, bounds.width - 182, 29, names[(int)option], text);
+            Label(bounds.x + 115, bounds.y + 32, bounds.width - 125, 24, KarmaPatternCatalog.UniqueName(option) + " 획득", small);
             if (selected)
             {
                 choiceNote.normal.textColor = HudBrass;

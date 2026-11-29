@@ -58,7 +58,7 @@ public static class KarmaPlayerCrowdControlChecks
             game.StartRun();
             // Skip the tutorial and isolate the player from boss AI.
             foreach (var essence in new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard })
-            { game.Player.Essences.Personalize(essence); }
+            { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
             typeof(KarmaGame).GetMethod("LoadRoom", F).Invoke(game, new object[] { true });
             player = game.Player; body = player.GetComponent<Rigidbody2D>();

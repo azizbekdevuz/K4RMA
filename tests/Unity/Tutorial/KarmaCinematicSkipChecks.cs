@@ -65,7 +65,7 @@ public static class KarmaCinematicSkipChecks
     static async Task FinalBoss()
     {
         await Keys(); game.StartRun();
-        foreach (Essence e in Enum.GetValues(typeof(Essence))) { game.Player.Essences.Personalize(e); }
+        foreach (Essence e in Enum.GetValues(typeof(Essence))) { game.Player.Essences.Preview(e); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         typeof(KarmaGame).GetMethod("LoadRoom", Fields).Invoke(game, new object[] { true });
         game.Enemies[0].TakeDamage(game.Enemies[0].MaxHealth * 100);

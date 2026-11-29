@@ -140,11 +140,11 @@ public static class KarmaPlayer12Checks
             Check(body.linearVelocity.y>0,"Rising animation follows actual launch");await Keys();await Await(()=>!player.Airborne,"Rising landing timeout");
             await Ground();await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Guard","Guard input missing");
             float health=player.Health;player.TakeDamage(1);Check(player.Health==health&&player.Shielded,"Guard still blocks damage");
-            await Ground();player.Essences.Personalize(Essence.Guard);
+            await Ground();player.Essences.Preview(Essence.Guard);player.Essences.Confirm(out _);
             await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Parry","Counter input missing");
             int parries=player.ParryCount;player.TakeDamage(1);
             Check(player.ParryCount==parries+1&&animator.CurrentPose=="Riposte","Confirmed counter contact triggers riposte");await Keys();
-            player.Essences.Personalize(Essence.SwordWave);
+            player.Essences.Preview(Essence.SwordWave);player.Essences.Confirm(out _);
             foreach(var direction in new[]{Vector2.right,Vector2.up,new Vector2(1,1).normalized,Vector2.down,Vector2.left})
             {
                 await Keys();player.ResetForRoom(new Vector2(12,12),true);
@@ -161,7 +161,7 @@ public static class KarmaPlayer12Checks
                 Check(animator.CurrentPose==pose,"Directional dash selects "+pose);
                 Check(Vector2.Distance(player.Position,from+direction*game.Config.Techniques.pierceDistance)<0.06f,"Dash keeps configured atomic travel");
             }
-            player.Essences.Personalize(Essence.RisingSlash);
+            player.Essences.Preview(Essence.RisingSlash);player.Essences.Confirm(out _);
             foreach(var direction in new[]{Vector2.right,Vector2.up,new Vector2(1,1).normalized,Vector2.down,Vector2.left})
             {
                 player.ResetForRoom(new Vector2(12,12),true);

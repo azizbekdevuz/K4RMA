@@ -11,7 +11,7 @@ public static class KarmaGuardCameraChecks
     {
         var game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>(); game.StartRun();
         foreach (var kind in new[] { Essence.Guard, Essence.SwordWave, Essence.RisingSlash })
-        { game.Player.Essences.Personalize(kind); }
+        { game.Player.Essences.Preview(kind); game.Player.Essences.Confirm(out _); }
         var f = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         typeof(KarmaGame).GetMethod("LoadRoom", f).Invoke(game, new object[] { true });

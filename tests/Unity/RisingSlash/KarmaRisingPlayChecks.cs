@@ -49,7 +49,7 @@ public static class KarmaRisingPlayChecks
         if (order.Length == 0) order = new[] { Essence.RisingSlash, Essence.SwordWave, Essence.Guard };
         game.StartRun();
         foreach (var essence in order)
-        { game.Player.Essences.Personalize(essence); }
+        { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, order.Length);
         Call(game, "LoadRoom", true); enemy = game.Enemies[0];
         enemy.transform.position = new Vector3(20, KarmaSpace.GuardianGroundY, 0);
@@ -79,7 +79,7 @@ public static class KarmaRisingPlayChecks
                 new[] { Essence.RisingSlash, Essence.Guard, Essence.SwordWave } })
             {
                 director.StartRun();
-                foreach (var kind in order) { director.Player.Essences.Personalize(kind); }
+                foreach (var kind in order) { director.Player.Essences.Preview(kind); director.Player.Essences.Confirm(out _); }
                 typeof(KarmaGame).GetProperty("StageIndex").SetValue(director, order.Length);
                 Call(director, "LoadRoom", true);
                 var actor = director.Enemies[0]; var animator = actor.GetComponentInChildren<KarmaCharacterAnimator>();
@@ -116,7 +116,8 @@ public static class KarmaRisingPlayChecks
     static async Task CheckBaseStrike()
     {
         game.StartRun();
-        game.Player.Essences.Personalize(Essence.RisingSlash);
+        game.Player.Essences.Preview(Essence.RisingSlash);
+        game.Player.Essences.Confirm(out _);
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 1);
         Call(game, "LoadRoom", true);
         enemy = game.Enemies[0];

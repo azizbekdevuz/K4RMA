@@ -43,12 +43,12 @@ namespace KarmaPrototype
         public void TakeDamage(float amount, Vector2 source) { TakeDamage(amount, source, out _); }
         internal void TakeDamage(float amount, out bool reduced, bool basicMelee = false)
         { TakeDamage(amount, game.Player.Position, out reduced, basicMelee); }
-        internal bool TakeDamage(float amount, Vector2 source, out bool reduced, bool basicMelee = false, Essence? mastery = null)
+        internal void TakeDamage(float amount, Vector2 source, out bool reduced, bool basicMelee = false)
         {
             reduced = false;
-            if (!Alive || !game.IsCombat || amount <= 0 || stopped) return false;
+            if (!Alive || !game.IsCombat || amount <= 0 || stopped) return;
             engaged = true;
-            if (fullShield) return false;
+            if (fullShield) return;
             reduced = behavior.ReduceDamage(source);
             behavior.OnDamaged();
             if (reduced)
@@ -56,13 +56,11 @@ namespace KarmaPrototype
                 amount *= Mathf.Clamp01(behavior.Balance.shieldDamageMultiplier);
                 behavior.ReducedDamageFeedback(basicMelee);
             }
-            if (amount <= 0) return false;
-            if (mastery.HasValue) game.Player.Essences.RecordSuccessfulUse(mastery.Value);
             ReceiveDamage(amount);
-            return true;
         }
         void ReceiveDamage(float amount)
         {
+            if (amount <= 0) return;
             Health = Mathf.Max(0, Health - amount);
             animator.StartDamageFlash(game.Config.hitInvulnerability);
             if (Health <= 0)

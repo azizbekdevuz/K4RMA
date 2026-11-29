@@ -84,25 +84,22 @@ static class SwordGuardGrowthReview
             var dir=Folder+"/"+stamp+route; Directory.CreateDirectory(dir);
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" setup");
             game.StartRun();
-            var next = stamp == "rise" ? Essence.RisingSlash : Essence.Guard;
-            game.Player.Essences.Personalize(Essence.SwordWave);
-            if (route == 3) game.Player.Essences.Personalize(next == Essence.Guard ? Essence.RisingSlash : Essence.Guard);
+            foreach (var kind in route==2 ? new[]{Essence.SwordWave} : new[]{Essence.SwordWave,stamp=="rise"?Essence.Guard:Essence.RisingSlash})
+            {game.Player.Essences.Preview(kind); game.Player.Essences.Confirm(out _);}
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,route-1);
             KarmaPrototype.EditorTools.KarmaBossPractice.Invoke(game,"LoadRoom",true);
             await Until(()=>game.IsCombat && game.Enemies.Count>0);
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" combat");
             var old=game.Enemies[0];
             var art=old.transform.Find("Artwork"); var sc=art.localScale; sc.x=(route==2?-1:1)*Mathf.Abs(sc.x);art.localScale=sc;
-            KarmaPrototype.EditorTools.KarmaBossPractice.Invoke(game.Player.Essences, "RecordSuccessfulUse", next);
-            old.TakeDamage(10000000); await Until(()=>game.Phase==RunPhase.GuardianFallen);
-            File.WriteAllText(Folder+"/progress",stamp+" route "+route+" fallen"); var previous=((Transform)KarmaPrototype.EditorTools.KarmaBossPractice.Get(game,"fallenGuardian")).GetComponentInChildren<SpriteRenderer>();
+            old.TakeDamage(10000000); await Until(()=>game.Phase==RunPhase.Choosing);
+            File.WriteAllText(Folder+"/progress",stamp+" route "+route+" choosing"); var previous=((Transform)KarmaPrototype.EditorTools.KarmaBossPractice.Get(game,"fallenGuardian")).GetComponentInChildren<SpriteRenderer>();
             File.AppendAllText(dir+"/poses.tsv",string.Join("\t",N(Time.time),"Fallen","Death",AssetDatabase.GetAssetPath(previous.sprite.texture),previous.sprite.name,Geometry(previous))+"\n");
-            await Until(()=>game.GuardianInheriting);
+            game.Choose(stamp=="rise" ? Essence.RisingSlash : Essence.Guard); game.ConfirmChoice(); await Until(()=>game.GuardianInheriting);
             var growth=UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>(); var boss=game.Enemies[0];
             var actor=boss.GetComponentInChildren<KarmaCharacterAnimator>();
             var body=boss.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
-            if (growth.Stage!=route || boss.PrimaryType!=Essence.SwordWave || game.LastPersonalizedEssence!=next)
-                throw new Exception("Wrong inheritance route");
+            if (growth.Stage!=route || boss.PrimaryType!=Essence.SwordWave) throw new Exception("Wrong inheritance route");
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" growth");
             var fixedPos=boss.Position;
             var seen=new HashSet<string>();
@@ -117,11 +114,19 @@ static class SwordGuardGrowthReview
                 if (tick++>1600 || error!=null || (boss.Position-fixedPos).sqrMagnitude>0.0001f) throw new Exception(error??"Boss origin moved or growth stalled");
                 var beat=growth.CurrentBeat;
                 Sample(beat.ToString());
-                if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite.name!="Idle")
-                    throw new Exception("Missing inherited combat idle "+body.sprite.name);
-                if (route==2 && beat==KarmaGuardianGrowth.Beat.Inspect && actor.CurrentPose=="Growth/InspectWeapon" &&
-                    (!AssetDatabase.GetAssetPath(body.sprite.texture).EndsWith("/Wave/Guard.png") || body.transform.localScale.y<2.9f))
-                    throw new Exception("Incorrect inspection artwork or scale");
+                if (stamp == "after") {
+                    if(beat==KarmaGuardianGrowth.Beat.Ready && body.sprite.name!="Idle") throw new Exception("Missing combat idle "+body.sprite.name);
+                    if(route==2 && beat==KarmaGuardianGrowth.Beat.Imitate && body.transform.localScale.y<2.9f) throw new Exception("Undersized guard rehearsal "+body.transform.localScale);
+                    if(route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="ShieldRaise") throw new Exception("Incorrect shield "+body.sprite.name);
+                }
+                if (stamp == "rise") {
+                    if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite.name!="Idle") throw new Exception("Missing inherited combat idle");
+                    if (route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="GroundPlunge")
+                        throw new Exception("Wrong rise demonstration "+body.sprite.name);
+                    if (route==2 && beat==KarmaGuardianGrowth.Beat.Inspect && actor.CurrentPose=="Growth/InspectWeapon" &&
+                        (!AssetDatabase.GetAssetPath(body.sprite).EndsWith("/Wave/Guard.png") || body.transform.localScale.y<2.9f))
+                        throw new Exception("Incorrect inspection artwork or scale");
+                }
                 if (tick%3==0 && (stamp=="after" || stamp=="rise" && route==2)) {
                     var shot=ScreenCapture.CaptureScreenshotAsTexture();
                     try { File.WriteAllBytes(dir+"/"+(frames++).ToString("D4")+".jpg",shot.EncodeToJPG(88)); }
@@ -130,9 +135,8 @@ static class SwordGuardGrowthReview
                 await Frame();
             }
             Sample("After");
-            if (route==2 && !seen.Any(x=>x.StartsWith("Inspect ")) ||
-                route==3 && (!seen.Any(x=>x.StartsWith("Combine ")) || !seen.Any(x=>x.StartsWith("Ready "))))
-                throw new Exception("Missing inheritance presentation");
+            if(stamp=="after" && route==2 && (!seen.Any(x=>x.StartsWith("Adapt ShieldRaise_08 ")) || !seen.Any(x=>x.StartsWith("Adapt ShieldRaise_00 ")))) throw new Exception("Incomplete shield raise");
+            if (!seen.Any(x=>x.StartsWith("Ready")) || !seen.Any(x=>x.StartsWith(route==2 ? "Adapt" : "Combine"))) throw new Exception("Missing guard demonstration");
             }
             File.WriteAllText(State,"PASS "+stamp+" both inheritance routes");
         }

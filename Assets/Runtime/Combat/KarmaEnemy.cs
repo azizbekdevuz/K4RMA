@@ -33,29 +33,6 @@ namespace KarmaPrototype
         public Vector2 Position { get { return transform.position; } }
         public string DisplayName { get; private set; }
         public float FightSeconds { get; private set; }
-        int observedSkills, imitatedSkills;
-        Essence? queuedImitation, learningTechnique;
-        bool revealedFinalTechnique;
-        float techniqueLineUntil;
-        string techniqueLine;
-        internal string TechniqueLine => FightSeconds < techniqueLineUntil ? techniqueLine : null;
-
-        internal void ObservePlayerSkill(Essence skill)
-        {
-            if (!Active || game.StageIndex > 1 || game.Player.Essences.HasRemnant(skill)) return;
-            if (game.StageIndex == 0) { engaged = true; return; }
-            int bit = 1 << (int)skill;
-            if ((observedSkills & bit) != 0) return;
-            observedSkills |= bit;
-            engaged = true;
-        }
-
-        void ShowTechniqueLine(string line)
-        {
-            techniqueLine = line;
-            techniqueLineUntil = FightSeconds + 2.1f;
-        }
-
         public bool Stunned { get { return state == ActionState.Stunned; } }
         public bool Invulnerable { get { return fullShield; } }
         public bool Armored { get { return fullShield || behavior != null && behavior.Armored; } }
@@ -105,8 +82,8 @@ namespace KarmaPrototype
         }
         internal Sprite GrowthReflection => behavior.GrowthReflection;
         internal Vector2 GrowthInspectionAnchor => behavior.GrowthInspectionAnchor;
-        internal KarmaGuardianGrowth BeginGrowth(Sprite fallen, string previousForm, KarmaGuardianAfterimages afterimages)
-            => KarmaGuardianGrowth.Play(game, this, animator, game.Player.Essences.PersonalizationOrder, fallen, previousForm, shieldHalo, afterimages);
+        internal KarmaGuardianGrowth BeginGrowth(Sprite fallen, string previousForm)
+            => KarmaGuardianGrowth.Play(game, this, animator, game.Player.Essences.PersonalizationOrder, fallen, previousForm, shieldHalo);
         bool Active { get { return !stopped && Alive && game != null && game.Phase == RunPhase.Combat; } }
     }
 }

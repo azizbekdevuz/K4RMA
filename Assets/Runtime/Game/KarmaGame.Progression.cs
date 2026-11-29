@@ -18,12 +18,7 @@ namespace KarmaPrototype
         bool playerFallSettled;
         bool guardianInheriting;
         KarmaGuardianGrowth guardianGrowth;
-        KarmaGuardianAfterimages guardianAfterimages;
         internal KarmaGuardianGrowth GuardianGrowth => GuardianInheriting ? guardianGrowth : null;
-        internal void FlashGuardianLearning(Essence essence)
-        {
-            if (guardianAfterimages != null) guardianAfterimages.Flash(essence);
-        }
         internal enum EncounterPrompt { None, BossName, WaitForRelease }
         internal EncounterPrompt CurrentEncounterPrompt { get; private set; }
         Transform fallenGuardian;
@@ -31,13 +26,6 @@ namespace KarmaPrototype
         Vector3 fallenGuardianPosition;
         Vector3 fallenGuardianScale;
         bool ceremonySpacingStarted, ceremonySpacingFinished;
-        bool lateLearningCue;
-        internal string GuardianFallLine => StageIndex switch
-        {
-            1 => "네가 쓰던 그대로였는데… 따라 하는 것만으로는 부족한 건가?",
-            2 when lateLearningCue => "…세 기술을 하나로 이을 수 있겠군.",
-            _ => null
-        };
         public bool GuardianInheriting => Phase == RunPhase.Transition && guardianInheriting;
         public void StartRun()
         {
@@ -45,7 +33,6 @@ namespace KarmaPrototype
             Tutorial = null; OpeningArrivalFade = 0; OpeningArrivalSpeech = null;
             KarmaAudio.Play(KarmaSfxId.UiConfirm);
             guardianInheriting = false;
-            guardianAfterimages = null;
             fallenGuardian = null;
             System.Array.Clear(defeatedGuardianSprites, 0, defeatedGuardianSprites.Length);
             ResetHitFeedback();
@@ -56,7 +43,7 @@ namespace KarmaPrototype
             runRoot.SetParent(transform, false);
             var p = new GameObject("Player"); p.transform.SetParent(runRoot, false);
             Player = p.AddComponent<KarmaPlayer>(); Player.Initialize(this);
-            LastPersonalizedEssence = Essence.SwordWave; StageIndex = 0; Elapsed = 0; DamageTaken = 0; Retries = 0;
+            Player.Essences.Cancel(); LastPersonalizedEssence = Essence.SwordWave; StageIndex = 0; Elapsed = 0; DamageTaken = 0; Retries = 0;
             for (int i = 0; i < BossSplits.Length; i++) BossSplits[i] = 0;
             if (openingRequested) BeginOpening(); else LoadRoom(true);
         }
@@ -72,7 +59,6 @@ namespace KarmaPrototype
             var spawn = KarmaStage.Spawn;
             if (OpeningArrivalSpeech != null) spawn.y = KarmaSpace.PlayerHalfHeight;
             Player.ResetForRoom(spawn, fullHealth);
-            Player.Essences.BeginBattle();
             // Make the new floor available to the initial grounding query.
             if (OpeningArrivalSpeech != null) Physics2D.SyncTransforms();
             var enemyObject = new GameObject(StageIndex == 3 ? "마지막 수호자" : "수호자");
@@ -80,7 +66,6 @@ namespace KarmaPrototype
             enemyObject.transform.position = new Vector3(27, KarmaSpace.GuardianGroundY, 0);
             var enemy = enemyObject.AddComponent<KarmaEnemy>(); enemy.Initialize(this, StageIndex);
             Enemies.Add(enemy);
-            guardianAfterimages = StageIndex == 0 ? KarmaGuardianAfterimages.Attach(this, enemy) : null;
             Phase = RunPhase.Combat;
         }
         public void EnemyDefeated(KarmaEnemy enemy, Transform fallenArt = null)
@@ -95,7 +80,6 @@ namespace KarmaPrototype
             fallenGuardianPosition = enemy.transform.position;
             fallenGuardianScale = fallenArt != null ? fallenArt.localScale : Vector3.one * KarmaSpace.GuardianArtScale;
             guardianInheriting = false;
-            lateLearningCue = enemy.CompleteUnseenLearning();
             if (StageIndex == 3)
             {
                 if (!Player.NeedsCeremonySpacing(FallenGuardianBounds(), fallenGuardianPosition.x, out _, out _))
@@ -108,9 +92,8 @@ namespace KarmaPrototype
             }
             Phase = RunPhase.GuardianFallen;
             ceremonySpacingStarted = ceremonySpacingFinished = false;
-            transitionLeft = GuardianFallLine != null ? 3.2f : GuardianFallDuration;
-            if (guardianAfterimages != null && Player.Essences.NextPersonalization is Essence winner)
-                guardianAfterimages.Reveal(winner);
+            transitionLeft = GuardianFallDuration;
+            Player.Essences.Cancel();
             Player.ClearStatus();
             ClearProjectiles();
         }
@@ -136,13 +119,29 @@ namespace KarmaPrototype
                 ceremonySpacingFinished = true;
                 transitionLeft = Mathf.Max(transitionLeft, 0.3f);
             }
-            if (transitionLeft <= 0 && Player.Essences.NextPersonalization is Essence essence)
-                BeginPersonalization(essence);
+            if (transitionLeft <= 0)
+                Phase = RunPhase.Choosing;
         }
-        void BeginPersonalization(Essence essence)
+        public void Choose(Essence essence)
         {
-            if (!Player.Essences.Personalize(essence)) return;
+            if (Phase != RunPhase.Choosing || Paused || !Player.Essences.HasActive(essence)) return;
+            var previous = PendingChoice;
+            Player.Essences.Preview(essence);
+            if (PendingChoice != previous) KarmaAudio.Play(KarmaSfxId.UiMove);
+        }
+        public void CancelChoice()
+        {
+            if (Phase != RunPhase.Choosing) return;
+            if (PendingChoice.HasValue) KarmaAudio.Play(KarmaSfxId.UiCancel);
+            Player.Essences.Cancel();
+        }
+        public void ConfirmChoice()
+        {
+            if (Phase != RunPhase.Choosing || Paused || !PendingChoice.HasValue) return;
+            Essence essence;
+            if (!Player.Essences.Confirm(out essence)) return;
             KarmaAudio.Play(KarmaSfxId.UiConfirm);
+            Player.Essences.Cancel();
             LastPersonalizedEssence = essence;
             Player.Heal(config.healAfterPersonalization);
             guardianInheriting = false;
@@ -170,9 +169,6 @@ namespace KarmaPrototype
                 float cameraSize = GameCamera.orthographicSize;
                 var fallenPicture = fallenGuardian != null ? fallenGuardian.GetComponentInChildren<SpriteRenderer>() : null;
                 Sprite fallenAppearance = fallenPicture != null ? fallenPicture.sprite : null;
-                // Carry the selected image across the room swap so the guardian can absorb it on camera.
-                var afterimages = guardianAfterimages;
-                if (afterimages != null) afterimages.transform.SetParent(runRoot, true);
                 StageIndex++;
                 LoadRoom(false);
                 // Preserve the defeated guardian's place so inheritance reads as a revival.
@@ -190,7 +186,7 @@ namespace KarmaPrototype
                 previous.RemoveAt(previous.Count - 1);
                 guardianGrowth = Enemies[0].BeginGrowth(
                     fallenAppearance != null ? fallenAppearance : KarmaArtwork.GuardianPreview(previous),
-                    KarmaArtwork.GuardianFormName(previous), afterimages);
+                    KarmaArtwork.GuardianFormName(previous));
                 // The reveal follows the action; a fresh Space press/release still
                 // starts combat, so a held Jump cannot escape the transition.
                 transitionLeft = guardianGrowth.Duration + GrowthReturnDuration;
@@ -225,6 +221,7 @@ namespace KarmaPrototype
             Phase = RunPhase.PlayerFallen;
             transitionLeft = PlayerFallDuration;
             playerFallSettled = false; playerFallAge = playerFallSettledAt = 0;
+            Player.Essences.Cancel();
             using var snapshot = GetEnemySnapshot(out var targets);
             foreach (var enemy in targets)
             {
@@ -269,13 +266,13 @@ namespace KarmaPrototype
             Paused = false; Time.timeScale = 1; ClearProjectiles();
             if (runRoot != null) { runRoot.gameObject.SetActive(false); Destroy(runRoot.gameObject); }
             runRoot = null; World = null; Player = null; Enemies.Clear();
-            guardianInheriting = false; guardianAfterimages = null; fallenGuardian = null;
+            guardianInheriting = false; fallenGuardian = null;
             CurrentEncounterPrompt = EncounterPrompt.None;
             Phase = RunPhase.Title;
         }
         public void TogglePause()
         {
-            if (Phase != RunPhase.Combat
+            if (Phase != RunPhase.Combat && Phase != RunPhase.Gate && Phase != RunPhase.Choosing
                 && Phase != RunPhase.Transition && Phase != RunPhase.Tutorial && Phase != RunPhase.Ending) return;
             Paused = !Paused; Time.timeScale = GameplayFrozen ? 0 : 1;
         }

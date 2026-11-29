@@ -57,7 +57,7 @@ public static class KarmaGuardHeavyGlowChecks
     static void Reset(int facing, params Essence[] order)
     {
         game.StartRun();
-        foreach(var e in order){game.Player.Essences.Personalize(e);}
+        foreach(var e in order){game.Player.Essences.Preview(e);game.Player.Essences.Confirm(out _);}
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,order.Length);
         Call(game,"LoadRoom",true); enemy=game.Enemies[0];
         enemy.transform.position=new Vector3(30,KarmaSpace.GuardianGroundY,0);

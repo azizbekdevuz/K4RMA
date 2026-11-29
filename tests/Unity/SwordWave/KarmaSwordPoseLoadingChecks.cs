@@ -59,7 +59,7 @@ public static class KarmaSwordPoseLoadingChecks
     static KarmaEnemy Reset(Essence[] order)
     {
         game.StartRun();
-        foreach (var essence in order) { game.Player.Essences.Personalize(essence); }
+        foreach (var essence in order) { game.Player.Essences.Preview(essence); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, order.Length == 3 ? 3 : order.Length);
         Call(game, "LoadRoom", true);
         var enemy = game.Enemies[0];

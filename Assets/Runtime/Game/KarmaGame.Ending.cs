@@ -46,9 +46,9 @@ namespace KarmaPrototype
         }
 
         static readonly EndingCaption[] endingCaptions = {
-            new EndingCaption(0.7f, 2.95f, "마지막 수호자", "끝내 널 넘지는 못했군."),
-            new EndingCaption(3.05f, 5.25f, "마지막 수호자", "그래도 마지막 검은 내 것이었다."),
-            new EndingCaption(10.84f, 14.85f, "스승", "내게 배운 세 기술을 네 방식으로 다루게 됐구나."),
+            new EndingCaption(0.7f, 2.95f, "마지막 수호자", "네 힘을 모두 내 것으로 만들었는데도…"),
+            new EndingCaption(3.05f, 5.25f, "마지막 수호자", "끝내 널 넘지 못했구나."),
+            new EndingCaption(10.84f, 14.85f, "스승", "내게 배운 세 기술의 원형은 이제 네 손에 없구나."),
             new EndingCaption(14.91f, 18.35f, "스승", "그래도 그 가르침은 네 검에 남아 있다."),
             new EndingCaption(18.45f, 20.84f, "스승", "어떻게 네 것이 되었는지 보여 다오."),
             new EndingCaption(EndingPierceAt - 0.08f, EndingAirJumpAt - 0.04f, "고유화", KarmaPatternCatalog.UniqueName(Essence.SwordWave)),
@@ -104,7 +104,7 @@ namespace KarmaPrototype
             endingSkipping = false; endingSkipTime = 0; endingAmbienceLevel = 1;
             ResetCinematicSkip();
             EndingCompleted = false;
-            Player.BeginEndingControl(); ClearProjectiles();
+            Player.Essences.Cancel(); Player.BeginEndingControl(); ClearProjectiles();
             using var snapshot = GetEnemySnapshot(out var targets);
             foreach (var enemy in targets)
                 if (enemy != null) enemy.CancelCombat();

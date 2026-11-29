@@ -252,7 +252,12 @@ public static class KarmaTutorialChecks
             Check(string.IsNullOrEmpty(tutorial.BlockedMessage), "Completion clears blocked warning " + lesson);
         }
         Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && game.Player.Position.x < 25 && Time.timeScale == 0, "Final advice starts immediately after all training in the master room");
-        for (int i = 0; i < 3; i++) await Press(KarmaAction.DialogueConfirm);
+        for (int i = 0; i < 5; i++)
+        {
+            Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && !string.IsNullOrEmpty(tutorial.Speech),
+                "Each page of the master's final advice waits for confirmation");
+            await Press(KarmaAction.DialogueConfirm);
+        }
         Check(tutorial.Step == KarmaTutorialStep.Gate && Time.timeScale == 1, "Final advice resumes travel to the gate");
         Place(24); InputSystem.QueueStateEvent(keyboard, new KeyboardState(KeyFor(KarmaAction.Right))); await Wait(600);
         Check(game.Player.Position.x > 25 && game.Player.Position.y > 0, "Completed training permits walking directly into the gate courtyard without falling");
@@ -260,7 +265,7 @@ public static class KarmaTutorialChecks
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         Check(game.Player.Essences.PersonalizationOrder.Count == 0 && game.Elapsed == 0 && game.DamageTaken == 0, "Tutorial excluded from progression and records");
         Place(KarmaTutorialStage.FinalGate - 4); await Wait();
-        Check(tutorial.Step == KarmaTutorialStep.Gate, "Three teacher dialogue lines enable gate");
+        Check(tutorial.Step == KarmaTutorialStep.Gate, "Finishing the master's advice enables the gate");
         Check(KarmaInput.BindingLabel(KarmaAction.Interact) == "W", "Final gate displays the W interaction key");
         Capture("gate"); Place(KarmaTutorialStage.FinalGate - 7); await Press(KarmaAction.Interact);
         Check(tutorial.Step == KarmaTutorialStep.Gate && game.Tutorial != null, "F outside the gate does not skip the interaction");
@@ -276,7 +281,7 @@ public static class KarmaTutorialChecks
         Check(game.Player.Position.y <= arrivalY + 0.1f, "Dismissing arrival speech does not trigger a jump");
         Capture("combat"); await Wait(150); Check(Mathf.Abs(game.GameCamera.orthographicSize - tutorialCameraSize) < 0.01f, "Tutorial and first combat have identical character screen size");
         Check(game.Enemies[0].PrimaryType == null, "First guardian has no inherited technique");
-        Check(game.Player.Essences.Count == 0, "Tutorial does not personalize the three originals");
+        Check(game.Player.Essences.HasActive(Essence.SwordWave) && game.Player.Essences.HasActive(Essence.RisingSlash) && game.Player.Essences.HasActive(Essence.Guard), "All three originals available");
         Check(game.Player.Essences.Count == 0 && game.Player.Health == game.Config.playerHealth && game.DamageTaken == 0 && Time.timeScale == 1, "Combat starts with clean original skills and records");
         Check(game.World.GetComponentsInChildren<KarmaTrainingTarget>().Length == 0, "Tutorial actors cleaned");
         game.Player.ToggleTestInvincibility();

@@ -33,7 +33,14 @@ namespace KarmaPrototype
             if (Step == KarmaTutorialStep.Practice) blockedUntil = Time.unscaledTime + 2;
         }
         static readonly string[] Lessons = { "먼저 검을 휘둘러 보아라. 나무의 중심을 정확히 노려라.", "검에 담은 기운을 앞으로 보내 보아라.", "아래에서 위로. 검을 올리는 힘에 몸을 실어라.", "이번에는 막아 보아라. 공격이 닿기 전에 보호의 힘을 펼쳐라." };
-        static readonly string[] Ending = { "내가 가르친 기술은 모두 익혔구나.", "내 기술을 따라 하는 것을 넘어, 자신만의 기술을 만드는 것이 중요하다.", "수련장에서 너만의 검술을 찾아보거라." };
+        static readonly string[] Ending =
+        {
+            "내가 가르친 기술은 모두 익혔구나.",
+            "수호자는 네 움직임을 눈여겨볼 게다. 네가 택한 기술은 그도 익히겠지.",
+            "내 기술을 따라 하는 것을 넘어, 자신만의 기술을 만드는 것이 중요하다.",
+            "배운 기술을 거듭 써 보아라. 손에 가장 익은 수가 네 검술의 바탕이 될 게다.",
+            "수련장에서 너만의 검술을 찾아보거라."
+        };
         static readonly string[] TrainingNames = { "기본 공격", "검기", "상승베기", "방어" };
         public string Speech => Step switch
         {

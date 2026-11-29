@@ -56,7 +56,7 @@ public static class KarmaSW05PlayChecks
     {
         game.StartRun();
         foreach (var e in new[] { Essence.SwordWave, Essence.Guard, Essence.RisingSlash })
-        { game.Player.Essences.Personalize(e); }
+        { game.Player.Essences.Preview(e); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, 3);
         Call(game, "LoadRoom", true); enemy = game.Enemies[0];
         enemy.transform.position = new Vector3(20, KarmaSpace.GuardianGroundY, 0);

@@ -19,6 +19,7 @@ namespace KarmaPrototype
         static readonly Color HudBrass = new Color32(226, 196, 138, 255);
         static readonly Color HudMuted = new Color32(203, 196, 183, 255);
         static readonly Color HudRule = new Color32(185, 150, 96, 120);
+        readonly string[] names = { "검기", "상승베기", "방어" };
         public void Initialize(KarmaGame director) { game = director; }
         Font ResolveFont()
         {
@@ -73,6 +74,7 @@ namespace KarmaPrototype
                 hudView = view;
                 hudViewAt = Time.unscaledTime;
                 hoverBounds = default;
+                if (view == (int)RunPhase.Choosing) choicePreviewRoute = 0;
             }
             Matrix4x4 saved = GUI.matrix;
             DrawViewportBorders();
@@ -91,16 +93,22 @@ namespace KarmaPrototype
             else
             {
                 if (game.Tutorial != null) TutorialScreen();
-                else if (game.Phase != RunPhase.Defeat && game.Phase != RunPhase.Victory)
+                else if (game.Phase != RunPhase.Choosing && game.Phase != RunPhase.Defeat && game.Phase != RunPhase.Victory)
                     TopBar();
                 if (game.Paused) DrawPauseOverlay();
                 else switch (game.Phase)
                 {
-                    case RunPhase.GuardianFallen: GuardianFallScreen(); break;
+                    case RunPhase.Choosing: ChoiceScreen(); break;
                     case RunPhase.Transition: StageTransitionScreen(); break;
                     case RunPhase.PlayerFallen: PlayerDefeatScreen(); break;
                     case RunPhase.Defeat: EndScreen(false); break;
                     case RunPhase.Victory: EndScreen(true); break;
+                    case RunPhase.Gate:
+                        Panel(new Rect(300, 525, 680, 110));
+                        Label(325, 539, 640, 35, "시험 통과", heading);
+                        KeyPrompt(new Rect(325, 578, 640, 44), 18, false,
+                            "오른쪽 수련문 앞에서  ", KarmaAction.Interact, "  키를 누르면 고유화할 기술을 선택할 수 있습니다.");
+                        break;
                 }
             }
             if (!game.Paused && !string.IsNullOrEmpty(game.OpeningArrivalSpeech) && game.OpeningArrivalFade < 0.45f)

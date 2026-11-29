@@ -51,18 +51,30 @@ namespace KarmaPrototype
             float blend = 1 - Mathf.Exp(-6 * Time.unscaledDeltaTime);
             GameCamera.orthographicSize = snap ? targetSize : Mathf.Lerp(GameCamera.orthographicSize, targetSize, blend);
             float halfWidth = GameCamera.orthographicSize * GameCamera.aspect;
-            float left = Mathf.Max(KarmaStage.ArenaLeft, stageBackgroundBounds.min.x);
-            float right = Mathf.Min(KarmaStage.ArenaRight, stageBackgroundBounds.max.x);
             float playerX = snap || Player == null ? KarmaStage.Spawn.x : Player.Position.x;
             float facing = snap || Player == null ? 1 : Player.Facing;
-            float x = right - left <= halfWidth * 2 ? (left + right) / 2
-                : Mathf.Clamp(playerX + facing * KarmaSpace.Units(2), left + halfWidth, right - halfWidth);
+            float x = FollowX(playerX + facing * KarmaSpace.Units(2), halfWidth);
             var target = encounterFocus ?? new Vector3(x, stageBackgroundBounds.center.y, -10);
             GameCamera.transform.position = snap ? target
                 : Vector3.Lerp(GameCamera.transform.position - lastShake, target,
                     blend);
             lastShake = Vector3.zero;
         }
+        float FollowX(float desiredX, float halfWidth)
+        {
+            if (StageIndex > 0)
+            {
+                float frameLeft = Mathf.Max(KarmaStage.ArenaLeft, stageBackgroundBounds.min.x);
+                float frameRight = Mathf.Min(KarmaStage.ArenaRight, stageBackgroundBounds.max.x);
+                return frameRight - frameLeft <= halfWidth * 2 ? (frameLeft + frameRight) * 0.5f
+                    : Mathf.Clamp(desiredX, frameLeft + halfWidth, frameRight - halfWidth);
+            }
+
+            float left = Mathf.Max(KarmaStage.ArenaLeft, paintedBackgroundBounds.min.x + halfWidth);
+            float right = Mathf.Min(KarmaStage.ArenaRight, paintedBackgroundBounds.max.x - halfWidth);
+            return left <= right ? Mathf.Clamp(desiredX, left, right) : paintedBackgroundBounds.center.x;
+        }
+
         // The combat frame is a crop of the panorama. Film edge kills against
         // the full painting, leaving room around the silhouette and its effects.
         static Vector3 InsideBackdrop(Vector3 focus, float size, float aspect, Bounds painting)
@@ -85,15 +97,6 @@ namespace KarmaPrototype
             GameCamera.transform.position = hasStageBackground
                 ? InsideBackdrop(position, GameCamera.orthographicSize, GameCamera.aspect, paintedBackgroundBounds) : position;
             lastShake = Vector3.zero;
-        }
-
-        void FrameAfterimages(Vector3 guardian, float minimumSize, float blend)
-        {
-            Vector3 player = Player.transform.position;
-            float aspect = Mathf.Max(GameCamera.aspect, 0.01f);
-            float halfWidth = Mathf.Abs(player.x - guardian.x) * 0.5f + 6;
-            var focus = new Vector3((player.x + guardian.x) * 0.5f, Mathf.Max(3.6f, player.y + 1.3f), -10);
-            FrameCeremony(focus, Mathf.Max(minimumSize, halfWidth / aspect), blend);
         }
 
         public void SwordHitFeedback()
@@ -134,21 +137,14 @@ namespace KarmaPrototype
             }
             if (Phase == RunPhase.GuardianFallen)
             {
-                if (guardianAfterimages != null)
-                {
-                    float blend = Offscreen(fallenGuardianPosition) || Offscreen(Player.transform.position)
-                        ? 1 : 1 - Mathf.Exp(-5 * Time.deltaTime);
-                    FrameAfterimages(fallenGuardianPosition, 11.5f, blend);
-                    return;
-                }
                 float x = fallenGuardianPosition.x;
                 var focus = new Vector3(x + Mathf.Clamp((Player.Position.x - x) * 0.5f, -4, 4), 3.6f, -10);
                 FrameCeremony(focus, 11.5f, Offscreen(fallenGuardianPosition) ? 1 : 1 - Mathf.Exp(-5 * Time.deltaTime));
                 return;
             }
-            if (Phase == RunPhase.PlayerFallen || Phase == RunPhase.Defeat)
+            if (Phase == RunPhase.Choosing || Phase == RunPhase.PlayerFallen || Phase == RunPhase.Defeat)
             {
-                // Hold the combat framing through the player's defeat.
+                // Hold the combat framing through the fall and selection screen.
                 GameCamera.transform.position -= lastShake;
                 lastShake = Vector3.zero;
                 return;
@@ -156,11 +152,6 @@ namespace KarmaPrototype
             if (Phase == RunPhase.Transition)
             {
                 if (Paused) return;
-                if (GuardianInheriting && guardianGrowth != null && guardianGrowth.FramingAbsorption)
-                {
-                    FrameAfterimages(Enemies[0].transform.position, 10.5f, 1);
-                    return;
-                }
                 var actor = GuardianInheriting && Enemies.Count > 0 ? Enemies[0].transform : Player.transform;
                 float height = GuardianInheriting ? 2.2f : 0.6f;
                 var focus = actor.position + new Vector3(GuardianInheriting ? 0 : Player.Facing * 2, height, -10);
@@ -174,13 +165,7 @@ namespace KarmaPrototype
                 var wideFocus = new Vector3(Player.Position.x + Player.Facing * KarmaSpace.Units(2),
                     hasStageBackground ? stageBackgroundBounds.center.y : 4.4f, -10);
                 if (hasStageBackground)
-                {
-                    float left = Mathf.Max(KarmaStage.ArenaLeft, stageBackgroundBounds.min.x);
-                    float right = Mathf.Min(KarmaStage.ArenaRight, stageBackgroundBounds.max.x);
-                    float halfWidth = combatSize * GameCamera.aspect;
-                    wideFocus.x = right - left <= halfWidth * 2 ? (left + right) * 0.5f
-                        : Mathf.Clamp(wideFocus.x, left + halfWidth, right - halfWidth);
-                }
+                    wideFocus.x = FollowX(wideFocus.x, combatSize * GameCamera.aspect);
                 // Keep both fighters on screen while the next name is up, even
                 // if the previous fight ended with a projectile from the other wall.
                 float nameSize = combatSize;

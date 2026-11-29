@@ -28,9 +28,7 @@ namespace KarmaPrototype
         }
         void ReadUniqueSwordInput()
         {
-            if (Essences.HasRemnant(Essence.SwordWave) && CanSword() && KarmaInput.Pressed(KarmaAction.Pierce)
-                && !(KarmaInput.Pressed(KarmaAction.SwordWave) && KarmaInput.Held(KarmaAction.OriginalTechnique)
-                    && KarmaInput.SharesPrimaryBinding(KarmaAction.SwordWave, KarmaAction.Pierce)))
+            if (Essences.HasRemnant(Essence.SwordWave) && CanSword() && KarmaInput.Pressed(KarmaAction.Pierce))
                 BeginDirectionalSlash(AttackDirection(), game.Config.Techniques.pierceDistance, Essence.SwordWave);
         }
         void Attack()
@@ -146,14 +144,12 @@ namespace KarmaPrototype
                 KarmaSpace.Units(new Vector2(1.8f, 3)), 0.25f);
             if (risingVisual != null) risingVisual.transform.parent.localScale = new Vector3(Facing, 1, 1);
             using var snapshot = game.GetEnemySnapshot(out var targets);
-            bool credited = false;
             foreach (var enemy in targets)
             {
                 if (enemy == null || !enemy.Alive || !enemy.OverlapsDamageArea(Position + hitOffset, hitSize)) continue;
-                if (!enemy.TakeDamage(game.Config.Techniques.risingDamage, Position, out bool reduced, basicMelee: true,
-                    mastery: credited ? (Essence?)null : Essence.RisingSlash)) continue;
-                credited = true;
-                if (!reduced) KarmaAudio.Play(KarmaSfxId.CombatBladeHit);
+                float before = enemy.Health;
+                enemy.TakeDamage(game.Config.Techniques.risingDamage, out bool reduced, basicMelee: true);
+                if (enemy.Health < before && !reduced) KarmaAudio.Play(KarmaSfxId.CombatBladeHit);
             }
         }
         public void BeginSwordWave() { FaceAction(); animator.PlayPlayerAction("SwordWave", 0.25f); }

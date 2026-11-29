@@ -3,7 +3,6 @@ namespace KarmaPrototype
 {
     public sealed partial class KarmaPlayer
     {
-        bool guardMasteryCredited;
         public void BeginCounter() => BeginCounterAt(Time.time);
         internal void BeginCounterAt(float pressedAt)
         {
@@ -15,7 +14,6 @@ namespace KarmaPrototype
         {
             FaceAction();
             aura.flipX = Facing < 0;
-            guardMasteryCredited = false;
             guardUntil = Time.time + seconds; animator.PlayPlayerAction("Guard", seconds);
             KarmaAudio.Play(KarmaSfxId.GdShieldActivate);
         }
@@ -51,11 +49,6 @@ namespace KarmaPrototype
             if (invulnerable) return;
             if (Shielded)
             {
-                if (!guardMasteryCredited)
-                {
-                    guardMasteryCredited = true;
-                    Essences.RecordSuccessfulUse(Essence.Guard);
-                }
                 KarmaAudio.Play(KarmaSfxId.CombatGuardBlock);
                 game.Tutorial?.GuardBlocked();
                 var blockVisual = KarmaCombatVFX.SpawnSprite(game.World, Position, "PlayerVFX", "Barrier", KarmaSpace.Units(new Vector2(1.6f, 2.1f)), 0.2f);

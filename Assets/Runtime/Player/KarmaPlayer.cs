@@ -94,25 +94,12 @@ namespace KarmaPrototype
                 ReadUniqueSwordInput();
                 if (KarmaInput.Pressed(KarmaAction.Attack)) airSlashBufferedUntil = Time.time + game.Config.Techniques.airSlashInputBuffer;
                 if (KarmaInput.Held(KarmaAction.Attack) || airSlashBufferedUntil > Time.time) Attack();
-                // A shared key keeps its personalized move; Ctrl accesses the original.
-                bool original = KarmaInput.Held(KarmaAction.OriginalTechnique);
-                if (KarmaInput.Pressed(KarmaAction.SwordWave)
-                    && (original || !Essences.HasRemnant(Essence.SwordWave) || !KarmaInput.Pressed(KarmaAction.Pierce)
-                        || !KarmaInput.SharesPrimaryBinding(KarmaAction.SwordWave, KarmaAction.Pierce)))
-                    Essences.TryUse(Essence.SwordWave);
+                if (KarmaInput.Pressed(KarmaAction.SwordWave)) Essences.TryUse(Essence.SwordWave);
                 if (KarmaInput.Pressed(KarmaAction.RisingSlash)) Essences.TryUse(Essence.RisingSlash);
-                bool guardPressed = KarmaInput.Pressed(KarmaAction.Guard);
-                bool counterPressed = KarmaInput.Pressed(KarmaAction.Counter);
-                bool sharedGuardPress = guardPressed && counterPressed
-                    && KarmaInput.SharesPrimaryBinding(KarmaAction.Guard, KarmaAction.Counter);
-                if (guardPressed && (original || !sharedGuardPress || !Essences.HasRemnant(Essence.Guard)))
-                    Essences.TryUse(Essence.Guard);
-                if (!original || !sharedGuardPress)
-                {
-                    var counters = KarmaInput.Edges(KarmaAction.Counter);
-                    for (int i = 0; i < counters.Count; i++)
-                        if (counters[i].Down) Essences.TryCounterAt(KarmaInput.GameTimeOf(counters[i].RealTime));
-                }
+                if (KarmaInput.Pressed(KarmaAction.Guard)) Essences.TryUse(Essence.Guard);
+                var counters = KarmaInput.Edges(KarmaAction.Counter);
+                for (int i = 0; i < counters.Count; i++)
+                    if (counters[i].Down) Essences.TryCounterAt(KarmaInput.GameTimeOf(counters[i].RealTime));
             }
         }
 

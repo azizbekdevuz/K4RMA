@@ -106,17 +106,15 @@ public static class KarmaPresentationChecks
             symbolGame = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             Application.logMessageReceived += log;
             var icons = KarmaArtwork.Settings.skillIcons;
-            Check(icons.Length == 3, "Only the three canonical skill symbols are configured");
+            Check(icons.Length == 3, "Only the three canonical selection symbols are configured");
             for (int i = 0; i < 3; i++) Check(icons[i] != null && icons[i].name == new[] { "Wave", "Rise", "Ward" }[i],
-                "Approved skill sprite identity and order remain unchanged");
+                "Approved selection sprite identity and order remain unchanged");
             foreach (Essence essence in Enum.GetValues(typeof(Essence)))
             {
-                symbolGame.StartRun();
-                typeof(KarmaEssences).GetMethod("RecordSuccessfulUse", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(symbolGame.Player.Essences, new object[] { essence });
-                symbolGame.Enemies[0].TakeDamage(1000000);
-                await SymbolsUntil(() => symbolGame.Phase == RunPhase.Transition);
-                if (essence == Essence.SwordWave) await SymbolCapture("automatic-personalization");
+                symbolGame.StartRun(); symbolGame.Enemies[0].TakeDamage(1000000);
+                await SymbolsUntil(() => symbolGame.Phase == RunPhase.Choosing);
+                if (essence == Essence.SwordWave) await SymbolCapture("choice");
+                symbolGame.Choose(essence); symbolGame.ConfirmChoice();
                 CheckCeremony(false, essence);
                 await Task.Delay(350); await SymbolCapture("personalize-" + essence);
                 await SymbolsUntil(() => symbolGame.GuardianInheriting);
@@ -126,7 +124,7 @@ public static class KarmaPresentationChecks
             }
             symbolGame.StartRun();
             foreach (Essence essence in Enum.GetValues(typeof(Essence)))
-            { symbolGame.Player.Essences.Personalize(essence); }
+            { symbolGame.Player.Essences.Preview(essence); symbolGame.Player.Essences.Confirm(out _); }
             await SymbolCapture("owned-hud");
             foreach (Essence essence in Enum.GetValues(typeof(Essence)))
             {

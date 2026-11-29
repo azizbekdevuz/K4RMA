@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using KarmaPrototype;
 
-// Exercises the real defeat -> automatic personalization -> inheritance -> Space release path.
+// Exercises the real defeat -> choice -> inheritance -> Space release path.
 // Deliberate attack invocation is confined to this test, never the selector.
 [InitializeOnLoad]
 public static class KarmaGrowthChecks
@@ -146,30 +146,25 @@ public static class KarmaGrowthChecks
         bool edge = focusOnly && stage == 1 && route < 2;
         if (edge) await PlaceEdgeKill(route == 0, route == 1);
         float fallenX = defeated.Position.x;
-        typeof(KarmaEssences).GetMethod("RecordSuccessfulUse", F)
-            .Invoke(game.Player.Essences, new object[] { essence });
         defeated.TakeDamage(10000000);
         if (edge)
         {
             await Until(() => HudOpacity > 0.12f && HudOpacity < 0.88f);
             await Until(() => HudOpacity == 0);
-            Check(Framed(fallenX, 0.16f), "The fallen guardian is framed before automatic personalization");
+            Check(Framed(fallenX, 0.16f), "The fallen guardian is framed before skill selection");
         }
-
+        await Until(() => game.Phase == RunPhase.Choosing);
+        Vector2 player = game.Player.Position;
         if (focusOnly && route == 0 && stage == 2)
         {
-            await Until(() => (bool)Get(game, "ceremonySpacingFinished"));
-            float playerX = game.Player.Position.x;
             // Reproduce the reported overlap without changing production spacing.
             var fallen = (Transform)Get(game, "fallenGuardian");
-            var overlap = (Vector3)Get(game, "fallenGuardianPosition"); overlap.x = playerX;
-            fallen.position += Vector3.right * (playerX - fallen.position.x);
+            var overlap = (Vector3)Get(game, "fallenGuardianPosition"); overlap.x = player.x;
+            fallen.position += Vector3.right * (player.x - fallen.position.x);
             Set(game, "fallenGuardianPosition", overlap);
         }
         var playerMaterial = game.Player.GetComponentInChildren<SpriteRenderer>().sharedMaterial;
-        await Until(() => game.Phase == RunPhase.Transition);
-        Vector2 playerAfterFall = game.Player.Position;
-        Vector2 player = playerAfterFall;
+        game.Choose(essence); game.ConfirmChoice();
         var playerPoses = new HashSet<string>();
         game.StartCoroutine(ObservePlayerProof(player, playerPoses));
         if (recordVideo && route == 0)
@@ -189,7 +184,7 @@ public static class KarmaGrowthChecks
             }
             await Space(true);
         }
-        Check(game.Player.Essences.Count == stage, "Exactly one skill is automatically personalized");
+        Check(game.Player.Essences.Count == stage, "Exactly one existing choice is committed");
         await Until(() => game.GuardianInheriting);
         recording = null;
         Check(game.Player.GetComponentInChildren<SpriteRenderer>().sharedMaterial == playerMaterial,
@@ -201,15 +196,15 @@ public static class KarmaGrowthChecks
         Check(growth != null && growth.Stage == stage, "Growth is attached to real transition");
         Check(growth.Duration == KarmaGuardianGrowth.DurationFor(stage), "Stage-specific duration");
         Check(!game.AllowsPlayerActions && !game.CanMove, "Input locked during rehearsal");
-        Check(boss.PrimaryType == game.Player.Essences.PersonalizationOrder[0], "First personalization determines type");
+        Check(boss.PrimaryType == game.Player.Essences.PersonalizationOrder[0], "First choice still determines type");
         Vector2 bossPosition = boss.Position;
         float fight = boss.FightSeconds, health = game.Player.Health;
         var techniques = (KarmaGuardianGrowth.Technique[])Get(growth, "techniques");
         Check(techniques.Take(stage).All(x => x.Effect != null), "Every preview uses a real existing effect");
+        Check(((SpriteRenderer)Get(growth, "original")).sprite != null, "Original player effect exists");
         var reflection = (Sprite)Get(growth, "inspectionPose");
         if (stage == 2) Check(reflection != null && reflection.texture.width >= 1024, "Second inheritance loads the guardian's weapon inspection");
-        if (stage == 1)
-            Check(growth.GetComponentInChildren<KarmaGuardianAfterimages>() != null, "The first encounter's afterimages survive the room swap");
+        if (stage == 1) Check(KarmaArtResource.Frames("Motions12/Neutral/GrowthHesitate").Length == 3, "Neutral reaching sequence");
         Check(growth.GetComponentsInChildren<Collider2D>().Length == 0
             && growth.GetComponentsInChildren<KarmaBossAttack>().Length == 0, "Rehearsal cannot hit");
         var beats = new HashSet<KarmaGuardianGrowth.Beat>();
@@ -239,7 +234,8 @@ public static class KarmaGrowthChecks
         {
             if (recordVideo && route < 3 && growth.CaptionAlpha > 0.9f && capturedCaptions.Add(growth.Caption))
             {
-                string suffix = growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance ? "-opening" : "";
+                string suffix = growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance ? "-opening"
+                    : growth.Caption == "네 움직임…" ? "-transform" : "";
                 ScreenCapture.CaptureScreenshot(Output + "/ui-" + route + "-" + stage + suffix + ".png");
             }
             Check(boss.FightSeconds == fight && game.Player.Health == health, "No combat advances during growth");
@@ -249,13 +245,13 @@ public static class KarmaGrowthChecks
         }
         Check(beats.Contains(KarmaGuardianGrowth.Beat.Revive), "Revival continuity");
         recording = null;
-        if (stage == 1)
-            Check(beats.Contains(KarmaGuardianGrowth.Beat.Absorb) && !beats.Contains(KarmaGuardianGrowth.Beat.Imitate)
-                && beats.Contains(KarmaGuardianGrowth.Beat.Remember) && beats.Contains(KarmaGuardianGrowth.Beat.Adapt),
-                "The absorbed afterimage precedes the inherited form and its signature skill");
-        if (stage == 2)
-            Check(beats.Contains(KarmaGuardianGrowth.Beat.Inspect) && !beats.Contains(KarmaGuardianGrowth.Beat.Imitate),
-                "The second defeat leads to reflection without new failed copies");
+        if (stage < 3)
+            Check(beats.Contains(KarmaGuardianGrowth.Beat.Observe) && beats.Contains(KarmaGuardianGrowth.Beat.Imitate)
+                && beats.Contains(stage == 1 ? KarmaGuardianGrowth.Beat.Remember : KarmaGuardianGrowth.Beat.Adapt),
+                "First copy is remembered; second inheritance is reinterpreted after failure");
+        if (stage == 1) Check(beats.Contains(KarmaGuardianGrowth.Beat.Adapt), "Guardian uses its signature skill after remembering the successful copy");
+        Check(beats.Contains(KarmaGuardianGrowth.Beat.Falter) == (stage == 2)
+            && beats.Contains(KarmaGuardianGrowth.Beat.Inspect) == (stage == 2), "Trial and reflection only at second inheritance");
         if (stage == 3) Check(beats.Contains(KarmaGuardianGrowth.Beat.Combine)
             && beats.Contains(KarmaGuardianGrowth.Beat.Foreshadow)
             && !beats.Contains(KarmaGuardianGrowth.Beat.Imitate), "Mastery has no repeated trial");
@@ -352,15 +348,15 @@ public static class KarmaGrowthChecks
     static IEnumerator ObserveGrowth(KarmaGuardianGrowth growth, HashSet<KarmaGuardianGrowth.Beat> beats)
     {
         int stage = growth.Stage;
-        bool checkedRender = false, inspectedWeapon = false;
+        var attempts = new HashSet<int>(); var staggers = new HashSet<int>();
+        bool checkedRender = false, checkedFall = false, inspectedWeapon = false;
         var releases = new List<int>();
         var demos = (SpriteRenderer[])Get(growth, "demonstrations");
         bool hintedBeforeLine = false;
-        float revealHeld = 0;
+        float rememberHeld = 0, reachHeld = 0, revealHeld = 0;
         bool sawNewForm = false, checkedRevealShader = false;
         var captions = new List<string>();
-        var afterimages = growth.GetComponentInChildren<KarmaGuardianAfterimages>();
-        var poses = afterimages != null ? (SpriteRenderer[])Get(afterimages, "poses") : System.Array.Empty<SpriteRenderer>();
+        var source = (SpriteRenderer)Get(growth, "sourcePicture");
         var guardianArt = game.Enemies[0].GetComponentInChildren<KarmaCharacterAnimator>();
         var body = guardianArt.GetComponentInChildren<SpriteRenderer>();
         var bodyMaterial = body.sharedMaterial;
@@ -380,14 +376,14 @@ public static class KarmaGrowthChecks
             {
                 Check(Framed(body.bounds.min.x, 0.015f) && Framed(body.bounds.max.x, 0.015f),
                     "The active guardian's silhouette fits in the shot");
+                if (source.enabled) Check(Framed(source.bounds.min.x, 0.015f) && Framed(source.bounds.max.x, 0.015f),
+                    "The guardian's memory stays visible at the wall");
             }
-            if (stage == 1 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Absorb)
+            if (stage == 1 && (growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance ||
+                growth.CurrentBeat == KarmaGuardianGrowth.Beat.Imitate))
             {
                 Check(body.enabled && PreviousBody(body.sprite) && Get(growth, "formReveal") == null,
-                    "The original body stays fallen until absorption");
-                foreach (var ghost in poses.Where(p => p.enabled))
-                    Check(Framed(ghost.bounds.min.x, 0.015f) && Framed(ghost.bounds.max.x, 0.015f),
-                        "The selected afterimage stays in frame");
+                    "The original body performs the question and the entire copy");
             }
             if (stage == 1 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Remember)
             {
@@ -395,8 +391,8 @@ public static class KarmaGrowthChecks
                 if (reveal != null)
                 {
                     Check(body.enabled && reveal.enabled && PreviousBody(body.sprite) && !PreviousBody(reveal.sprite)
-                        && body.sharedMaterial == reveal.sharedMaterial,
-                        "The two real sprite outlines share the hand reveal after absorption");
+                        && body.sharedMaterial == reveal.sharedMaterial && growth.Caption == "네 움직임…",
+                        "The two real sprite outlines share the hand reveal during the first phrase");
                     if (!checkedRevealShader)
                     {
                         Check(reveal.transform.parent == body.transform && reveal.sharedMaterial.shader.isSupported
@@ -405,14 +401,14 @@ public static class KarmaGrowthChecks
                     }
                     revealHeld += Time.deltaTime;
                 }
-                else
+                if (growth.Caption == "네 움직임… 기억했다." && growth.CaptionAlpha > 0.9f)
                 {
-                    Check(body.enabled && body.sharedMaterial == bodyMaterial && !PreviousBody(body.sprite),
-                        "The inherited body holds after the reveal overlay is released");
+                    Check(body.enabled && reveal == null && body.sharedMaterial == bodyMaterial && !PreviousBody(body.sprite),
+                        "The completed phrase holds the inherited body after releasing the overlay");
                     sawNewForm = true;
                 }
             }
-            if (halo != null && !sawNewForm)
+            if (halo != null && growth.Caption != "네 움직임… 기억했다.")
                 Check(halo.color.a == 0, "The inherited shield is invisible on the neutral guardian");
             if (halo != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
                 Check(halo.color == (Color)Get(growth, "haloColor"), "The normal shield is restored before the signature");
@@ -426,11 +422,16 @@ public static class KarmaGrowthChecks
                 Check(body.sprite == firstSword.idle && body.transform.localScale == (Vector3)Get(guardianArt, "pictureScale"),
                     "First sword inheritance holds its combat-sized Idle after release");
             if (growth.CaptionAlpha > 0.9f && captions.LastOrDefault() != growth.Caption) captions.Add(growth.Caption);
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Hesitate)
+            {
+                Check(stage == 1 && !source.enabled && growth.CaptionAlpha == 0, "The guardian has a silent beat after the memory disappears");
+                if (body.sprite.texture.name == "GrowthHesitate") reachHeld += Time.deltaTime;
+            }
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance)
-                Check(demos.All(d => d == null || !d.enabled), "The stance and its opening line precede the attack");
+                Check(!source.enabled && demos.All(d => d == null || !d.enabled), "The stance and its opening line precede the attack");
             if (stage == 3)
             {
-                Check(afterimages == null, "Mastery uses its own presentation");
+                Check(!source.enabled, "Mastery begins without a player demonstration");
                 for (int i = 0; i < demos.Length; i++)
                     if (demos[i].enabled && demos[i].color.a > 0.2f && !releases.Contains(i)) releases.Add(i);
                 if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Foreshadow && growth.CaptionAlpha == 0)
@@ -438,8 +439,10 @@ public static class KarmaGrowthChecks
             }
             if (stage == 1 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
             {
-                Check(beats.Contains(KarmaGuardianGrowth.Beat.Remember), "Signature skill follows the inherited form reveal");
+                Check(beats.Contains(KarmaGuardianGrowth.Beat.Remember), "Signature skill follows the memory hold");
+                Check(growth.CaptionAlpha == 0, "Signature skill begins after the memory caption has cleared");
             }
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Remember) rememberHeld += Time.deltaTime;
             if (growth.Age > 0.6f)
             {
                 var focus = UnityEngine.Object.FindAnyObjectByType<KarmaGrowthFocus>();
@@ -458,6 +461,13 @@ public static class KarmaGrowthChecks
                     Check(picture.color == color && picture.forceRenderingOff == hidden,
                         "Render callback restores exact original visibility and colour");
                 }
+            }
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Imitate) attempts.Add(growth.CurrentAttempt);
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Stagger) staggers.Add(growth.CurrentAttempt);
+            if (stage == 2 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Falter && !checkedFall)
+            {
+                var animator = game.Enemies[0].GetComponentInChildren<KarmaCharacterAnimator>();
+                if (body.sprite.texture.name == "GrowthFalter" && body.sprite.name == "GrowthFalter_02") checkedFall = true;
             }
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
             {
@@ -479,14 +489,18 @@ public static class KarmaGrowthChecks
         }
         if (stage == 2)
         {
-            Check(!beats.Contains(KarmaGuardianGrowth.Beat.Imitate) && !beats.Contains(KarmaGuardianGrowth.Beat.Stagger) && inspectedWeapon,
-                "The guardian reflects on its own weapon without attempting another copy");
+            Check(attempts.SetEquals(new[] { 1, 2, 3 }), "Second inheritance makes three visible attempts");
+            Check(staggers.SetEquals(new[] { 1, 2 }) && checkedFall && inspectedWeapon,
+                "First two attempts wobble; only the third falls before reflection");
         }
+        else if (stage == 1) Check(attempts.SetEquals(new[] { 1 }) && staggers.Count == 0,
+            "First inheritance attempts once and remembers without failure");
         if (stage == 1)
         {
-            Check(captions.Count == 0 && !beats.Contains(KarmaGuardianGrowth.Beat.Imitate),
-                "The first inheritance is communicated by the absorption and reveal");
+            Check(reachHeld > 0.8f && captions.SequenceEqual(new[] { "이렇게…?", "네 움직임…", "네 움직임… 기억했다." }),
+                "The silent reaching pose precedes the question and the successful copy is acknowledged");
             Check(revealHeld >= 1.15f && sawNewForm, "A continuous hand reveal finishes before the signature attack");
+            Check(rememberHeld >= 2.5f, "First inheritance holds the successful stance before its signature skill");
         }
         if (stage == 3) Check(captions.SequenceEqual(new[] { "이번엔… 내가 먼저.", "이제 나만의 움직임이다…" }),
             "The guardian announces the first move and acknowledges mastery after the ultimate hint");
@@ -503,7 +517,7 @@ public static class KarmaGrowthChecks
         if (recordVideo) { recording = "ending"; Directory.CreateDirectory(Output + "/" + recording); videoFrame = 0; lastRecorded = -1; }
         await Until(() => game.EndingTime >= 1.6f);
         if (recordVideo) ScreenCapture.CaptureScreenshot(Output + "/ui-ending-reflect.png");
-        Check(game.EndingSpeaker == "마지막 수호자" && game.EndingLine.Contains("넘지는"), "Guardian accepts the result");
+        Check(game.EndingSpeaker == "마지막 수호자" && game.EndingLine.Contains("내 것으로"), "Guardian acknowledges the player");
         var art = (Transform)Get(game, "fallenGuardian");
         Check(art != null && art.GetComponent<KarmaCharacterAnimator>().CurrentPose == "Ending/Reflect", "Guardian reflects on the mastered technique");
         var picture = art.GetComponentInChildren<SpriteRenderer>();
@@ -515,8 +529,8 @@ public static class KarmaGrowthChecks
         Check(game.EndingTime == at, "Ending pause holds dialogue and gesture"); game.TogglePause();
         await Until(() => game.EndingTime >= 3.2f);
         if (recordVideo) ScreenCapture.CaptureScreenshot(Output + "/ui-ending-acknowledge.png");
-        Check(game.EndingLine.Contains("내 것이었다")
-            && art.GetComponent<KarmaCharacterAnimator>().CurrentPose == "Ending/Acknowledge", "Guardian raises gaze and recognizes its own swordsmanship");
+        Check(game.EndingLine.Contains("넘지 못했구나")
+            && art.GetComponent<KarmaCharacterAnimator>().CurrentPose == "Ending/Acknowledge", "Guardian raises gaze and accepts defeat");
         await Until(() => game.EndingTime >= 4.2f);
         picture.GetPropertyBlock(block); Check(block.GetFloat("_Progress") > 0 && block.GetFloat("_Progress") < 1, "Existing dissolve follows recognition");
         await Until(() => game.EndingTime >= 5.6f);
@@ -535,7 +549,7 @@ public static class KarmaGrowthChecks
             game.StartRun();
             var order = new List<Essence> { types[type] };
             foreach (var essence in types) if (essence != types[type]) order.Add(essence);
-            for (int i = 0; i < stage; i++) { game.Player.Essences.Personalize(order[i]); }
+            for (int i = 0; i < stage; i++) { game.Player.Essences.Preview(order[i]); game.Player.Essences.Confirm(out _); }
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, stage);
             typeof(KarmaGame).GetMethod("LoadRoom", F).Invoke(game, new object[] { true });
             var boss = game.Enemies[0]; float fight = boss.FightSeconds;
@@ -636,15 +650,14 @@ public static class KarmaGrowthChecks
                 Check(UnityEngine.Object.FindObjectsByType<KarmaGuardianGrowth>(FindObjectsSortMode.None).Length == 0, "Title cleans all growth objects");
             }
             if (!playerOnly && !focusOnly) await Defeats();
-            // Abort a real second inheritance during the reflection beat, then restart.
+            // Abort a real second inheritance during the failure beat, then restart.
             game.StartRun(); game.Player.ToggleTestInvincibility();
             await Transition(Essence.Guard, 1);
-            typeof(KarmaEssences).GetMethod("RecordSuccessfulUse", F)
-                .Invoke(game.Player.Essences, new object[] { Essence.SwordWave });
-            game.Enemies[0].TakeDamage(10000000);
+            game.Enemies[0].TakeDamage(10000000); await Until(() => game.Phase == RunPhase.Choosing);
+            game.Choose(Essence.SwordWave); game.ConfirmChoice();
             await Until(() => game.GuardianInheriting);
             var interrupted = UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>();
-            await Until(() => interrupted.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect);
+            await Until(() => interrupted.CurrentBeat == KarmaGuardianGrowth.Beat.Falter);
             game.ReturnToTitle(); await Frames();
             Check(UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>() == null, "Mid-scene title return clears ownership");
             Check(UnityEngine.Object.FindAnyObjectByType<KarmaGrowthFocus>() == null, "Mid-scene title restores render scope");

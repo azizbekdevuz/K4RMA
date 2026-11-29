@@ -84,7 +84,7 @@ namespace KarmaPrototype.EditorTools
             var order = new List<Essence> { active.Kind };
             if (mode == Mode.Single) order.AddRange(active.Patterns[index].Inherited);
             else foreach (Essence kind in Enum.GetValues(typeof(Essence))) if (kind != active.Kind) order.Add(kind);
-            foreach (var kind in order) { game.Player.Essences.Personalize(kind); }
+            foreach (var kind in order) { game.Player.Essences.Preview(kind); game.Player.Essences.Confirm(out _); }
             SetProperty(game, "StageIndex", order.Count); Invoke(game, "LoadRoom", true);
             var roomEnemy = game.Enemies[0];
             game.Player.ResetForRoom(new Vector2(18, KarmaSpace.PlayerHalfHeight), true);

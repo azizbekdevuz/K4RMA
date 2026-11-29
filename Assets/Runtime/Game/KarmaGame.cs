@@ -17,7 +17,7 @@ namespace KarmaPrototype
         public int StageIndex { get; private set; }
         public bool Paused { get; private set; }
         public bool IsCombat { get { return Phase == RunPhase.Combat && !Paused; } }
-        public bool CanMove { get { return Time.frameCount != openingSpeechDismissFrame && !Paused && (Phase == RunPhase.Combat || Tutorial != null && Tutorial.CanAct); } }
+        public bool CanMove { get { return Time.frameCount != openingSpeechDismissFrame && !Paused && (Phase == RunPhase.Combat || Phase == RunPhase.Gate || Tutorial != null && Tutorial.CanAct); } }
         public KarmaTutorial Tutorial { get; private set; }
         internal bool DialogueLocksPlayerInput => OpeningArrivalSpeech != null || Tutorial?.Step == KarmaTutorialStep.Complete;
         public bool GameplayFrozen => Paused || Tutorial != null && Tutorial.Frozen;
@@ -27,6 +27,7 @@ namespace KarmaPrototype
         public float DamageTaken { get; set; }
         public int Retries { get; private set; }
         public readonly float[] BossSplits = new float[4];
+        public Essence? PendingChoice { get { return Player == null ? (Essence?)null : Player.Essences.Pending; } }
         public Essence LastPersonalizedEssence { get; private set; }
         public Camera GameCamera { get; private set; }
         Transform runRoot;
@@ -96,7 +97,10 @@ namespace KarmaPrototype
                 if (KarmaInput.Pressed(KarmaAction.Confirm)) StartOpening();
                 return;
             }
-            if (KarmaInput.Pressed(KarmaAction.Pause)) TogglePause();
+            if (KarmaInput.Pressed(KarmaAction.Pause))
+            {
+                if (Phase == RunPhase.Choosing && !Paused) CancelChoice(); else TogglePause();
+            }
             if (KarmaInput.Pressed(KarmaAction.Title) && (Paused || Phase == RunPhase.Victory || Phase == RunPhase.Defeat || Phase == RunPhase.Ending)) { ReturnToTitle(); return; }
             if (KarmaInput.Pressed(KarmaAction.Restart) && (Paused || Phase == RunPhase.Victory || Phase == RunPhase.Defeat || Phase == RunPhase.Ending)) { RestartSession(); return; }
             if (Paused) { ResetCinematicSkip(); return; }
@@ -110,13 +114,22 @@ namespace KarmaPrototype
                 UpdatePlayerFall();
                 return;
             }
-            if (Phase == RunPhase.Combat || Phase == RunPhase.Transition
+            if (Phase == RunPhase.Combat || Phase == RunPhase.Gate || Phase == RunPhase.Choosing || Phase == RunPhase.Transition
                 || (Phase == RunPhase.GuardianFallen && StageIndex < 3))
                 Elapsed += Time.deltaTime;
             if (Phase == RunPhase.GuardianFallen)
             {
                 UpdateGuardianFall();
                 return;
+            }
+            if (Phase == RunPhase.Gate && Player.Position.x > 35.5f && KarmaInput.Pressed(KarmaAction.Interact))
+                Phase = RunPhase.Choosing;
+            if (Phase == RunPhase.Choosing)
+            {
+                if (KarmaInput.Pressed(KarmaAction.ChooseSwordWave)) Choose(Essence.SwordWave);
+                else if (KarmaInput.Pressed(KarmaAction.ChooseRisingSlash)) Choose(Essence.RisingSlash);
+                else if (KarmaInput.Pressed(KarmaAction.ChooseGuard)) Choose(Essence.Guard);
+                else if (KarmaInput.Pressed(KarmaAction.Confirm)) ConfirmChoice();
             }
             if (Phase == RunPhase.Transition)
                 UpdatePersonalization();

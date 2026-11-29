@@ -121,9 +121,10 @@ public static partial class KarmaSfxCompletionChecks
     static async Task Prepare(Essence kind, int stage = 3)
     {
         game.StartRun();
-        game.Player.Essences.Personalize(kind);
+        game.Player.Essences.Preview(kind);
+        game.Player.Essences.Confirm(out _);
         foreach (Essence extra in Enum.GetValues(typeof(Essence)))
-            if (extra != kind) { game.Player.Essences.Personalize(extra); }
+            if (extra != kind) { game.Player.Essences.Preview(extra); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, stage);
         Call(game, "LoadRoom", true);
         enemy = game.Enemies[0];
@@ -493,7 +494,8 @@ public static partial class KarmaSfxCompletionChecks
             Check(Playing("RisingSlash"), "Accepted active rising slash");
             game.Player.Essences.TryUse(Essence.Guard);
             Check(Playing("ShieldActivate"), "Accepted player guard activation");
-            game.Player.Essences.Personalize(Essence.RisingSlash);
+            game.Player.Essences.Preview(Essence.RisingSlash);
+            game.Player.Essences.Confirm(out _);
             Clear();
             Call(game.Player, "BeginAirSlash", Vector2.right);
             Check(Playing("SwordSwing"), "Committed inherited air slash");

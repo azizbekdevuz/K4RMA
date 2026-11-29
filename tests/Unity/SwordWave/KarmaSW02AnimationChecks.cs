@@ -69,7 +69,7 @@ public static class KarmaSW02AnimationChecks
         game.StartRun(); var order = new List<Essence> { Essence.SwordWave };
         if (form == 1 || form == 3) order.Add(Essence.RisingSlash);
         if (form == 2 || form == 3) order.Add(Essence.Guard);
-        foreach (var e in order) { game.Player.Essences.Personalize(e); }
+        foreach (var e in order) { game.Player.Essences.Preview(e); game.Player.Essences.Confirm(out _); }
         typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, form == 3 ? 3 : order.Count);
         Call(game, "LoadRoom", true); enemy = game.Enemies[0]; enemy.transform.position = new Vector3(20, KarmaSpace.GuardianGroundY, 0);
         Set(enemy, "engaged", true); Set(enemy, "timer", float.MaxValue); Set(enemy, "running", true);

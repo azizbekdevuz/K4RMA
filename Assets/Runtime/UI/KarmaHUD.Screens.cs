@@ -45,7 +45,7 @@ namespace KarmaPrototype
         string choiceGuardianName;
         Essence? lastPendingChoice;
         float choiceChangedAt;
-        GUIStyle choiceTitle, choiceName, choiceProgressText, choiceNote;
+        [System.NonSerialized] GUIStyle choiceTitle, choiceName, choiceProgressText, choiceNote;
         Texture2D choiceWarningIcon;
 
         void ChoiceScreen()
@@ -133,7 +133,7 @@ namespace KarmaPrototype
             Label(107, 515, 476, 41, choiceGuardianName, choicePortraitName ??= new GUIStyle(title) { fontSize = 27 });
         }
 
-        GUIStyle choicePortraitName;
+        [System.NonSerialized] GUIStyle choicePortraitName;
 
         void DrawChoiceDetails(Essence preview, bool selected)
         {

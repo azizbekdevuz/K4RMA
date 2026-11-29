@@ -6,7 +6,7 @@ namespace KarmaPrototype
         static readonly string[] tutorialLabels = { "기본 공격", "검기 명중", "상승베기 명중", "방어 성공" };
         static readonly KarmaAction[] tutorialKeys = { KarmaAction.Attack, KarmaAction.SwordWave, KarmaAction.RisingSlash, KarmaAction.Guard };
         Texture2D tutorialRouteArrow;
-        GUIStyle trainingTargetLabel;
+        [System.NonSerialized] GUIStyle trainingTargetLabel;
 
         void TutorialScreen()
         {

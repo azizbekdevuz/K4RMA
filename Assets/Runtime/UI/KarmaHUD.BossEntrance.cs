@@ -10,7 +10,7 @@ namespace KarmaPrototype
         float entranceAt, entranceDuration;
         string entranceName;
         Color entranceAccent;
-        GUIStyle entranceTitle, entranceLabel;
+        [System.NonSerialized] GUIStyle entranceTitle, entranceLabel;
 
         // Called only by the existing safe inheritance transition, never LoadRoom.
         // Practice rooms therefore bypass this presentation without an editor dependency.

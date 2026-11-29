@@ -4,7 +4,7 @@ namespace KarmaPrototype
 {
     public sealed partial class KarmaHUD
     {
-        GUIStyle endingSpeakerLabel;
+        [System.NonSerialized] GUIStyle endingSpeakerLabel;
 
         void EndingScreen()
         {

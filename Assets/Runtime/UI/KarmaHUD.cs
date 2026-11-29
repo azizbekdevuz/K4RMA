@@ -8,7 +8,8 @@ namespace KarmaPrototype
     public sealed partial class KarmaHUD : MonoBehaviour
     {
         KarmaGame game;
-        GUIStyle title, heading, text, small, menuButton, centered;
+        // Rebuild IMGUI styles after a script reload so unused styles keep their lazy initialization.
+        [NonSerialized] GUIStyle title, heading, text, small, menuButton, centered;
         Font runtimeFont;
         Texture2D hudShade;
         int hudView = -1;
@@ -23,6 +24,7 @@ namespace KarmaPrototype
         Font ResolveFont()
         {
             if (game.Config.koreanFont != null) return game.Config.koreanFont;
+            if (runtimeFont != null) return runtimeFont;
 
             var installed = new HashSet<string>(Font.GetOSInstalledFontNames(), StringComparer.OrdinalIgnoreCase);
             bool mac = Application.platform == RuntimePlatform.OSXEditor || Application.platform == RuntimePlatform.OSXPlayer;
@@ -170,7 +172,7 @@ namespace KarmaPrototype
             style.Draw(bounds, labelContent, false, false, false, false);
         }
         static string Clock(float seconds) { return ((int)seconds / 60) + ":" + ((int)seconds % 60).ToString("00"); }
-        GUIStyle speakerNameplate;
+        [NonSerialized] GUIStyle speakerNameplate;
 
         void DrawSpeakerNameplate(float x, float y, string speaker, float opacity = 1f)
         {

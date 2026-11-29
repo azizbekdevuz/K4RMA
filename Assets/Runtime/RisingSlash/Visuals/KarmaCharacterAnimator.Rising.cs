@@ -17,6 +17,7 @@ namespace KarmaPrototype
         double risingWaveWindupAt = double.PositiveInfinity;
         double risingDescentAt = -1, risingLandingAt = -1;
         double risingStrikeAt = -1;
+        int finalStrikeCel;
         bool holdingPursuitApex;
         bool UsesChainedDescentArt => motionForm == "Rise" || motionForm == "RiseWave";
 
@@ -92,8 +93,8 @@ namespace KarmaPrototype
                 if (sprite != null && !poses.ContainsKey(sprite.name)) poses[sprite.name] = sprite;
             risingBasicStrike = form == "Rise"
                 ? LoadRisingFrames("RiseBasicStrike", BasicStrikeFrames)
-                : LoadRisingFrames(form + "Strike", 3);
-            int dropFrames = form == "Rise" ? BaseDescentFrames : form == "RiseWave" ? 2 : 3;
+                : LoadRisingFrames(form + "Strike", form == "RiseWave" ? BasicStrikeFrames : 3);
+            int dropFrames = form == "Rise" || form == "RiseWave" ? BaseDescentFrames : 3;
             risingDescent = LoadRisingFrames(form + "Descent", dropFrames + LandingFrames);
             if (form == "RiseFinal")
             {
@@ -162,6 +163,13 @@ namespace KarmaPrototype
 
         bool PresentRisingAttackFrame(string action, EnemyAttack attack)
         {
+            if (motionForm == "RiseFinal" && attack == EnemyAttack.GroundStrike && risingStrikeAt >= 0)
+            {
+                int cel = action == "Recover" && Time.timeAsDouble - risingStrikeAt >= 2 * KarmaBootstrap.Step
+                    ? 0 : finalStrikeCel;
+                DrawMotion(motionForm, "UPBasic", cel * KarmaBootstrap.Step);
+                return true;
+            }
             if (attack == EnemyAttack.UP02 && holdingPursuitApex && action == "Telegraph")
             {
                 DrawMotion(motionForm, "UP02", 2 * KarmaBootstrap.Step);
@@ -197,14 +205,18 @@ namespace KarmaPrototype
 
         static int RisingFrame(double start, int count)
         {
-            int tick = Mathf.Max(0, (int)((Time.timeAsDouble - start) * KarmaBootstrap.FramesPerSecond));
+            int tick = (int)(System.Math.Max(0, Time.timeAsDouble - start) * KarmaBootstrap.FramesPerSecond);
             var drawings = RisingDrawings[count];
             return drawings[Mathf.Min(tick, drawings.Length - 1)];
         }
 
         internal void StartRisingBasicStrike()
         {
-            if (risingBasicStrike != null) risingStrikeAt = Time.timeAsDouble;
+            if (risingBasicStrike == null) return;
+            finalStrikeCel = risingStrikeAt < 0 ? 1 : 2;
+            risingStrikeAt = Time.timeAsDouble;
+            if (motionForm == "RiseFinal")
+                DrawMotion(motionForm, "UPBasic", finalStrikeCel * KarmaBootstrap.Step);
         }
 
         internal void ClearRisingBasicStrike() => risingStrikeAt = -1;

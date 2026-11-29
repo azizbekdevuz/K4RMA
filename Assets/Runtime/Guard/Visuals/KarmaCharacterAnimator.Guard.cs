@@ -57,6 +57,11 @@ namespace KarmaPrototype
             ("GD03", 3), ("GD03", 3), ("GD03", 3), ("GD03", 3),
             ("GD03", 2), ("GD03Catch", 1), ("GD03Catch", 2), ("Idle", 0)
         };
+        static readonly (string motion, int frame)[] WardWaveInheritanceThrow = {
+            ("GD03", 0), ("GD03", 1), ("GD03Catch", 0), ("GD03Catch", 0),
+            ("GD03Catch", 0), ("GD03Catch", 0), ("GD03Catch", 0), ("GD03Catch", 0),
+            ("GD03Catch", 0), ("GD03Catch", 1), ("GD03Catch", 2), ("Guard", 0)
+        };
         static readonly (string motion, int frame)[] GrowthShieldSlam = {
             ("GD04", 0), ("GD04", 1), ("GD04", 2), ("GD04", 2),
             ("GD04", 3), ("GD04", 4), ("GD04", 4), ("GD04", 5),
@@ -107,19 +112,14 @@ namespace KarmaPrototype
                         : skill == Essence.SwordWave ? GrowthShieldThrow : GrowthShieldSlam;
                     break;
             }
+            if (beat == KarmaGuardianGrowth.Beat.Adapt && form == "WardWave" && skill == Essence.SwordWave)
+                sequence = WardWaveInheritanceThrow;
             // Hold the outgoing drawing on an exact cue boundary at 12 fps.
             var (motion, frame) = sequence == null ? ("Idle", 0)
                 : sequence[Mathf.Clamp(Mathf.FloorToInt(progress * sequence.Length - 0.0001f), 0, sequence.Length - 1)];
-            if (beat == KarmaGuardianGrowth.Beat.Adapt)
-            {
-                // The first demonstration starts on the official standing drawing.
-                if (form == "Ward" && progress < 1f / GrowthShieldBrace.Length) motion = "Idle";
-                if (form == "WardWave")
-                {
-                    if (motion == "GD03Catch" && frame == 1) motion = "GD03";
-                    if (motion == "Idle") motion = "Guard";
-                }
-            }
+            // The first demonstration starts on the official standing drawing.
+            if (beat == KarmaGuardianGrowth.Beat.Adapt && form == "Ward" && progress < 1f / GrowthShieldBrace.Length)
+                motion = "Idle";
             picture.sprite = displaySprite = motionArt.Frames(form, motion)[frame];
         }
 
@@ -135,9 +135,17 @@ namespace KarmaPrototype
 
         internal void PlaceGrowthShield(SpriteRenderer effect, float launch, float facing)
         {
-            bool released = picture.sprite == GrowthFrame("GD03", 3);
-            effect.sortingOrder = picture.sortingOrder + (released ? 1 : -1);
-            effect.transform.position = GuardThrowHand + Vector2.right * (facing * Mathf.Sin(launch * Mathf.PI) * 4.5f);
+            var pose = picture.sprite;
+            if (pose != GrowthFrame("GD03Catch", 0))
+            {
+                effect.enabled = false;
+                return;
+            }
+            // Left palm on WardWave GD03Catch_00, normalized from the bottom of its sprite rect.
+            Vector2 palm = (Vector2.Scale(pose.rect.size, new Vector2(0.83f, 0.60f)) - pose.pivot) / pose.pixelsPerUnit;
+            Vector2 hand = picture.transform.TransformPoint(palm);
+            effect.sortingOrder = picture.sortingOrder + 1;
+            effect.transform.position = hand + Vector2.right * (facing * Mathf.Sin(launch * Mathf.PI) * 4.5f);
         }
 
         internal Vector2 GuardThrowHand
@@ -290,19 +298,17 @@ namespace KarmaPrototype
                 }
                 return true;
             }
-            if (action != "Attack" || (form != "Ward" && form != "WardWave" && form != "WardFinal")) return false;
+            if (action != "Attack") return false;
 
             PlayBody("GDBasic", form);
             var drawings = motionArt.Frames(form, "GDBasic");
-            if (form == "Ward")
-                SetGuardBasicDrawing(displaySprite, WardBasicFloorOffsets[System.Array.IndexOf(drawings, displaySprite)]);
-            else if (displaySprite == drawings[0])
-            {
-                // Replace only the first drawing. The attack still plays on its original clock.
-                picture.sprite = displaySprite = form == "WardWave"
-                    ? motionArt.Frames(form, "GD01")[1]
-                    : motionArt.Frames(form, "Windup")[2];
-            }
+            // Show 00, 02, 03, 03 on the original four ticks of each swing.
+            int frame = System.Array.IndexOf(drawings, displaySprite);
+            if (frame == 1 || frame == 2) frame++;
+            var drawing = drawings[frame];
+            if (frame == 0 && form == "WardWave") drawing = motionArt.Frames(form, "GD01")[1];
+            if (frame == 0 && form == "WardFinal") drawing = motionArt.Frames(form, "Windup")[2];
+            SetGuardBasicDrawing(drawing, form == "Ward" ? WardBasicFloorOffsets[frame] : 0f);
             return true;
         }
 

@@ -82,8 +82,8 @@ namespace KarmaPrototype
                         KarmaArtwork.Sprite("GuardSlamFan", "Impact"),
                         KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…") { RecallPose = ("GD04", 4) };
                 return new KarmaGuardianGrowth.Technique("Guard", "ShieldBash", "Guard",
-                    KarmaArtwork.Sprite("PlayerVFX", "Barrier"),
-                    KarmaGuardianGrowth.Motion.Surround, new Vector2(5, 6))
+                    owner.game.Player.Essences.Count == 3 ? gd01Shield : null,
+                    KarmaGuardianGrowth.Motion.Surround, shieldVisualSize * 0.4f)
                     { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(

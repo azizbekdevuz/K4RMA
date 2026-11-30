@@ -44,7 +44,7 @@ namespace KarmaPrototype
             public virtual KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence) => default;
             public virtual KarmaGuardianGrowth.Technique UltimateForeshadow => default;
             public virtual string VictoryPose => "Idle";
-            public virtual string VictoryLine(int stage) => "다시 와라… 아직 끝난 것은 아니다.";
+            public virtual string VictoryLine(int stage) => "다시 와라. 네 검을 더 보고 싶구나.";
             public virtual Sprite GrowthReflection => null;
             public virtual Vector2 GrowthInspectionAnchor => Vector2.zero;
             public virtual string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => null;

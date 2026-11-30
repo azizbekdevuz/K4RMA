@@ -72,7 +72,7 @@ namespace KarmaPrototype
                 "나도 막을 세웠다. 가벼운 칼로는 못 깬다.", "다시 둘렀다. 내 강타를 받아칠 수 있겠느냐?"
             };
             static readonly string[] heavyStrikeLines = {
-                "방패로도 칠 수 있군. 한껏 당겼다 놓는다.", "힘을 다 싣는 순간만큼은 나도 멈출 수 없다."
+                "방패의 힘으로도 공격할 수 있군. 한껏 당겼다 놓는다.", "힘을 다 싣는 순간만큼은 나도 멈출 수 없다."
             };
             static readonly string[] thrownShieldLines = {
                 "방패도 날릴 수 있군. 돌아오는 길까지 내 공격이다.", "되받아칠 테냐? 내 방패가 나를 겨누겠군."

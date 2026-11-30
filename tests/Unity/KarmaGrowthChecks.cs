@@ -235,7 +235,7 @@ public static class KarmaGrowthChecks
             if (recordVideo && route < 3 && growth.CaptionAlpha > 0.9f && capturedCaptions.Add(growth.Caption))
             {
                 string suffix = growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance ? "-opening"
-                    : growth.Caption == "네 움직임…" ? "-transform" : "";
+                    : growth.Caption == "그래…" ? "-transform" : "";
                 ScreenCapture.CaptureScreenshot(Output + "/ui-" + route + "-" + stage + suffix + ".png");
             }
             Check(boss.FightSeconds == fight && game.Player.Health == health, "No combat advances during growth");
@@ -356,6 +356,7 @@ public static class KarmaGrowthChecks
         float rememberHeld = 0, reachHeld = 0, revealHeld = 0;
         bool sawNewForm = false, checkedRevealShader = false;
         var captions = new List<string>();
+        string realization = stage == 2 ? ((KarmaGuardianGrowth.Technique[])Get(growth, "techniques"))[1].Realization : null;
         var source = (SpriteRenderer)Get(growth, "sourcePicture");
         var guardianArt = game.Enemies[0].GetComponentInChildren<KarmaCharacterAnimator>();
         var body = guardianArt.GetComponentInChildren<SpriteRenderer>();
@@ -391,7 +392,7 @@ public static class KarmaGrowthChecks
                 if (reveal != null)
                 {
                     Check(body.enabled && reveal.enabled && PreviousBody(body.sprite) && !PreviousBody(reveal.sprite)
-                        && body.sharedMaterial == reveal.sharedMaterial && growth.Caption == "네 움직임…",
+                        && body.sharedMaterial == reveal.sharedMaterial && growth.Caption == "그래…",
                         "The two real sprite outlines share the hand reveal during the first phrase");
                     if (!checkedRevealShader)
                     {
@@ -401,14 +402,14 @@ public static class KarmaGrowthChecks
                     }
                     revealHeld += Time.deltaTime;
                 }
-                if (growth.Caption == "네 움직임… 기억했다." && growth.CaptionAlpha > 0.9f)
+                if (growth.Caption == "그래… 네가 이렇게 했지." && growth.CaptionAlpha > 0.9f)
                 {
                     Check(body.enabled && reveal == null && body.sharedMaterial == bodyMaterial && !PreviousBody(body.sprite),
                         "The completed phrase holds the inherited body after releasing the overlay");
                     sawNewForm = true;
                 }
             }
-            if (halo != null && growth.Caption != "네 움직임… 기억했다.")
+            if (halo != null && growth.Caption != "그래… 네가 이렇게 했지.")
                 Check(halo.color.a == 0, "The inherited shield is invisible on the neutral guardian");
             if (halo != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
                 Check(halo.color == (Color)Get(growth, "haloColor"), "The normal shield is restored before the signature");
@@ -489,6 +490,8 @@ public static class KarmaGrowthChecks
         }
         if (stage == 2)
         {
+            Check(captions.SequenceEqual(new[] { "네가 한 대로 했는데…", realization }),
+                "The failed imitation is acknowledged once before the new technique is understood");
             Check(attempts.SetEquals(new[] { 1, 2, 3 }), "Second inheritance makes three visible attempts");
             Check(staggers.SetEquals(new[] { 1, 2 }) && checkedFall && inspectedWeapon,
                 "First two attempts wobble; only the third falls before reflection");
@@ -497,12 +500,12 @@ public static class KarmaGrowthChecks
             "First inheritance attempts once and remembers without failure");
         if (stage == 1)
         {
-            Check(reachHeld > 0.8f && captions.SequenceEqual(new[] { "이렇게…?", "네 움직임…", "네 움직임… 기억했다." }),
+            Check(reachHeld > 0.8f && captions.SequenceEqual(new[] { "이렇게였나…?", "그래…", "그래… 네가 이렇게 했지." }),
                 "The silent reaching pose precedes the question and the successful copy is acknowledged");
             Check(revealHeld >= 1.15f && sawNewForm, "A continuous hand reveal finishes before the signature attack");
             Check(rememberHeld >= 2.5f, "First inheritance holds the successful stance before its signature skill");
         }
-        if (stage == 3) Check(captions.SequenceEqual(new[] { "이번엔… 내가 먼저.", "이제 나만의 움직임이다…" }),
+        if (stage == 3) Check(captions.SequenceEqual(new[] { "이번엔 내가 먼저 보여 주마.", "네게 배운 세 기술을 이렇게 이어 봤다." }),
             "The guardian announces the first move and acknowledges mastery after the ultimate hint");
         if (stage == 3) Check(releases.SequenceEqual(new[] { 0, 1, 2 }) && hintedBeforeLine,
             "Each inherited technique appears in acquisition order and the ultimate appears before the line");

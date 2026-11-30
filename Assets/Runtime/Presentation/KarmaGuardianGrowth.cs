@@ -73,11 +73,11 @@ namespace KarmaPrototype
             {
                 if (Stage == 1)
                 {
-                    if (age < FirstCopy) return "이렇게…?";
-                    return Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step < RevealEnd ? "네 움직임…" : "네 움직임… 기억했다.";
+                    if (age < FirstCopy) return "이렇게였나…?";
+                    return Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step < RevealEnd ? "그래…" : "그래… 네가 이렇게 했지.";
                 }
-                if (Stage == 3) return age < FirstStroke ? "이번엔… 내가 먼저." : "이제 나만의 움직임이다…";
-                return techniques[1].Realization;
+                if (Stage == 3) return age < FirstStroke ? "이번엔 내가 먼저 보여 주마." : "네게 배운 세 기술을 이렇게 이어 봤다.";
+                return age < FailureHeld ? "네가 한 대로 했는데…" : techniques[1].Realization;
             }
         }
         public float CaptionAlpha
@@ -90,6 +90,7 @@ namespace KarmaPrototype
                 if (Stage == 3)
                     return age < FirstStroke ? CaptionWindow(MasterStance + 0.1f, FirstStroke - 0.15f)
                         : CaptionWindow(HintStart + 0.7f, MasteryEnd - 0.1f);
+                if (age < FailureHeld) return CaptionWindow(ThirdCopyEnds + 0.3f, FailureHeld - 0.1f);
                 return Smooth(FailureHeld + 1, FailureHeld + 1.25f, age)
                     * (1 - Smooth(Reflected + Adaptation + 0.5f, Duration - 0.1f, age));
             }

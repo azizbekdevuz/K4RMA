@@ -159,8 +159,8 @@ public static class KarmaCinematicSkipChecks
         await Keys(Key.F); await Frames();
         Check(game.Tutorial.Step == KarmaTutorialStep.Lesson, "F does not confirm teacher dialogue");
         Check(Time.timeScale == 0, "Frozen dialogue uses unscaled hold time");
-        await Wait(0.8f);
-        Check(game.Phase == RunPhase.Tutorial && game.CinematicSkipProgress >= 0.8f,
+        await Until(() => game.CinematicSkipProgress >= 0.5f, "Frozen tutorial hold gauge did not advance");
+        Check(game.Phase == RunPhase.Tutorial && game.CinematicSkipProgress < 1,
             "Hold gauge advances before the one-second threshold");
         await Until(() => game.Tutorial == null, "Frozen tutorial never skips");
         Check(game.Phase == RunPhase.Combat, "Skip fades into first stage");
@@ -188,6 +188,40 @@ public static class KarmaCinematicSkipChecks
         Check(game.Phase == RunPhase.Combat, "Guard freeze skip reaches the first stage");
         await CheckArrivalLock();
         await Keys();
+    }
+    static async Task CheckStageSkips()
+    {
+        game.StartRun();
+        var choices = new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard };
+        for (int i = 0; i < choices.Length; i++)
+        {
+            game.Enemies[0].TakeDamage(game.Enemies[0].MaxHealth * 100);
+            await Until(() => game.Phase == RunPhase.Choosing, "Guardian defeat never reached the choice");
+            Check(!game.CanSkipCinematic, "The skill choice requires player input");
+            game.Choose(choices[i]);
+            game.ConfirmChoice();
+            await Frames();
+            Check(game.CanSkipCinematic, "The transition offers the cinematic skip");
+            float health = game.Player.Health;
+            if (i == 1)
+                await Until(() => game.GuardianInheriting, "Guardian inheritance did not start");
+            await Keys(Key.F);
+            await Until(() => game.CinematicSkipProgress > 0.1f, "Stage hold gauge did not advance");
+            if (i == 0)
+            {
+                await Keys();
+                Check(game.Phase == RunPhase.Transition && game.CinematicSkipProgress == 0,
+                    "A short press leaves the stage cinematic playing");
+                await Keys(Key.F);
+            }
+            await Until(() => game.Phase == RunPhase.Combat, "Stage skip did not resume combat");
+            Check(game.StageIndex == i + 1 && game.Enemies.Count == 1 && game.Enemies[0].Alive
+                && game.Player.Essences.Count == i + 1 && game.Player.Essences.PersonalizationOrder[i] == choices[i]
+                && game.Player.Health == health && !game.GuardianInheriting && !game.CanSkipCinematic,
+                "Skipping advances once and preserves the chosen technique and health");
+            await Until(() => game.Enemies[0].FightSeconds > 0, "The next guardian did not resume combat");
+            await Keys();
+        }
     }
     static async Task CheckEndingAndRestart()
     {
@@ -233,10 +267,10 @@ public static class KarmaCinematicSkipChecks
                     && !message.StartsWith("Not allowed to override geometry")) runtimeError = message;
             };
             Application.logMessageReceived += log;
-            await CheckEarlyTutorialSkip(); await CheckTutorialSkip(); await CheckEndingAndRestart();
+            await CheckEarlyTutorialSkip(); await CheckTutorialSkip(); await CheckStageSkips(); await CheckEndingAndRestart();
             await CheckPracticeRecovery();
             Check(runtimeError == null, "No new gameplay errors"); game.ReturnToTitle();
-            result = "PASS: " + checks + " early F skip, frozen tutorial, pause recovery, movement and tutorial-first restart checks";
+            result = "PASS: " + checks + " stage transitions, early F skip, frozen tutorial, pause recovery, movement and tutorial-first restart checks";
         }
         catch (Exception ex) { result = "FAIL: " + ex; Debug.LogException(ex); }
         finally

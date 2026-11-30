@@ -260,9 +260,9 @@ namespace KarmaPrototype
                 Label(180, 295, 920, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
                 Label(180, 335, 920, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
                 DrawSpeakerNameplate(340, 401, "스승");
-                Label(443, 401, 610, 28, "이제 그 기술들은 누구의 것이냐?", text);
+                Label(443, 401, 610, 28, "그래, 이제 그 기술들은 누구의 것이냐?", text);
                 DrawSpeakerNameplate(340, 439, "제자");
-                Label(443, 439, 610, 28, "배웠습니다. 하지만 이제는 제 방식으로 쓸 수 있습니다.", text);
+                Label(443, 439, 610, 28, "이제는 제 검술입니다.", text);
                 if (ShortcutButton(new Rect(420, 510, 440, 55), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
                 if (ShortcutButton(new Rect(420, 585, 440, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
                 return;

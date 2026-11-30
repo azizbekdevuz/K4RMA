@@ -574,7 +574,7 @@ namespace KarmaPrototype
         {
             foreach (var sprite in pieceSprites) if (sprite != null) Destroy(sprite);
         }
-        void Finish()
+        internal void Finish()
         {
             if (!restored && !recall && animator != null) animator.EndGrowth();
             restored = true; gameObject.SetActive(false); Destroy(gameObject);

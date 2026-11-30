@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace KarmaPrototype
 {
-    public enum KarmaTutorialStep { Travel, Lesson, Practice, Complete, FinalDialogue, Gate, Fade }
+    public enum KarmaTutorialStep { Travel, Lesson, Practice, Complete, FinalDialogue, Fade }
     public sealed class KarmaTutorial : MonoBehaviour
     {
         public KarmaGame Game { get; private set; }
@@ -35,12 +35,9 @@ namespace KarmaPrototype
         static readonly string[] Lessons = { "먼저 검을 휘둘러 보아라. 나무의 중심을 정확히 노려라.", "검에 담은 기운을 앞으로 보내 보아라.", "아래에서 위로. 검을 올리는 힘에 몸을 실어라.", "이번에는 막아 보아라. 공격이 닿기 전에 보호의 힘을 펼쳐라." };
         static readonly string[] Ending =
         {
-            "내가 가르친 기술은 모두 익혔구나.",
-            "네가 수호자의 칼을 보는 동안, 그도 네 칼을 보고 배울 게다.",
-            "네가 고른 기술을 그가 어떻게 쓰는지 보아라. 익숙한 수에서 빈틈이 보일 게다.",
-            "내 기술을 따라 하는 것을 넘어, 자신만의 기술을 만드는 것이 중요하다.",
-            "배운 기술을 거듭 써 보아라. 손에 가장 익은 수가 네 검술의 바탕이 될 게다.",
-            "수련장에서 너만의 검술을 찾아보거라."
+            "그래, 내가 가르친 기술은 모두 익혔구나.",
+            "이제 이곳을 떠나 수호자들을 쓰러뜨려 보거라. 시련을 하나 넘을 때마다 배운 기술 하나를 네 것으로 만들 수 있을 게다.",
+            "한 가지 명심하거라. 수호자들도 검을 맞댄 상대에게서 배운다. 네가 그들의 칼끝을 살피는 동안, 그들도 네 칼끝을 지켜볼 게다."
         };
         static readonly string[] TrainingNames = { "기본 공격", "검기", "상승베기", "방어" };
         public string Speech => Step switch
@@ -115,7 +112,10 @@ namespace KarmaPrototype
                 }
                 else if (!confirmed) return;
                 inputFrame = Time.frameCount; inputReleaseRequired = true;
-                if (Step == KarmaTutorialStep.FinalDialogue) { if (++dialogue == Ending.Length) Step = KarmaTutorialStep.Gate; }
+                if (Step == KarmaTutorialStep.FinalDialogue)
+                {
+                    if (++dialogue == Ending.Length) Step = KarmaTutorialStep.Fade;
+                }
                 else if (Step == KarmaTutorialStep.Complete)
                 {
                     Step = Lesson == 3 ? KarmaTutorialStep.FinalDialogue : KarmaTutorialStep.Travel;
@@ -170,8 +170,6 @@ namespace KarmaPrototype
                 }
             }
             if (Step == KarmaTutorialStep.Practice && Lesson == 3) TickTrainingStrike();
-            if (Step == KarmaTutorialStep.Gate && Mathf.Abs(Game.Player.Position.x - KarmaTutorialStage.FinalGate) <= 5 && KarmaInput.Pressed(KarmaAction.Interact))
-            { Step = KarmaTutorialStep.Fade; inputFrame = Time.frameCount; Time.timeScale = 0; }
         }
         void TickTrainingStrike()
         {

@@ -162,36 +162,49 @@ namespace KarmaPrototype
             }
             transitionLeft = Mathf.Max(0, transitionLeft - Time.deltaTime);
             if (transitionLeft > 0) return;
-            if (!guardianInheriting)
-            {
-                Vector2 playerPosition = Player.Position;
-                Vector3 cameraPosition = GameCamera.transform.position;
-                float cameraSize = GameCamera.orthographicSize;
-                var fallenPicture = fallenGuardian != null ? fallenGuardian.GetComponentInChildren<SpriteRenderer>() : null;
-                Sprite fallenAppearance = fallenPicture != null ? fallenPicture.sprite : null;
-                StageIndex++;
-                LoadRoom(false);
-                // Preserve the defeated guardian's place so inheritance reads as a revival.
-                Player.ResetForRoom(playerPosition, false);
-                Player.FaceGuardian(fallenGuardianPosition.x);
-                Enemies[0].PrepareRevival(fallenGuardianPosition, fallenGuardianScale);
-                fallenGuardian = null;
-                GameCamera.transform.position = cameraPosition;
-                GameCamera.orthographicSize = cameraSize;
-                // The new guardian exists, but its AI stays idle until the inheritance finishes.
-                Phase = RunPhase.Transition;
-                guardianInheriting = true;
-                CurrentEncounterPrompt = EncounterPrompt.BossName;
-                var previous = new List<Essence>(Player.Essences.PersonalizationOrder);
-                previous.RemoveAt(previous.Count - 1);
-                guardianGrowth = Enemies[0].BeginGrowth(
-                    fallenAppearance != null ? fallenAppearance : KarmaArtwork.GuardianPreview(previous),
-                    KarmaArtwork.GuardianFormName(previous));
-                // The reveal follows the action; a fresh Space press/release still
-                // starts combat, so a held Jump cannot escape the transition.
-                transitionLeft = guardianGrowth.Duration + GrowthReturnDuration;
-                GetComponent<KarmaHUD>().BeginBossEntrance(Enemies[0], guardianGrowth.Duration);
-            }
+            if (guardianInheriting) return;
+            var fallenAppearance = LoadNextGuardian();
+            CurrentEncounterPrompt = EncounterPrompt.BossName;
+            var previous = new List<Essence>(Player.Essences.PersonalizationOrder);
+            previous.RemoveAt(previous.Count - 1);
+            guardianGrowth = Enemies[0].BeginGrowth(
+                fallenAppearance != null ? fallenAppearance : KarmaArtwork.GuardianPreview(previous),
+                KarmaArtwork.GuardianFormName(previous));
+            // The reveal follows the action; a fresh Space press/release still
+            // starts combat, so a held Jump cannot escape the transition.
+            transitionLeft = guardianGrowth.Duration + GrowthReturnDuration;
+            GetComponent<KarmaHUD>().BeginBossEntrance(Enemies[0], guardianGrowth.Duration);
+        }
+
+        Sprite LoadNextGuardian()
+        {
+            Vector2 playerPosition = Player.Position;
+            Vector3 cameraPosition = GameCamera.transform.position;
+            float cameraSize = GameCamera.orthographicSize;
+            var fallenPicture = fallenGuardian != null ? fallenGuardian.GetComponentInChildren<SpriteRenderer>() : null;
+            Sprite fallenAppearance = fallenPicture != null ? fallenPicture.sprite : null;
+            StageIndex++;
+            LoadRoom(false);
+            // Preserve the defeated guardian's place so inheritance reads as a revival.
+            Player.ResetForRoom(playerPosition, false);
+            Player.FaceGuardian(fallenGuardianPosition.x);
+            Enemies[0].PrepareRevival(fallenGuardianPosition, fallenGuardianScale);
+            fallenGuardian = null;
+            GameCamera.transform.position = cameraPosition;
+            GameCamera.orthographicSize = cameraSize;
+            Phase = RunPhase.Transition;
+            guardianInheriting = true;
+            return fallenAppearance;
+        }
+
+        void SkipStageTransition()
+        {
+            if (!guardianInheriting) LoadNextGuardian();
+            if (guardianGrowth != null) guardianGrowth.Finish();
+            guardianGrowth = null;
+            transitionLeft = 0;
+            CurrentEncounterPrompt = EncounterPrompt.WaitForRelease;
+            AdvanceEncounterPrompt();
         }
 
         internal bool EncounterPromptReady => GuardianInheriting && transitionLeft <= 0;

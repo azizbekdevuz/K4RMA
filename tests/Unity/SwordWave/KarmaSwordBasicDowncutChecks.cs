@@ -158,9 +158,18 @@ public static class KarmaSwordBasicDowncutChecks
             Check(game != null, "Missing game");
             if (File.ReadAllText(Output + "/run.flag").Trim() == "attack-appearance")
             {
-                await CheckAttackAppearance();
+                bool baseOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-baseWaveOnly") >= 0;
+                await CheckAttackAppearance(baseOnly);
+                if (baseOnly)
+                {
+                    await CheckCastCancellation(0, EnemyAttack.SWBasic, true);
+                    await CheckCastCancellation(0, EnemyAttack.SWBasic, false);
+                    await CheckCastCancellation(0, EnemyAttack.SW01, false);
+                    await CheckCastCancellation(0, EnemyAttack.SW02, false);
+                }
                 Check(runtimeError == null, runtimeError);
-                Finish("PASS: all 21 playable form/attack combinations and their recovery.");
+                Finish(baseOnly ? "PASS: base Wave melee, ranged, SW01 and SW02 in both rage states."
+                    : "PASS: all 21 playable form/attack combinations and their recovery.");
                 return;
             }
             if (File.ReadAllText(Output + "/run.flag").Trim() == "basic-practice")
@@ -176,7 +185,7 @@ public static class KarmaSwordBasicDowncutChecks
                 foreach (int side in new[] { 1, -1 })
                 foreach (bool enraged in new[] { false, true })
                     await CheckRangedVolley(form, side, enraged);
-                await CheckRangedVolleyCancellation();
+                await CheckCastCancellation(3, EnemyAttack.SWBasic, false);
                 Check(runtimeError == null, runtimeError);
                 Finish("PASS: ranged footwork in four forms, both facings and both rage states. Six drawings, one release, blade sockets, idle recovery and interrupt/stun/death cleanup.");
                 return;
@@ -367,14 +376,14 @@ public static class KarmaSwordBasicDowncutChecks
             EditorApplication.delayCall += () => EditorApplication.Exit(message.StartsWith("PASS") ? 0 : 1);
     }
 
-    static async Task CheckAttackAppearance()
+    static async Task CheckAttackAppearance(bool baseOnly)
     {
         Time.captureDeltaTime = 1f / 30;
         string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../output/attack-appearance"));
         Directory.CreateDirectory(folder);
         var geometry = typeof(KarmaEnemy).Assembly.GetType("KarmaPrototype.KarmaSwordWaveAnimation");
         var bladePoints = geometry.GetMethod("BladePoints", BindingFlags.Static | Flags);
-        string[] forms = { "Wave", "WaveRise", "WaveWard", "WaveFinal" };
+        string[] forms = baseOnly ? new[] { "Wave" } : new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" };
         using var samples = File.CreateText(folder + "/drawings.tsv");
         samples.WriteLine("form\tattack\tframe\tasset\tsprite\tscale\tsteelRatio\tenraged");
         foreach (bool enraged in new[] { false, true })
@@ -559,14 +568,14 @@ public static class KarmaSwordBasicDowncutChecks
         results.Add("PASS " + formName + " side=" + side + " enraged=" + enraged + " one projectile; 4>0>1>2>3>5>Idle; release=" + firstRelease + "; captures=" + captureStart + ".." + capture);
     }
 
-    static async Task CheckRangedVolleyCancellation()
+    static async Task CheckCastCancellation(int form, EnemyAttack attack, bool melee)
     {
         foreach (string ending in new[] { "interrupt", "stun", "death" })
         {
-            Reset(3, 1, false); await Seconds(.1f); Force();
-            float deadline = Time.time + 2;
-            while (Get(enemy, "state").ToString() != "Attack")
-            { Check(Time.time < deadline, "Missing ranged release"); await Frame(); }
+            Reset(form, 1, melee); await Seconds(.1f); Force(attack);
+            float deadline = Time.time + 5;
+            while (!Array.Exists(game.World.GetComponentsInChildren<KarmaBossAttack>(), hit => Get(hit, "owner") == (object)enemy))
+            { Check(Time.time < deadline, "Missing " + attack + " release"); await Frame(); }
             var animator = Get(enemy, "animator");
             if (ending == "death") enemy.TakeDamage(enemy.MaxHealth * 10);
             else if (ending == "stun") Set(enemy, "pendingParry", true);
@@ -576,14 +585,15 @@ public static class KarmaSwordBasicDowncutChecks
                 Set(enemy, "state", Enum.Parse(Get(enemy, "state").GetType(), "Approach"));
             }
             await Seconds(.25f);
-            Check(!(bool)Get(animator, "basicPresentationActive"), ending + " retained the single-swing pose");
+            Check(!(bool)Get(animator, "basicPresentationActive"), ending + " retained the basic attack pose");
             if (enemy != null)
             {
                 var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
                 Check(!picture.transform.Find("Basic rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left a blade overlay");
-                if (ending == "interrupt") Check(AssetDatabase.GetAssetPath(picture.sprite).EndsWith("/Idle.png"), "Interrupted single swing did not restore Idle");
+                Check(!picture.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left the cast blade visible");
+                if (ending == "interrupt") Check(AssetDatabase.GetAssetPath(picture.sprite).EndsWith("/Idle.png"), "Interrupted cast did not restore Idle");
             }
-            results.Add("PASS ranged single swing " + ending);
+            results.Add("PASS " + attack + " melee=" + melee + " " + ending);
         }
     }
 }

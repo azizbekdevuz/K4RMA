@@ -261,8 +261,16 @@ public static class KarmaTutorialChecks
                 "Each final advice page waits for confirmation");
             await Press(KarmaAction.DialogueConfirm);
         }
-        await WaitFor(() => game.Tutorial == null && game.OpeningArrivalFade < 0.45f, "Direct transition to first guardian", 4000);
-        Check(game.IsCombat && game.StageIndex == 0 && game.Enemies.Count == 1, "Final advice enters the first trial directly");
+        Check(tutorial.Step == KarmaTutorialStep.Gate && game.CanMove, "Final advice returns control to the player");
+        await Press(KarmaAction.Interact);
+        Check(tutorial.Step == KarmaTutorialStep.Gate, "Interacting outside the gate leaves the tutorial active");
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(KeyFor(KarmaAction.Right)));
+        await WaitFor(() => game.Player.Position.x >= KarmaTutorialStage.FinalGate - 4, "Walk from the dojo to the final gate", 15000);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState()); await Wait();
+        Check(tutorial.Step == KarmaTutorialStep.Gate && game.Enemies.Count == 0, "Reaching the gate waits for interaction");
+        await Press(KarmaAction.Interact);
+        await WaitFor(() => game.Tutorial == null && game.OpeningArrivalFade < 0.45f, "Gate interaction enters the first trial", 4000);
+        Check(game.IsCombat && game.StageIndex == 0 && game.Enemies.Count == 1, "The first guardian appears after entering the gate");
         Check(game.OpeningArrivalSpeech == "내 검을 보고 배운다라… 일단 부딪쳐 보면 알겠지.", "The apprentice recalls the master's warning");
         game.TogglePause(); await Press(KarmaAction.DialogueConfirm);
         Check(!string.IsNullOrEmpty(game.OpeningArrivalSpeech), "Pause does not dismiss the arrival speech");

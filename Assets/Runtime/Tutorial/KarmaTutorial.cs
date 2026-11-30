@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace KarmaPrototype
 {
-    public enum KarmaTutorialStep { Travel, Lesson, Practice, Complete, FinalDialogue, Fade }
+    public enum KarmaTutorialStep { Travel, Lesson, Practice, Complete, FinalDialogue, Gate, Fade }
     public sealed class KarmaTutorial : MonoBehaviour
     {
         public KarmaGame Game { get; private set; }
@@ -24,6 +24,7 @@ namespace KarmaPrototype
         GameObject[] barriers;
         KarmaTrainingTarget[] targets;
         public bool CanAct => preparingGuard || !Frozen && !inputReleaseRequired && inputFrame != Time.frameCount && Step != KarmaTutorialStep.Fade;
+        internal bool AtFinalGate => Mathf.Abs(Game.Player.Position.x - KarmaTutorialStage.FinalGate) <= 5;
         public float Fade => fade;
         internal Bounds ActiveTargetBounds => targets[Lesson].HitBounds;
         public static readonly float[] Stations = { 8, 8, 8, 8 };
@@ -114,7 +115,7 @@ namespace KarmaPrototype
                 inputFrame = Time.frameCount; inputReleaseRequired = true;
                 if (Step == KarmaTutorialStep.FinalDialogue)
                 {
-                    if (++dialogue == Ending.Length) Step = KarmaTutorialStep.Fade;
+                    if (++dialogue == Ending.Length) Step = KarmaTutorialStep.Gate;
                 }
                 else if (Step == KarmaTutorialStep.Complete)
                 {
@@ -170,6 +171,12 @@ namespace KarmaPrototype
                 }
             }
             if (Step == KarmaTutorialStep.Practice && Lesson == 3) TickTrainingStrike();
+            if (Step == KarmaTutorialStep.Gate && AtFinalGate && KarmaInput.Pressed(KarmaAction.Interact))
+            {
+                Step = KarmaTutorialStep.Fade;
+                inputFrame = Time.frameCount;
+                Time.timeScale = 0;
+            }
         }
         void TickTrainingStrike()
         {

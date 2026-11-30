@@ -50,8 +50,10 @@ namespace KarmaPrototype
                 if (approach) DrawTutorialRouteArrow(target.center.x);
             }
 
+            bool outsideGate = t.Step == KarmaTutorialStep.Gate && !t.AtFinalGate;
             if (t.Step == KarmaTutorialStep.Travel)
                 DrawTutorialRouteArrow(KarmaTutorial.Stations[t.Lesson + 1]);
+            else if (outsideGate) DrawTutorialRouteArrow(KarmaTutorialStage.FinalGate);
 
             string blockedMessage = t.BlockedMessage;
             if (!string.IsNullOrEmpty(blockedMessage))
@@ -62,7 +64,11 @@ namespace KarmaPrototype
             }
             Panel(new Rect(210, 615, 860, 65));
             var objective = new Rect(230, 630, 820, 42);
-            if (t.Step == KarmaTutorialStep.Travel && t.Lesson < 0)
+            if (outsideGate)
+                Label(objective, "모든 훈련을 마쳤습니다. 관문으로 이동하면 다음 시련을 시작할 수 있습니다.", centered);
+            else if (t.Step == KarmaTutorialStep.Gate)
+                KeyPrompt(objective, 18, true, "관문 앞에서  ", KarmaAction.Interact, "  키를 누르면 다음 시련으로 이동합니다.");
+            else if (t.Step == KarmaTutorialStep.Travel && t.Lesson < 0)
                 KeyPrompt(objective, 18, true, KarmaAction.Left, " / ", KarmaAction.Right, "  이동   ·   ",
                     KarmaAction.Jump, "  점프");
             else if (t.Step == KarmaTutorialStep.Travel)

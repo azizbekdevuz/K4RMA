@@ -15,6 +15,7 @@ namespace KarmaPrototype
             internal System.Action<Beat, Essence, float, int, Sprite> PresentBody;
             internal System.Action<SpriteRenderer, float, float> PresentCast;
             internal System.Action<SpriteRenderer, float, float> PresentThrownEffect;
+            internal System.Action<SpriteRenderer> StyleEffect, StyleRehearsal;
             internal (string motion, int frame) RecallPose;
             public Sprite Effect, Trail;
             public Motion Movement;
@@ -124,7 +125,7 @@ namespace KarmaPrototype
             {
                 growth.order[i] = inherited[i];
                 growth.techniques[i] = guardian.GrowthTechnique(inherited[i]);
-                growth.demonstrations[i] = growth.Layer("Reinterpreted technique " + inherited[i], growth.techniques[i].Effect, 12);
+                growth.demonstrations[i] = growth.Layer("Reinterpreted technique " + inherited[i], growth.techniques[i].Effect, 12, growth.techniques[i].StyleEffect);
             }
             growth.sourceRoot = new GameObject("Memory of player's original technique").transform;
             growth.sourceRoot.SetParent(go.transform, false);
@@ -132,7 +133,7 @@ namespace KarmaPrototype
             growth.sourceAnimator = art.GetComponent<KarmaCharacterAnimator>();
             growth.sourcePicture = art.GetComponentInChildren<SpriteRenderer>();
             growth.sourcePicture.sortingOrder = 6;
-            growth.original = growth.Layer("Original technique rehearsal", OriginalEffect(inherited[inherited.Count - 1]), 11);
+            growth.original = growth.Layer("Original technique rehearsal", OriginalEffect(inherited[inherited.Count - 1]), 11, growth.techniques[inherited.Count - 1].StyleRehearsal);
             growth.focus = growth.Layer("Power gathered into own weapon", KarmaArtwork.Sprite("PersonalizationVFX", "Core"), 13);
             if (inherited.Count == 2) growth.CreateFailedPieces();
             if (inherited.Count == 3)
@@ -140,7 +141,7 @@ namespace KarmaPrototype
                 growth.ultimate = guardian.UltimateForeshadow;
                 for (int i = 0; i < growth.ultimateHints.Length; i++)
                     growth.ultimateHints[i] = growth.Layer("Unreleased ultimate preparation " + i,
-                        i > 0 && growth.ultimate.Trail != null ? growth.ultimate.Trail : growth.ultimate.Effect, 8);
+                        i > 0 && growth.ultimate.Trail != null ? growth.ultimate.Trail : growth.ultimate.Effect, 8, growth.ultimate.StyleEffect);
             }
             animator.BeginGrowth(fallen, previousForm);
             growth.Draw();
@@ -171,11 +172,12 @@ namespace KarmaPrototype
 
         static Sprite OriginalEffect(Essence essence) => KarmaArtwork.Sprite("PlayerVFX",
             essence == Essence.Guard ? "Barrier" : essence == Essence.RisingSlash ? "Rising" : "Wave");
-        SpriteRenderer Layer(string name, Sprite sprite, int sorting)
+        SpriteRenderer Layer(string name, Sprite sprite, int sorting, System.Action<SpriteRenderer> style = null)
         {
             var child = new GameObject(name); child.transform.SetParent(transform, false);
             var picture = child.AddComponent<SpriteRenderer>(); picture.sprite = sprite;
             picture.sortingOrder = sorting; KarmaVisuals.ApplyMaterial(picture); picture.enabled = false;
+            style?.Invoke(picture);
             return picture;
         }
         static float Smooth(float a, float b, float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, t));

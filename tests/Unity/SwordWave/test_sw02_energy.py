@@ -45,7 +45,84 @@ def sword_rain_geometry():
     return sheet, ppu, rects
 
 
+def base_wave_frame(sheet, sprite=None):
+    path = ROOT / "Assets/Arts/SwordWave/Wave" / (sheet + ".png")
+    meta = path.with_suffix(".png.meta").read_text()
+    ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
+    with Image.open(path) as sheet_image:
+        if sprite:
+            entry = meta.split("name: " + sprite + "\n", 1)[1]
+            x, y, w, h = (int(re.search(rf"^        {key}: (\d+)$", entry, re.M)[1])
+                          for key in ("x", "y", "width", "height"))
+            image = sheet_image.crop((x, sheet_image.height - y - h, x + w, sheet_image.height - y))
+            pivot = re.search(r"pivot: \{x: ([\d.]+), y: ([\d.]+)", entry)
+        else:
+            image = sheet_image.copy()
+            pivot = re.search(r"spritePivot: \{x: ([\d.]+), y: ([\d.]+)", meta)
+    return image, ppu, tuple(map(float, pivot.groups()))
+
+
 class EnergyChecks(unittest.TestCase):
+    def test_base_wave_contact_crest_and_planted_boot_match_idle(self):
+        def landmarks(sheet, sprite=None):
+            image, ppu, (px, py) = base_wave_frame(sheet, sprite)
+            # Sample just above the sole on the supporting side of the foot pivot.
+            y = round(image.height * (1 - py) - .06 * ppu)
+            boot = image.getchannel("A").crop((0, y, round(px * image.width), y + 1))
+            left, _, right, _ = boot.point(lambda a: 255 if a >= 128 else 0).getbbox()
+            # On these contact drawings the wooden crest clears both hands and the sword.
+            crest = []
+            top = None
+            pixels = image.load()
+            for y in range(image.height):
+                if top is not None and y >= top + round(.075 * ppu):
+                    break
+                gold = []
+                for x in range(image.width):
+                    r, g, b, a = pixels[x, y]
+                    if a > 200 and r - g > 18 and g - b > 15:
+                        gold.append(x)
+                if top is None and len(gold) >= 4:
+                    top = y
+                if top is not None:
+                    crest.extend(gold)
+            return (max(crest) - min(crest) + 1) / ppu, (right - left) / ppu
+
+
+        idle = landmarks("Idle")
+        for sheet, sprite in (("BasicDowncut", "BasicDowncut_03"), ("RangedFootwork", "SW01_01"),
+                              ("SW01Cast", "SW01_01"), ("SW02Downcut", "SW02Downcut_06")):
+            with self.subTest(sheet=sheet):
+                crest, boot = landmarks(sheet, sprite)
+                self.assertAlmostEqual(crest, idle[0], delta=.015)
+                self.assertAlmostEqual(boot, idle[1], delta=.015)
+
+    def test_base_wave_preserves_original_attack_poses(self):
+        # Original silhouette top and lead boot centre/sole in sprite-local pixels.
+        # These distinguish the raised knee, volley lunge and overhead downcut.
+        samples = {
+            "BasicDowncut": [("BasicDowncut_01", 15, 305, 409), ("BasicDowncut_03", 15, 402.5, 423),
+                             ("BasicDowncut_05", 10, 345.5, 424)],
+            "RangedFootwork": [("SW01_00", 54, 545.5, 449), ("SW01_01", 61, 488, 443),
+                               ("SW01_03", 58, 358, 477)],
+            "SW01Cast": [("SW01_00", 56, 572, 460), ("SW01_01", 62, 462.5, 446),
+                         ("SW01_03", 62, 444, 446)],
+            "SW02Downcut": [("SW02Downcut_03c", 41, 260.5, 470), ("SW02Downcut_04b", 36, 291.5, 485),
+                            ("SW02Downcut_07", 144, 333, 488), ("SW02Downcut_09", 89, 252.5, 489)],
+        }
+        for sheet, poses in samples.items():
+            for sprite, top, boot_x, sole_y in poses:
+                with self.subTest(sheet=sheet, sprite=sprite):
+                    image, _, _ = base_wave_frame(sheet, sprite)
+                    mask = image.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+                    split = 191 if sheet == "SW02Downcut" else image.width // 2
+                    lead = mask.crop((split, 0, image.width, image.height))
+                    self.assertAlmostEqual(mask.getbbox()[1], top, delta=1)
+                    bottom = lead.getbbox()[3] - 1
+                    row = lead.crop((0, bottom - 6, lead.width, bottom - 5)).getbbox()
+                    self.assertAlmostEqual(split + (row[0] + row[2] - 1) / 2, boot_x, delta=2)
+                    self.assertAlmostEqual(bottom, sole_y, delta=1)
+
     def test_melee_basic_lifts_plants_and_recovers_the_lead_foot_in_each_form(self):
         for form in FORMS:
             path = ROOT / "Assets/Arts/SwordWave" / form / "BasicDowncut.png"

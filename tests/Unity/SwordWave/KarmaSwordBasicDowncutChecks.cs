@@ -158,9 +158,34 @@ public static class KarmaSwordBasicDowncutChecks
             Check(game != null, "Missing game");
             if (File.ReadAllText(Output + "/run.flag").Trim() == "attack-appearance")
             {
-                await CheckAttackAppearance();
+                var args = Environment.GetCommandLineArgs();
+                bool baseOnly = Array.IndexOf(args, "-baseWaveOnly") >= 0;
+                bool inheritedOnly = Array.IndexOf(args, "-inheritedWaveOnly") >= 0;
+                int[] forms = baseOnly ? new[] { 0 } : inheritedOnly ? new[] { 1, 2, 3 } : new[] { 0, 1, 2, 3 };
+                bool coreAttacksOnly = baseOnly || inheritedOnly;
+                if (inheritedOnly) KarmaSwordBodyFrameChecks.CheckInheritedAttackPalette();
+                bool volleyOnly = Array.IndexOf(args, "-volleyProportionsOnly") >= 0;
+                await CheckAttackAppearance(forms, coreAttacksOnly, volleyOnly);
+                if (volleyOnly)
+                {
+                    Check(runtimeError == null, runtimeError);
+                    Finish("PASS: SW01 proportions, steel and recovery in all four forms and both rage states.");
+                    return;
+                }
+                if (coreAttacksOnly)
+                {
+                    foreach (int form in forms)
+                    {
+                        await CheckCastCancellation(form, EnemyAttack.SWBasic, true);
+                        await CheckCastCancellation(form, EnemyAttack.SWBasic, false);
+                        await CheckCastCancellation(form, EnemyAttack.SW01, false);
+                        await CheckCastCancellation(form, EnemyAttack.SW02, false);
+                    }
+                }
                 Check(runtimeError == null, runtimeError);
-                Finish("PASS: all 21 playable form/attack combinations and their recovery.");
+                Finish(baseOnly ? "PASS: base Wave melee, ranged, SW01 and SW02 in both rage states."
+                    : inheritedOnly ? "PASS: inherited Wave melee, ranged, SW01 and SW02 in both rage states."
+                    : "PASS: all 21 playable form/attack combinations and their recovery.");
                 return;
             }
             if (File.ReadAllText(Output + "/run.flag").Trim() == "basic-practice")
@@ -176,7 +201,7 @@ public static class KarmaSwordBasicDowncutChecks
                 foreach (int side in new[] { 1, -1 })
                 foreach (bool enraged in new[] { false, true })
                     await CheckRangedVolley(form, side, enraged);
-                await CheckRangedVolleyCancellation();
+                await CheckCastCancellation(3, EnemyAttack.SWBasic, false);
                 Check(runtimeError == null, runtimeError);
                 Finish("PASS: ranged footwork in four forms, both facings and both rage states. Six drawings, one release, blade sockets, idle recovery and interrupt/stun/death cleanup.");
                 return;
@@ -367,7 +392,7 @@ public static class KarmaSwordBasicDowncutChecks
             EditorApplication.delayCall += () => EditorApplication.Exit(message.StartsWith("PASS") ? 0 : 1);
     }
 
-    static async Task CheckAttackAppearance()
+    static async Task CheckAttackAppearance(int[] selectedForms, bool coreAttacksOnly, bool volleyOnly)
     {
         Time.captureDeltaTime = 1f / 30;
         string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../output/attack-appearance"));
@@ -378,15 +403,19 @@ public static class KarmaSwordBasicDowncutChecks
         using var samples = File.CreateText(folder + "/drawings.tsv");
         samples.WriteLine("form\tattack\tframe\tasset\tsprite\tscale\tsteelRatio\tenraged");
         foreach (bool enraged in new[] { false, true })
-        for (int i = 0; i < forms.Length; i++)
+        foreach (int i in selectedForms)
         {
             var attacks = new List<EnemyAttack> { EnemyAttack.SWBasic, EnemyAttack.SWBasic, EnemyAttack.SW01, EnemyAttack.SW02 };
-            if (i == 1 || i == 3) attacks.Add(EnemyAttack.SW03);
-            if (i == 2 || i == 3) attacks.Add(EnemyAttack.SW04);
-            if (i == 3) attacks.Add(EnemyAttack.SW05);
+            if (!coreAttacksOnly)
+            {
+                if (i == 1 || i == 3) attacks.Add(EnemyAttack.SW03);
+                if (i == 2 || i == 3) attacks.Add(EnemyAttack.SW04);
+                if (i == 3) attacks.Add(EnemyAttack.SW05);
+            }
             for (int j = 0; j < attacks.Count; j++)
             {
                 var attack = attacks[j];
+                if (volleyOnly && attack != EnemyAttack.SW01) continue;
                 string label = j == 0 ? "BasicMelee" : j == 1 ? "BasicRanged" : attack.ToString();
                 int side = i % 2 == 0 ? -1 : 1;
                 Reset(i, enraged ? -side : side, j == 0);
@@ -421,6 +450,25 @@ public static class KarmaSwordBasicDowncutChecks
                         sawRaisedCounter |= sprite.texture.name == "ShieldRaise";
                     if (drawings.Add(sprite))
                     {
+                        if (volleyOnly && sprite.texture.name == "SW01Cast" && sprite.name.StartsWith("SW01_"))
+                        {
+                            var positions = sprite.vertices;
+                            var uv = sprite.uv;
+                            bool left = false, right = false;
+                            for (int v = 0; v < uv.Length; v++)
+                            {
+                                Vector2 original = (Vector2.Scale(uv[v], new Vector2(sprite.texture.width, sprite.texture.height))
+                                    - sprite.rect.position - sprite.pivot) / sprite.pixelsPerUnit;
+                                var delta = positions[v] - original;
+                                if (original.y > 1.45f) Check(delta.sqrMagnitude < .000001f, "SW01 upper body or steel moved");
+                                if (Mathf.Abs(original.y) < .15f)
+                                {
+                                    Check(Mathf.Abs(delta.y) < .0001f, "SW01 sole moved vertically");
+                                    left |= delta.x > .27f; right |= delta.x < -.27f;
+                                }
+                            }
+                            Check(left && right, "SW01 should shorten both extended legs");
+                        }
                         object[] points = { picture, null, null, null };
                         float ratio = (bool)bladePoints.Invoke(null, points)
                             ? Vector2.Distance((Vector2)points[1], (Vector2)points[3]) / (art.bladeLength * idleScale) : -1;
@@ -559,14 +607,14 @@ public static class KarmaSwordBasicDowncutChecks
         results.Add("PASS " + formName + " side=" + side + " enraged=" + enraged + " one projectile; 4>0>1>2>3>5>Idle; release=" + firstRelease + "; captures=" + captureStart + ".." + capture);
     }
 
-    static async Task CheckRangedVolleyCancellation()
+    static async Task CheckCastCancellation(int form, EnemyAttack attack, bool melee)
     {
         foreach (string ending in new[] { "interrupt", "stun", "death" })
         {
-            Reset(3, 1, false); await Seconds(.1f); Force();
-            float deadline = Time.time + 2;
-            while (Get(enemy, "state").ToString() != "Attack")
-            { Check(Time.time < deadline, "Missing ranged release"); await Frame(); }
+            Reset(form, 1, melee); await Seconds(.1f); Force(attack);
+            float deadline = Time.time + 5;
+            while (!Array.Exists(game.World.GetComponentsInChildren<KarmaBossAttack>(), hit => Get(hit, "owner") == (object)enemy))
+            { Check(Time.time < deadline, "Missing " + attack + " release"); await Frame(); }
             var animator = Get(enemy, "animator");
             if (ending == "death") enemy.TakeDamage(enemy.MaxHealth * 10);
             else if (ending == "stun") Set(enemy, "pendingParry", true);
@@ -576,14 +624,15 @@ public static class KarmaSwordBasicDowncutChecks
                 Set(enemy, "state", Enum.Parse(Get(enemy, "state").GetType(), "Approach"));
             }
             await Seconds(.25f);
-            Check(!(bool)Get(animator, "basicPresentationActive"), ending + " retained the single-swing pose");
+            Check(!(bool)Get(animator, "basicPresentationActive"), ending + " retained the basic attack pose");
             if (enemy != null)
             {
                 var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
                 Check(!picture.transform.Find("Basic rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left a blade overlay");
-                if (ending == "interrupt") Check(AssetDatabase.GetAssetPath(picture.sprite).EndsWith("/Idle.png"), "Interrupted single swing did not restore Idle");
+                Check(!picture.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left the cast blade visible");
+                if (ending == "interrupt") Check(AssetDatabase.GetAssetPath(picture.sprite).EndsWith("/Idle.png"), "Interrupted cast did not restore Idle");
             }
-            results.Add("PASS ranged single swing " + ending);
+            results.Add("PASS form=" + form + " " + attack + " melee=" + melee + " " + ending);
         }
     }
 }

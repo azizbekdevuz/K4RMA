@@ -120,13 +120,22 @@ namespace KarmaPrototype
                 ShowSwordGroundDrawing(frame);
                 picture.transform.localPosition = pictureHome;
             }
-            else if (beat == KarmaGuardianGrowth.Beat.Imitate ||
-                (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon"))
+            else if (beat == KarmaGuardianGrowth.Beat.Imitate)
             {
-                string motion = beat == KarmaGuardianGrowth.Beat.Inspect ? "Guard" : tick < 6 ? "Windup" : "FollowThrough";
-                var frames = motionArt.Frames(previousMotionForm, motion);
-                int frame = beat == KarmaGuardianGrowth.Beat.Inspect ? 0 : Mathf.Min(frames.Length - 1, tick < 6 ? tick : tick - 6);
-                picture.sprite = displaySprite = frames[frame];
+                // These planted drawings share the learner's stance. Bring the wrist forward
+                // at waist height, open the elbow, then lift the hilt past the shoulder.
+                (string motion, int frame) = tick switch {
+                    < 2 => ("FollowThrough", 2), 2 => ("FollowThrough", 1), 3 => ("FollowThrough", 0),
+                    4 => ("SW02", 4), 5 => ("SW02", 2), 6 => ("SW02", 1),
+                    < 9 => ("Windup", 1), _ => ("Windup", 2)
+                };
+                picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, motion)[frame];
+                RegisterSwordAppearance();
+                picture.transform.localPosition = pictureHome;
+            }
+            else if (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon")
+            {
+                picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, "Guard")[0];
                 RegisterSwordAppearance();
                 picture.transform.localPosition = pictureHome;
             }

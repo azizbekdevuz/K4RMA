@@ -15,6 +15,150 @@ namespace KarmaPrototype.EditorTools
         const string Root = "Assets/Arts/SwordWave/";
         static readonly Dictionary<string, (DateTime stamp, Swatches palette)> references = new();
 
+        const string FinalCast = Root + "WaveFinal/CastDowncut.png";
+        const string WardCast = Root + "WaveWard/CastDowncut.png";
+        const string BareCast = Root + "WaveRise/CastDowncut.png";
+        const string ShieldInterior = Root + "WaveFinal/GroundShieldInside.png";
+
+        // Final SW02 cell coordinates, measured from the upper left. The oval locates
+        // the baked shield. Elbow and wrist locate the strap on the far forearm.
+        // BareOffset registers the matching shieldless drawing using the two foot pivots.
+        static readonly (Vector3 oval, Vector2 elbow, Vector2 wrist, Vector2 bareOffset)[] castMounts = {
+            (new(342,248,80), new(314,209), new(343,242), new(17.55f,7.27f)),
+            (new(368,209,75), new(335,195), new(364,194), new(17.34f,9.99f)),
+            (new(362,192,63), new(345,200), new(371,191), new(17.42f,11.62f)),
+            (new(346,169,55), new(330,209), new(345,164), new(18.54f,7.85f)),
+            (new(301,139,43), new(276,166), new(297,125), new(18.98f,7.60f)),
+            (new(297,119,24), new(305,135), new(280,92), new(19.03f,6.70f)),
+            (new(286,134,18), new(285,136), new(254,99), new(19.69f,7.21f)),
+            (new(300,134,30), new(310,145), new(282,96), new(18.35f,6.76f)),
+            (new(316,148,46), new(286,174), new(315,137), new(17.99f,14.68f)),
+            (new(348,189,61), new(328,213), new(345,169), new(16.61f,13.94f)),
+            (new(339,247,78), new(323,232), new(347,251), new(14.25f,15.74f)),
+            (new(344,262,85), new(327,240), new(349,262), new(13.82f,15.77f)),
+            (new(337,269,89), new(331,256), new(348,277), new(11.37f,10.85f)),
+            (new(338,252,85), new(328,244), new(349,265), new(13.02f,15.77f)),
+            (new(324,302,76), new(325,269), new(344,294), new(15.90f,6.59f)),
+            (new(371,235,78), new(327,215), new(356,226), new(17.08f,15.05f))
+        };
+
+        // Foreground elbow to fist. Where the two arms cross, the sword arm
+        // passes in front of the strap on the shield arm.
+        static readonly Vector4[] castSwordArms = {
+            new(271,215,333,256), new(291,206,361,204), new(296,208,364,213), new(292,212,332,158),
+            new(253,149,287,100), new(250,118,244,68), new(211,139,223,100), new(264,121,255,68),
+            new(268,156,309,109), new(281,216,338,172), new(290,223,353,261), new(291,228,348,262),
+            new(283,246,342,284), new(290,234,348,266), new(272,265,327,307), new(279,215,305,268)
+        };
+
+        // The Ward drawings use the same joints at the same pixel scale. Register
+        // their cell origins and their separately painted shield rims to the Final rig.
+        static readonly (Vector2 cellOffset, Vector3 oval)[] wardCastMounts = {
+            (new(56,0), new(336,226,44)), (new(59,0), new(352,195,168)),
+            (new(64,0), new(353,195,156)), (new(64,0), new(344,183,104)),
+            (new(54,0), new(293,148,116)), (new(57,0), new(292,111,59)),
+            (new(46,0), new(275,118,55)), (new(58,0), new(302,110,61)),
+            (new(35,1), new(306,155,122)), (new(54,2), new(343,195,116)),
+            (new(30,7), new(355,243,32)), (new(19,0), new(354,253,46)),
+            (new(11,0), new(347,274,50)), (new(24,1), new(352,253,44)),
+            (new(51,0), new(341,279,63)), (new(71,1), new(353,215,47))
+        };
+
+        static Texture2D ReadDrawing(string path)
+        {
+            var image = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            if (ImageConversion.LoadImage(image, File.ReadAllBytes(path))) return image;
+            UnityEngine.Object.DestroyImmediate(image);
+            throw new InvalidDataException(path);
+        }
+
+        static Color Over(Color front, Color back)
+        {
+            float behind = (1 - front.a) * back.a;
+            float alpha = front.a + behind;
+            if (alpha < 0.0001f) return Color.clear;
+            Color result = (front * front.a + back * behind) / alpha;
+            result.a = alpha;
+            return result;
+        }
+
+        static Color SampleDrawing(Texture2D image, Vector2 pixel)
+            => image.GetPixelBilinear(pixel.x / image.width, 1f - pixel.y / image.height);
+
+        // Bake the equipment layers at import so the body, its mirrored copy and
+        // any afterimage all sample the same mounted shield without a runtime rig.
+        static void MountCastShield(Texture2D target, bool ward)
+        {
+            var bare = ReadDrawing(BareCast);
+            Texture2D shield = null;
+            try
+            {
+                shield = ReadDrawing(ShieldInterior);
+                var pixels = target.GetPixels32();
+                float texels = target.width / 2048f;
+                for (int i = 0; i < castMounts.Length; i++)
+                {
+                    var (oval, elbow, wrist, offset) = castMounts[i];
+                    Vector2 cellOffset = Vector2.zero;
+                    if (ward) (cellOffset, oval) = wardCastMounts[i];
+                    float oldLength = !ward && i == 7 ? 81 : 75;
+                    float oldWidth = ward ? 28 : 34;
+                    float angle = oval.z * Mathf.Deg2Rad;
+                    var oldAxis = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    var oldCross = new Vector2(-oldAxis.y, oldAxis.x);
+                    var axis = (wrist - elbow).normalized;
+                    var cross = new Vector2(-axis.y, axis.x);
+                    var center = Vector2.Lerp(elbow, wrist, .48f);
+                    var swordArm = castSwordArms[i];
+                    var nearElbow = new Vector2(swordArm.x, swordArm.y);
+                    var nearArm = new Vector2(swordArm.z, swordArm.w) - nearElbow;
+                    var origin = new Vector2(i % 4 * 512, i / 4 * 512);
+                    var canvasOrigin = origin - cellOffset;
+                    var lo = (Vector2.Min(oval, center) + canvasOrigin - Vector2.one * 85) * texels;
+                    var hi = (Vector2.Max(oval, center) + canvasOrigin + Vector2.one * 85) * texels;
+                    for (int y = Mathf.FloorToInt(lo.y); y < Mathf.CeilToInt(hi.y); y++)
+                    for (int x = Mathf.FloorToInt(lo.x); x < Mathf.CeilToInt(hi.x); x++)
+                    {
+                        Vector2 point = new Vector2(x + .5f, y + .5f) / texels - canvasOrigin;
+                        Vector2 fromOld = point - (Vector2)oval;
+                        float major = Vector2.Dot(fromOld, oldAxis) / oldLength;
+                        float minor = Vector2.Dot(fromOld, oldCross) / oldWidth;
+                        Vector2 arm = point - center;
+                        const float shieldScale = 139.3213f / 333.6f;
+                        float u = 70 + Vector2.Dot(arm, cross) / shieldScale;
+                        float v = 171 + Vector2.Dot(arm, axis) / shieldScale;
+                        bool onShield = u >= 0 && u < 136 && v >= 0 && v < 340;
+                        if (!onShield && major * major + minor * minor >= 1) continue;
+                        int index = (target.height - 1 - y) * target.width + x;
+                        Color body = pixels[index];
+                        if (major * major + minor * minor < 1)
+                            body = SampleDrawing(bare, origin + point / 1.02912f + offset);
+                        if (onShield)
+                        {
+                            float bodyAlpha = body.a;
+                            body = Over(body, SampleDrawing(shield, new Vector2(u, v)));
+                            float strapY = v - 171 + 23;
+                            if (strapY >= 0 && strapY < 44)
+                            {
+                                var along = Mathf.Clamp01(Vector2.Dot(point - nearElbow, nearArm) / nearArm.sqrMagnitude);
+                                float distance = Vector2.Distance(point, nearElbow + along * nearArm);
+                                var strap = SampleDrawing(shield, new Vector2(u, 340 + strapY));
+                                strap.a *= Mathf.Lerp(1, Mathf.InverseLerp(8, 10, distance), bodyAlpha);
+                                body = Over(strap, body);
+                            }
+                        }
+                        pixels[index] = body;
+                    }
+                }
+                target.SetPixels32(pixels);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(bare);
+                if (shield != null) UnityEngine.Object.DestroyImmediate(shield);
+            }
+        }
+
         string SwordForm()
         {
             // The final aerial cast is stored with its Resources binding.
@@ -45,6 +189,11 @@ namespace KarmaPrototype.EditorTools
             string motion = Path.GetFileNameWithoutExtension(assetPath);
             string path = ReferencePath(form, motion);
             if (path != null) context.DependsOnSourceAsset(path);
+            if (assetPath == FinalCast || assetPath == WardCast)
+            {
+                context.DependsOnSourceAsset(BareCast);
+                context.DependsOnSourceAsset(ShieldInterior);
+            }
             // The thin steel highlight falls below one pixel at the gameplay camera scale.
             if (motion is "Idle" or "Move" or "Backstep" or "Guard" or "Windup" or "FollowThrough" || IsAttackSheet(motion))
             {
@@ -60,6 +209,7 @@ namespace KarmaPrototype.EditorTools
             string motion = Path.GetFileNameWithoutExtension(assetPath);
             string path = ReferencePath(form, motion);
             if (path == null) return;
+            if (assetPath == FinalCast || assetPath == WardCast) MountCastShield(texture, assetPath == WardCast);
             GradeTexture(texture, (TextureImporter)assetImporter, motion, path);
         }
 

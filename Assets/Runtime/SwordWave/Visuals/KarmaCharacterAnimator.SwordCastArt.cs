@@ -33,7 +33,7 @@ namespace KarmaPrototype
                 if (volleyDrawings.Length != 6)
                     throw new System.InvalidOperationException("Missing SW01 cast drawings for " + motionForm);
             }
-            var sprite = volleyDrawings[frame];
+            var sprite = swordCastWeight.VolleyDrawing(volleyDrawings[frame], frame);
             displayForm = motionForm;
             displayMotion = "SW01";
             picture.sprite = displaySprite = sprite;
@@ -41,14 +41,13 @@ namespace KarmaPrototype
         }
 
         const int SwordRainChestDrawing = 13;
-        const int SwordRainLiftDrawing = 14;
         Sprite[] swordRainFrames;
         void ConfigureSwordCastArt()
         {
             if (motionForm == "WaveFinal")
             {
                 swordRainFrames = KarmaArtResource.Frames("SwordWave/WaveFinal/SwordRain");
-                if (swordRainFrames.Length != SwordRainLiftDrawing || System.Array.Exists(swordRainFrames, sprite => sprite == null))
+                if (swordRainFrames.Length != SwordRainChestDrawing || System.Array.Exists(swordRainFrames, sprite => sprite == null))
                     throw new System.InvalidOperationException("Missing WaveFinal SW05 drawings");
             }
             swordCastArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + motionForm);
@@ -114,19 +113,19 @@ namespace KarmaPrototype
                 case "UltimateStart":
                     drawing = beat switch { 0 => 12, 1 => SwordRainChestDrawing, 2 => 6, 3 => 1, _ => 2 };
                     break;
-                case "UltimateAscent":  drawing = beat switch { 0 => SwordRainLiftDrawing, 1 or 2 => 3, _ => 4 }; break;
+                case "UltimateAscent":  drawing = beat < 3 ? 3 : 4; break;
                 case "UltimateHold":    drawing = 5; break;
                 case "UltimateWindup":
                     // Bring the wrist up in one arc; begin the downstroke on the last warning beat.
                     int beatsLeft = Mathf.FloorToInt(SwordBodyDuration * KarmaBootstrap.FramesPerSecond) - beat;
                     drawing = beatsLeft switch {
-                        > 7 => 5, > 5 => SwordRainChestDrawing, > 3 => SwordRainLiftDrawing, > 1 => 6,
-                        _ => SwordRainLiftDrawing
+                        > 7 => 5, > 5 => SwordRainChestDrawing, > 1 => 6,
+                        _ => SwordRainChestDrawing
                     };
                     break;
                 case "UltimateCommand": drawing = beat switch { 0 => 7, 1 => 8, _ => 9 }; break;
                 case "UltimateRecover":
-                    drawing = beat switch { < 4 => 10, 4 => SwordRainChestDrawing, 5 => SwordRainLiftDrawing, 6 => 6, _ => 1 };
+                    drawing = beat switch { < 4 => 10, 4 => SwordRainChestDrawing, 5 or 6 => 6, _ => 1 };
                     break;
                 case "UltimateLand":
                     drawing = beat switch { < 2 => 11, 2 => 1, 3 => 6, 4 => SwordRainChestDrawing, 5 => 12, _ => 0 };

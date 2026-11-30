@@ -201,7 +201,12 @@ public static class KarmaGrowthChecks
         float fight = boss.FightSeconds, health = game.Player.Health;
         var techniques = (KarmaGuardianGrowth.Technique[])Get(growth, "techniques");
         Check(techniques.Take(stage).All(x => x.Effect != null), "Every preview uses a real existing effect");
-        Check(((SpriteRenderer)Get(growth, "original")).sprite != null, "Original player effect exists");
+        var rehearsal = (SpriteRenderer)Get(growth, "original");
+        if (stage == 1 && boss.PrimaryType == Essence.SwordWave)
+            Check(rehearsal.sprite == KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_0"), "The first sword memory starts on the SW01 release drawing");
+        else
+            Check(rehearsal.sprite == KarmaArtwork.Sprite("PlayerVFX", essence == Essence.Guard ? "Barrier"
+                : essence == Essence.RisingSlash ? "Rising" : "Wave"), "Preserve the original player rehearsal for the other routes");
         var reflection = (Sprite)Get(growth, "inspectionPose");
         if (stage == 2) Check(reflection != null && reflection.texture.width >= 1024, "Second inheritance loads the guardian's weapon inspection");
         if (stage == 1) Check(KarmaArtResource.Frames("Motions12/Neutral/GrowthHesitate").Length == 3, "Neutral reaching sequence");
@@ -363,7 +368,32 @@ public static class KarmaGrowthChecks
         var bodyMaterial = body.sharedMaterial;
         var firstSword = stage == 1 && game.Enemies[0].PrimaryType == Essence.SwordWave
             ? Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/Wave") : null;
-        var basicFlight = firstSword != null ? KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_0") : null;
+        var volleyFrames = firstSword != null ? new[] {
+            KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_0"),
+            KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_3") } : null;
+        var originalEffect = (SpriteRenderer)Get(growth, "original");
+        if (stage == 3 && game.Enemies[0].PrimaryType == Essence.SwordWave)
+        {
+            var hints = (SpriteRenderer[])Get(growth, "ultimateHints");
+            foreach (var hint in hints)
+                Check(hint.sprite == KarmaArtwork.Sprite("SwordBossVFX", "SW05_HeavyJudgementSword_optional")
+                    && hint.sharedMaterial == KarmaArtResource.Load<Material>("SwordWave/SW05/SW05CrimsonBlade"),
+                    "The ultimate foreshadows the combat rain blade");
+            var order = game.Player.Essences.PersonalizationOrder;
+            for (int i = 0; i < order.Count; i++)
+            {
+                var demo = demos[i];
+                if (order[i] == Essence.RisingSlash)
+                    Check(demo.sprite == KarmaArtwork.Sprite("SwordBossVFX", "SW03_RisingBlade_v7")
+                        && demo.sharedMaterial == KarmaArtResource.Load<Material>("SwordWave/SW03/KarmaSwordRisePolish"), "SW03 ground blade artwork");
+                if (order[i] == Essence.Guard)
+                {
+                    var dome = growth.GetComponentInChildren<KarmaSwordWardVfx>();
+                    Check(demo.forceRenderingOff && dome != null && (SpriteRenderer)Get(dome, "previewCue") == demo
+                        && dome.GetComponentsInChildren<MeshRenderer>().Length == 2, "SW04 previews the combat ward shell and rim");
+                }
+            }
+        }
         var halo = (SpriteRenderer)Get(growth, "inheritedHalo");
         if (stage == 1 && game.Enemies[0].PrimaryType == Essence.Guard)
             Check(halo != null && game.Enemies[0].AutoShieldActive, "The guard shield remains active during its visual introduction");
@@ -413,9 +443,11 @@ public static class KarmaGrowthChecks
                 Check(halo.color.a == 0, "The inherited shield is invisible on the neutral guardian");
             if (halo != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
                 Check(halo.color == (Color)Get(growth, "haloColor"), "The normal shield is restored before the signature");
+            if (firstSword != null && originalEffect.enabled)
+                Check(volleyFrames.Contains(originalEffect.sprite), "First rehearsal uses the current SW01 projectile");
             if (firstSword != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
             {
-                Check(basicFlight != null && demos[0].sprite == basicFlight, "First sword inheritance fires the basic ranged drawing");
+                Check(demos[0].sprite != null && volleyFrames.Contains(demos[0].sprite), "First sword inheritance fires the current SW01 projectile");
                 Check(body.sprite == firstSword.idle || body.sprite.texture == firstSword.poses[0].texture,
                     "First sword demonstration uses the full-size basic attack body");
             }

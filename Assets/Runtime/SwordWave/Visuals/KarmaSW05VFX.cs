@@ -28,14 +28,26 @@ namespace KarmaPrototype
         float chargeAge, chargeSeconds;
         public SpriteRenderer Sword => sigil;
 
-        public static void ApplySword(SpriteRenderer renderer, Vector2 size, Vector2 velocity)
+        internal static Sprite SwordDrawing
         {
-            if (judgementSword == null) judgementSword = KarmaArtwork.Sprite("SwordBossVFX", "SW05_HeavyJudgementSword_optional");
-            if (judgementSword == null) throw new System.InvalidOperationException("Missing SW05 judgement sword artwork");
-            renderer.sprite = judgementSword;
+            get
+            {
+                if (judgementSword == null) judgementSword = KarmaArtwork.Sprite("SwordBossVFX", "SW05_HeavyJudgementSword_optional");
+                if (judgementSword == null) throw new System.InvalidOperationException("Missing SW05 judgement sword artwork");
+                return judgementSword;
+            }
+        }
+        internal static void ApplySwordArtwork(SpriteRenderer renderer)
+        {
+            renderer.sprite = SwordDrawing;
             if (crimsonBlade == null) crimsonBlade = KarmaArtResource.Load<Material>("SwordWave/SW05/SW05CrimsonBlade");
             if (crimsonBlade == null) throw new System.InvalidOperationException("Missing SW05 crimson blade material");
             renderer.sharedMaterial = crimsonBlade;
+        }
+
+        public static void ApplySword(SpriteRenderer renderer, Vector2 size, Vector2 velocity)
+        {
+            ApplySwordArtwork(renderer);
             renderer.flipX = renderer.flipY = false;
             // The opaque weapon (not its transparent aura) occupies the
             // same long/transverse rectangle that the existing planner reserves.

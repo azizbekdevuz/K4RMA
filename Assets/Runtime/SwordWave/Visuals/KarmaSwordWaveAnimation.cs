@@ -37,6 +37,7 @@ namespace KarmaPrototype
             return sprite;
         }
         internal static Sprite BasicFlightDrawing => Frame(1, FlightDrawings[0]);
+        internal static Sprite VolleyFlightDrawing(int beat) => Frame(1, FlightDrawings[beat % FlightDrawings.Length]);
         void Initialize(KarmaGame director, KarmaEnemy enemy, SpriteRenderer renderer)
         {
             game = director; owner = enemy; picture = renderer; pattern = enemy.CurrentPattern;
@@ -288,7 +289,6 @@ namespace KarmaPrototype
             ["WaveFinal/SwordRain_14"] = (new(59.51349f, 46.91923f), new(76.69966f, 58.93998f), new(93.88583f, 70.96074f)),
             ["WaveFinal/SwordRain_15"] = (new(34.07f, 50.46f), new(17.48f, 63.07f), new(1.35f, 76.71f)),
             ["WaveFinal/SwordRain_16"] = (new(44.34f, 55.33f), new(63.63f, 62.71f), new(84.28f, 68.13f)),
-            ["WaveFinal/SwordRain_17"] = (new(48f, 40.875f), new(39.75f, 21.1875f), new(33.1635f, 1.6407f)),
             ["Wave/FollowThrough_00"] = (new(63.875f, 60.375f), new(73.125f, 69.000f), new(81.500f, 78.000f)),
             ["Wave/FollowThrough_01"] = (new(56.750f, 63.375f), new(62.125f, 74.750f), new(66.500f, 86.250f)),
             ["Wave/FollowThrough_02"] = (new(42.375f, 68.250f), new(34.500f, 78.625f), new(26.125f, 88.125f)),

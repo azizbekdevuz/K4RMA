@@ -20,6 +20,7 @@ namespace KarmaPrototype
         static readonly float[] Knee = { 0, 0.006f, 0.012f, 0.010f, 0.024f, 0.016f, 0.006f, 0, 0.006f };
         readonly Sprite[,] drawings = new Sprite[2, Lean.Length];
         readonly Sprite[] basicDrawings = new Sprite[6];
+        readonly Sprite[] volleyDrawings = new Sprite[4];
         KarmaSwordBasicArt art;
         KarmaSwordBasicArt basicArt;
         SpriteRenderer picture;
@@ -57,7 +58,7 @@ namespace KarmaPrototype
             if (frame == 0 || frame == 7) return art.poses[frame];
             int variant = heavy ? 1 : 0;
             if (drawings[variant, frame] != null) return drawings[variant, frame];
-            return drawings[variant, frame] = CreateDrawing(art.poses[frame], frame, heavy, 1);
+            return drawings[variant, frame] = CreateDrawing(art.poses[frame], p => Point(p, frame, heavy));
         }
 
         // The basic down-point is steeper than SW01/SW02. Open the body sooner
@@ -71,10 +72,32 @@ namespace KarmaPrototype
         {
             if (phase == 7) return basicArt.poses[frame];
             if (basicDrawings[frame] != null) return basicDrawings[frame];
-            return basicDrawings[frame] = CreateDrawing(basicArt.poses[frame], phase, false, BasicStrength(phase));
+            return basicDrawings[frame] = CreateDrawing(basicArt.poses[frame], p => BasicPoint(p, phase));
         }
 
-        Sprite CreateDrawing(Sprite source, int frame, bool heavy, float strengthScale)
+        // Centre of the two planted boots, in standing heights from the authored pivot.
+        static readonly float[] VolleyStanceCentre = { 0.208f, 0.115f, 0.145f, 0.090f };
+        internal Sprite VolleyDrawing(Sprite source, int frame)
+        {
+            // The preparatory and recovery drawings already have the standing proportions.
+            if (frame >= volleyDrawings.Length) return source;
+            if (volleyDrawings[frame] != null) return volleyDrawings[frame];
+            float centre = height * VolleyStanceCentre[frame];
+            return volleyDrawings[frame] = CreateDrawing(source, point =>
+            {
+                float y = point.y / height;
+                float belowBelt = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.20f, 0.50f, y));
+                float side = Mathf.Clamp((point.x - centre) / (height * 0.21f), -1, 1);
+                // Translate each boot rigidly along the floor. The narrowing fades through
+                // the skirt and the shorter visible shin tapers into the original knee.
+                point.x -= side * height * 0.109f * belowBelt;
+                float aboveAnkle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.09f, 0.27f, y));
+                point.y -= height * 0.053f * aboveAnkle * belowBelt;
+                return point;
+            });
+        }
+
+        static Sprite CreateDrawing(Sprite source, System.Func<Vector2, Vector2> posePoint)
         {
             Sprite result = Instantiate(source);
             result.name = source.name; result.hideFlags = HideFlags.HideAndDontSave;
@@ -100,7 +123,7 @@ namespace KarmaPrototype
             {
                 for (int i = 0; i < grid.Length; i++)
                 {
-                    positions[i] = Point((grid[i] - source.pivot) / source.pixelsPerUnit, frame, heavy, strengthScale);
+                    positions[i] = posePoint((grid[i] - source.pivot) / source.pixelsPerUnit);
                     textureCoordinates[i] = new Vector2((source.rect.x + grid[i].x) / source.texture.width,
                         (source.rect.y + grid[i].y) / source.texture.height);
                 }
@@ -127,6 +150,8 @@ namespace KarmaPrototype
             foreach (var sprite in drawings)
                 if (sprite != null) Destroy(sprite);
             foreach (var sprite in basicDrawings)
+                if (sprite != null) Destroy(sprite);
+            foreach (var sprite in volleyDrawings)
                 if (sprite != null) Destroy(sprite);
         }
     }

@@ -211,6 +211,30 @@ namespace KarmaPrototype
                 if (!usedHalfHealthUltimate) usedHalfHealthUltimate = true;
                 else usedQuarterHealthUltimate = true;
             }
+            static readonly string[] landingLines = {
+                "솟구친 힘으로 네가 선 땅까지 벨 수 있군.", "내려설 곳은 정했다. 그 자리에 있겠느냐?"
+            };
+            static readonly string[] pursuitLines = {
+                "이제 공중에 뜬 너까지 따라 벨 수 있다.", "길을 정했다. 이 칼길로 단숨에 오른다."
+            };
+            static readonly string[] risingWaveLines = {
+                "내 칼 앞이라면 이제 멀리 있어도 닿는다.", "등을 돌릴 틈은 없겠군. 앞쪽에 힘을 다 싣겠다."
+            };
+            static readonly string[] barrierLines = {
+                "이젠 막을 두르고 뛴다. 착지하면 막이 깨지지.", "내가 내려선 자리에서 방벽이 파편으로 튄다."
+            };
+            static readonly string[] crossingLines = {
+                "이제 허공을 디딜 때마다 새 칼길이 열린다.", "선이 멎는 순간, 나는 그 길을 가른다."
+            };
+            public override string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => attack switch
+            {
+                EnemyAttack.UP01 when latest == Essence.RisingSlash => landingLines,
+                EnemyAttack.UP02 when latest == Essence.RisingSlash => pursuitLines,
+                EnemyAttack.UP03 when latest == Essence.SwordWave => risingWaveLines,
+                EnemyAttack.UP01 or EnemyAttack.UP02 when latest == Essence.Guard => barrierLines,
+                EnemyAttack.UP05 when final => crossingLines,
+                _ => null
+            };
             public override bool IsUltimate(EnemyAttack attack) { return attack == EnemyAttack.UP05; }
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {

@@ -68,6 +68,30 @@ namespace KarmaPrototype
                 if (owned.Count == 3) result.Add(EnemyAttack.GD05);
                 return result;
             }
+            static readonly string[] shieldLines = {
+                "나도 막을 세웠다. 가벼운 칼로는 못 깬다.", "다시 둘렀다. 내 강타를 받아칠 수 있겠느냐?"
+            };
+            static readonly string[] heavyStrikeLines = {
+                "방패로도 칠 수 있군. 한껏 당겼다 놓는다.", "힘을 다 싣는 순간만큼은 나도 멈출 수 없다."
+            };
+            static readonly string[] thrownShieldLines = {
+                "방패도 날릴 수 있군. 돌아오는 길까지 내 공격이다.", "되받아칠 테냐? 내 방패가 나를 겨누겠군."
+            };
+            static readonly string[] groundRuptureLines = {
+                "방패를 내리찍으니 앞쪽 땅이 솟는구나.", "내 발치부터 갈라진다. 먼 곳이 가장 높이 솟지."
+            };
+            static readonly string[] domeLines = {
+                "이젠 너까지 가둘 수 있다. 그 안에서 버텨 보아라.", "내 방패를 피하며 버티면 이 결계도 끝이 난다."
+            };
+            public override string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => attack switch
+            {
+                EnemyAttack.GD01 when latest == Essence.Guard => shieldLines,
+                EnemyAttack.GD02 when latest == Essence.Guard => heavyStrikeLines,
+                EnemyAttack.GD03 when latest == Essence.SwordWave => thrownShieldLines,
+                EnemyAttack.GD04 when latest == Essence.RisingSlash => groundRuptureLines,
+                EnemyAttack.GD05 when final => domeLines,
+                _ => null
+            };
             public override bool IsUltimate(EnemyAttack attack) { return attack == EnemyAttack.GD05; }
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {

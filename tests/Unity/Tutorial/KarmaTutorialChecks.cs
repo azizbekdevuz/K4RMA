@@ -254,7 +254,7 @@ public static class KarmaTutorialChecks
             Check(string.IsNullOrEmpty(tutorial.BlockedMessage), "Completion clears blocked warning " + lesson);
         }
         Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && game.Player.Position.x < 25 && Time.timeScale == 0, "Final advice starts immediately after all training in the master room");
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {
             Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && !string.IsNullOrEmpty(tutorial.Speech),
                 "Each page of the master's final advice waits for confirmation");

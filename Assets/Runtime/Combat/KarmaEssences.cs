@@ -51,7 +51,7 @@ namespace KarmaPrototype
         public void TryUse(Essence e)
         {
             if (!game.AllowsPlayerActions || game.Tutorial != null && !game.Tutorial.Learned(e) || player.ControlLocked || !HasActive(e) || Cooldown(e) > 0) return;
-            if (game.IsCombat && game.StageIndex == 0)
+            if (game.IsCombat)
                 foreach (var enemy in game.Enemies)
                     if (enemy != null && enemy.Alive) enemy.ObservePlayerSkill(e);
             var c = game.Config;

@@ -75,6 +75,7 @@ namespace KarmaPrototype
             var inherited = game.Player.Essences.PersonalizationOrder;
             if (inherited.Count == 3 && behavior.IsUltimate(selected))
                 KarmaGuardianGrowth.RecallMastery(game, this, animator);
+            SpeakLearnedCast(selected);
             yield return behavior.Execute(selected);
             if (!Active) yield break;
             ClearPatternObjects();

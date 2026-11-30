@@ -11,7 +11,7 @@ namespace KarmaPrototype
         bool cinematicSkipNeedsRelease;
         public bool CanSkipCinematic => !Paused && !SettingsOpen
             && (Phase == RunPhase.Tutorial && Tutorial != null && Tutorial.Step != KarmaTutorialStep.Fade
-                || Phase == RunPhase.Transition && CurrentEncounterPrompt != EncounterPrompt.WaitForRelease
+                || Phase == RunPhase.Transition && (!guardianInheriting || transitionLeft > GrowthReturnDuration)
                 || Phase == RunPhase.Ending && !endingSkipping);
         public float CinematicSkipProgress => CanSkipCinematic
             ? Mathf.Clamp01(cinematicSkipHeld / CinematicSkipHoldSeconds) : 0;

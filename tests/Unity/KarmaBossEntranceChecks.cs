@@ -52,7 +52,7 @@ public static class KarmaBossEntranceChecks
         InputSystem.QueueStateEvent(keyboard, held ? new KeyboardState(UnityEngine.InputSystem.Key.Space) : new KeyboardState());
         await Until(() => keyboard.spaceKey.isPressed == held);
     }
-    static async Task Encounter(Keyboard keyboard, Essence[] order, float duration, string expected)
+    static async Task Encounter(Keyboard keyboard, Essence[] order, string expected)
     {
         game.StartRun();await Task.Delay(100);
         if(order.Length>1)
@@ -71,19 +71,17 @@ public static class KarmaBossEntranceChecks
         await Until(()=>game.GuardianInheriting);
         var enemy=game.Enemies[0];
         Check(ReferenceEquals(Get(hud,"entranceBoss"),enemy),"real transition hooks correct boss");
-        Check((float)Get(hud,"entranceDuration")==duration,"first/repeat duration");
         Check((string)Get(hud,"entranceName")==expected,"inheritance-specific name: "+expected);
         var primary=order[0];
         var expectedColor=primary==Essence.SwordWave?new Color32(114,191,255,255)
             :primary==Essence.RisingSlash?new Color32(255,119,113,255):new Color32(242,207,99,255);
         Check(((Color32)(Color)Get(hud,"entranceAccent")).Equals(expectedColor),"primary blue/red/yellow accent");
         Check(!((string)Get(hud,"entranceName")).Contains("<color"),"Korean title remains plain white text");
-        float at=(float)Get(hud,"entranceAt");
         float fight=enemy.FightSeconds;
-        game.TogglePause();Check(!game.Paused,"existing transition pause policy unchanged");
+        game.TogglePause();Check(game.Paused,"The transition can be paused");game.TogglePause();
         // The card now follows the growth action. Hold Space during its reveal,
         // before the independent transition-ready clock enables confirmation.
-        await Until(() => Time.time - at >= Mathf.Min(0.45f, duration * 0.4f));
+        await Until(() => (float)PromptProperty("GrowthReturnProgress") >= 0.4f);
         Check(enemy.FightSeconds == fight, "Boss AI remains idle behind reveal");
         var style = (GUIStyle)Get(hud, "entranceTitle");
         Check(style != null && style.font != null && style.font.HasCharacter('형'), "Korean font present");
@@ -124,13 +122,13 @@ public static class KarmaBossEntranceChecks
             Time.captureDeltaTime = 1f / 30;
             game=UnityEngine.Object.FindAnyObjectByType<KarmaGame>();hud=game.GetComponent<KarmaHUD>();
             foreach(var type in new[]{Essence.RisingSlash,Essence.SwordWave,Essence.Guard})
-                await Encounter(keyboard, new[]{type},2.8f,KarmaPatternCatalog.Name(type)+"형");
-            await Encounter(keyboard, new[]{Essence.RisingSlash,Essence.SwordWave},.9f,"상승베기형 : 검기 계승");
-            await Encounter(keyboard, new[]{Essence.RisingSlash,Essence.SwordWave,Essence.Guard},.9f,"상승베기형 : 검기·방어 계승");
-            await Encounter(keyboard, new[]{Essence.SwordWave,Essence.Guard},.9f,"검기형 : 방어 계승");
-            await Encounter(keyboard, new[]{Essence.SwordWave,Essence.Guard,Essence.RisingSlash},.9f,"검기형 : 방어·상승베기 계승");
-            await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash},.9f,"방어형 : 상승베기 계승");
-            await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash,Essence.SwordWave},.9f,"방어형 : 상승베기·검기 계승");
+                await Encounter(keyboard, new[]{type},KarmaPatternCatalog.Name(type)+"형");
+            await Encounter(keyboard, new[]{Essence.RisingSlash,Essence.SwordWave},"상승베기형 : 검기 계승");
+            await Encounter(keyboard, new[]{Essence.RisingSlash,Essence.SwordWave,Essence.Guard},"상승베기형 : 검기·방어 계승");
+            await Encounter(keyboard, new[]{Essence.SwordWave,Essence.Guard},"검기형 : 방어 계승");
+            await Encounter(keyboard, new[]{Essence.SwordWave,Essence.Guard,Essence.RisingSlash},"검기형 : 방어·상승베기 계승");
+            await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash},"방어형 : 상승베기 계승");
+            await Encounter(keyboard, new[]{Essence.Guard,Essence.RisingSlash,Essence.SwordWave},"방어형 : 상승베기·검기 계승");
             // Same direct room-loading path used by existing isolated practice tools.
             game.StartRun();game.Player.Essences.Preview(Essence.Guard);game.Player.Essences.Confirm(out _);
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,1);

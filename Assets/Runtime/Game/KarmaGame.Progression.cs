@@ -173,7 +173,6 @@ namespace KarmaPrototype
             // The reveal follows the action; a fresh Space press/release still
             // starts combat, so a held Jump cannot escape the transition.
             transitionLeft = guardianGrowth.Duration + GrowthReturnDuration;
-            GetComponent<KarmaHUD>().BeginBossEntrance(Enemies[0], guardianGrowth.Duration);
         }
 
         Sprite LoadNextGuardian()
@@ -194,6 +193,7 @@ namespace KarmaPrototype
             GameCamera.orthographicSize = cameraSize;
             Phase = RunPhase.Transition;
             guardianInheriting = true;
+            GetComponent<KarmaHUD>().BeginBossEntrance(Enemies[0]);
             return fallenAppearance;
         }
 
@@ -202,9 +202,9 @@ namespace KarmaPrototype
             if (!guardianInheriting) LoadNextGuardian();
             if (guardianGrowth != null) guardianGrowth.Finish();
             guardianGrowth = null;
-            transitionLeft = 0;
-            CurrentEncounterPrompt = EncounterPrompt.WaitForRelease;
-            AdvanceEncounterPrompt();
+            // Play the same camera return and title reveal as a completed inheritance.
+            transitionLeft = GrowthReturnDuration;
+            CurrentEncounterPrompt = EncounterPrompt.BossName;
         }
 
         internal bool EncounterPromptReady => GuardianInheriting && transitionLeft <= 0;

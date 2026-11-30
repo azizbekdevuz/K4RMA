@@ -97,7 +97,7 @@ namespace KarmaPrototype
             if (guardianShot)
             {
                 PlayerOpacity = Mathf.SmoothStep(0, 1, game.GrowthReturnProgress);
-                GuardianOpacity = Mathf.SmoothStep(0, 1, Mathf.Clamp01(shotAge / 0.5f));
+                GuardianOpacity = game.EncounterPromptReady ? 1 : Mathf.SmoothStep(0, 1, Mathf.Clamp01(shotAge / 0.5f));
             }
             else
             {

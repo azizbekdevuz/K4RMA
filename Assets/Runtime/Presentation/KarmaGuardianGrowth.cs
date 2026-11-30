@@ -232,19 +232,12 @@ namespace KarmaPrototype
             }
             if (Stage == 3)
             {
-                DrawMastery(t);
-                if (animator.MotionForm == "RiseFinal")
+                if (animator.MotionForm == "RiseFinal") DrawRisingMastery(t);
+                else
                 {
-                    if (t < FirstStroke)
-                        animator.ShowRisingMasteryStance(t - MasterStance);
-                    else if (t < HintStart)
-                    {
-                        int stroke = Mathf.Min(2, Mathf.FloorToInt((t - FirstStroke) / StrokeLength));
-                        animator.ShowRisingMasteryStroke(order[stroke], t - FirstStroke - stroke * StrokeLength);
-                    }
-                    else animator.ShowRisingMasteryFinish(t - HintStart, CurrentBeat == Beat.Ready);
+                    DrawMastery(t);
+                    if (techniques[0].PresentBody == null) animator.ShowGrowthMotion("GrowthMastery", false, t - Revived);
                 }
-                else if (techniques[0].PresentBody == null) animator.ShowGrowthMotion("GrowthMastery", false, t - Revived);
                 return;
             }
             if (t < Observed)
@@ -499,6 +492,35 @@ namespace KarmaPrototype
         {
             techniques[0].PresentBody?.Invoke(CurrentBeat, order[techniqueIndex], progress, CurrentAttempt, fallenBody);
         }
+        void DrawRisingMastery(float t)
+        {
+            // Use the return beat for the last landing so all three skill clips
+            // can play their native 12 FPS frames before the ultimate hint.
+            const float castDuration = 15 * KarmaBootstrap.Step;
+            if (t < FirstStroke)
+            {
+                CurrentBeat = Beat.TakeStance;
+                animator.GrowthPose("Idle", false, Vector2.zero);
+                return;
+            }
+            if (t < FirstStroke + 3 * castDuration)
+            {
+                CurrentBeat = Beat.Combine;
+                float elapsed = t - FirstStroke;
+                int index = Mathf.FloorToInt(elapsed / castDuration);
+                techniques[index].PresentCast(demonstrations[index], elapsed - index * castDuration, facing);
+                return;
+            }
+            if (t >= HintStart && t < HintEnd)
+            {
+                CurrentBeat = Beat.Foreshadow;
+                animator.PresentRisingMasteryHint(ultimateHints[0], t - HintStart);
+                return;
+            }
+            CurrentBeat = t < HintStart ? Beat.Combine : Beat.Ready;
+            animator.GrowthPose("Idle", false, Vector2.zero);
+        }
+
         void DrawMastery(float t)
         {
             CurrentBeat = Beat.Combine;

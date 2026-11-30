@@ -245,7 +245,7 @@ namespace KarmaPrototype
                 if (essence == Essence.Guard)
                     return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
                         KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…")
-                        { PresentCast = owner.animator.PresentRisingLeap };
+                        { PresentCast = owner.animator.PresentRisingWardLeap };
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.")

@@ -227,17 +227,6 @@ namespace KarmaPrototype
             if (ShortcutButton(new Rect(440, 500, 400, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
             if (ShortcutButton(new Rect(440, 575, 400, 55), "환경설정", KarmaAction.Settings)) game.OpenSettings();
         }
-        void StageTransitionScreen()
-        {
-            if (!game.GuardianInheriting) return;
-            if (DrawBossEntrance()) return;
-
-            string guardian = GuardianEncounterTitle(game.Player.Essences.PersonalizationOrder);
-            Label(300, 594, 680, 35, guardian, centered);
-            if (game.AwaitingBossNameConfirmation)
-                KeyPrompt(new Rect(300, 645, 680, 30), 16, true, KarmaAction.DialogueConfirm, "  전투 시작");
-        }
-
         void PlayerDefeatScreen()
         {
             float alpha = game.DefeatLineAlpha;

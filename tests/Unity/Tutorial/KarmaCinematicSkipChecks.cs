@@ -205,16 +205,39 @@ public static class KarmaCinematicSkipChecks
             float health = game.Player.Health;
             if (i == 1)
                 await Until(() => game.GuardianInheriting, "Guardian inheritance did not start");
+            await Keys();
             await Keys(Key.F);
-            await Until(() => game.CinematicSkipProgress > 0.1f, "Stage hold gauge did not advance");
             if (i == 0)
             {
+                await Until(() => game.CinematicSkipProgress > 0.1f, "Stage hold gauge did not advance");
                 await Keys();
                 Check(game.Phase == RunPhase.Transition && game.CinematicSkipProgress == 0,
                     "A short press leaves the stage cinematic playing");
                 await Keys(Key.F);
             }
-            await Until(() => game.Phase == RunPhase.Combat, "Stage skip did not resume combat");
+            await Until(() => !game.CanSkipCinematic, "Stage " + (i + 1) + " skip did not reach the boss name");
+            var returnProgress = typeof(KarmaGame).GetProperty("GrowthReturnProgress", Fields);
+            var ready = typeof(KarmaGame).GetProperty("AwaitingBossNameConfirmation", Fields);
+            await Until(() => (float)returnProgress.GetValue(game) > 0, "Camera return did not start after F");
+            Check((float)returnProgress.GetValue(game) < 1 && !(bool)ready.GetValue(game),
+                "Skipping plays the camera return before enabling Space");
+            var hud = game.GetComponent<KarmaHUD>();
+            var reveal = typeof(KarmaHUD).GetProperty("NameReveal", Fields);
+            await Until(() => (float)reveal.GetValue(hud) > 0, "Boss title reveal did not start");
+            Check((float)reveal.GetValue(hud) < 1, "The skipped title animates through a partial reveal");
+            await Until(() => (bool)ready.GetValue(game), "Space prompt missing after title reveal");
+            Check(game.Phase == RunPhase.Transition && game.GuardianInheriting && game.Enemies[0].FightSeconds == 0,
+                "The revealed boss waits on the existing name screen while F stays held");
+            var title = (string)typeof(KarmaHUD).GetField("entranceName", Fields).GetValue(hud);
+            float opacity = (float)typeof(KarmaHUD).GetProperty("CombatHudOpacity", Fields).GetValue(hud);
+            Check((bool)typeof(KarmaGame).GetProperty("AwaitingBossNameConfirmation", Fields).GetValue(game)
+                && title.StartsWith(KarmaPatternCatalog.TypeName(game.Player.Essences.PersonalizationOrder))
+                && Mathf.Approximately(opacity, 1), "The usual boss name and confirmation prompt are fully revealed");
+            await Keys();
+            await Keys(Key.Space);
+            Check(game.Phase == RunPhase.Transition, "Holding Space keeps combat idle");
+            await Keys();
+            await Until(() => game.Phase == RunPhase.Combat, "Space release did not start the next fight");
             Check(game.StageIndex == i + 1 && game.Enemies.Count == 1 && game.Enemies[0].Alive
                 && game.Player.Essences.Count == i + 1 && game.Player.Essences.PersonalizationOrder[i] == choices[i]
                 && game.Player.Health == health && !game.GuardianInheriting && !game.CanSkipCinematic,

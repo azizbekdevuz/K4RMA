@@ -220,6 +220,9 @@ namespace KarmaPrototype
             static readonly string[] risingWaveLines = {
                 "내 칼 앞이라면 이제 멀리 있어도 닿는다.", "등을 돌릴 틈은 없겠군. 앞쪽에 힘을 다 싣겠다."
             };
+            static readonly string[] guardEmpoweredStrikeLines = {
+                "막는 힘을 칼에 실으니 한 칼로 밀어낼 수 있군.", "내가 파고드는 순간, 네 칼로 받아칠 수 있겠느냐?"
+            };
             static readonly string[] barrierLines = {
                 "이젠 막을 두르고 뛴다. 착지하면 막이 깨지지.", "내가 내려선 자리에서 방벽이 파편으로 튄다."
             };
@@ -231,6 +234,7 @@ namespace KarmaPrototype
                 EnemyAttack.UP01 when latest == Essence.RisingSlash => landingLines,
                 EnemyAttack.UP02 when latest == Essence.RisingSlash => pursuitLines,
                 EnemyAttack.UP03 when latest == Essence.SwordWave => risingWaveLines,
+                EnemyAttack.GroundStrike when latest == Essence.Guard => guardEmpoweredStrikeLines,
                 EnemyAttack.UP01 or EnemyAttack.UP02 when latest == Essence.Guard => barrierLines,
                 EnemyAttack.UP05 when final => crossingLines,
                 _ => null
@@ -240,13 +244,15 @@ namespace KarmaPrototype
             {
                 if (essence == Essence.Guard)
                     return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
-                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…");
+                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…")
+                        { PresentCast = owner.animator.PresentRisingLeap };
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
-                        KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.");
+                        KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.")
+                        { PresentCast = owner.animator.PresentRisingWave };
                 return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
                     KarmaRisingArt.Get("Slash"), KarmaGuardianGrowth.Motion.Dash, new Vector2(4.5f, 5), copy: "Rising")
-                    { FaceInIdle = new Vector2(0.713f, 0.723f) };
+                    { FaceInIdle = new Vector2(0.713f, 0.723f), PresentCast = owner.animator.PresentRisingLeap };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaRisingArt.Get("Shield"),

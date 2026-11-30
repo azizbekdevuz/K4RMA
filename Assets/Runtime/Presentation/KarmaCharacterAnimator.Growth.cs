@@ -119,7 +119,7 @@ namespace KarmaPrototype
             picture.transform.localRotation = Quaternion.Euler(0, 0,
                 -3 * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 1.5f, elapsed)));
             picture.color = pictureColor;
-            DrawMotion(motionForm, "Victory", elapsed);
+            DrawMotion(motionForm, motionForm == "Neutral" ? "Idle" : "Victory", elapsed);
             CurrentPose = "Victory/" + pose;
         }
 

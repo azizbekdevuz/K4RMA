@@ -38,7 +38,15 @@ namespace KarmaPrototype
             string form = motionForm;
             string motion;
             if (sheet == "Ward") motion = GuardBodyMotion(action, attack, moved, ref form);
-            else if (action == "Stunned") motion = "Stun";
+            else if (action == "Stunned")
+            {
+                if (sheet == "Rise")
+                {
+                    DrawMotion(form, "Stun", KarmaBootstrap.Step);
+                    return;
+                }
+                motion = "Stun";
+            }
             else if (Time.time < hurtUntil) motion = "Hurt";
             else if (sheet == "Wave") motion = SwordBodyMotion(action, attack, moved);
             else if (sheet == "Rise")

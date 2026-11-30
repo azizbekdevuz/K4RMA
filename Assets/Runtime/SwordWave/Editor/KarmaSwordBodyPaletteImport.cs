@@ -28,11 +28,11 @@ namespace KarmaPrototype.EditorTools
 
         static string ReferencePath(string form, string motion)
         {
-            if (form == null || motion is "GroundShieldInside" or "Wave_SW02_Transitions") return null;
+            if (form == null || motion is "FinalDefeat" or "GroundShieldInside" or "Wave_SW02_Transitions") return null;
             return "Assets/Arts/Reference/" + form + "_Idle.png";
         }
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         static bool IsAttackSheet(string motion) => motion is "BasicDowncut" or "RangedFootwork" or "SW01Cast"
             or "CastDowncut" or "SW02Downcut" or "CastWindup" or "GroundLift" or "GroundReverse"

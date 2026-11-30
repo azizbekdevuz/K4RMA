@@ -107,6 +107,15 @@ public static class KarmaRisingPlayChecks
                 if (Array.IndexOf(order, Essence.SwordWave) >= 0)
                     pose("Recover", EnemyAttack.UP03, false, "Idle");
                 pose("Stunned", EnemyAttack.UP01, false, "Hurt");
+                string stunForm = KarmaArtwork.GuardianFormName(order);
+                animator.Hurt();
+                for (int tick = 0; tick < 9; tick++)
+                {
+                    Set(animator, "motionStarted", Time.time - tick * KarmaBootstrap.Step);
+                    animator.GuardianPose("Stunned", EnemyAttack.UP01, false, false);
+                    Check(renderer.sprite == Frames(stunForm, "Stun")[1], stunForm + " holds its crouched stun drawing");
+                }
+                Set(animator, "hurtUntil", 0f);
                 animator.transform.position += Vector3.right * 0.2f;
                 pose("Approach", EnemyAttack.UP01, false, "Dash");
                 pose("Approach", EnemyAttack.UP01, false, "Idle");
@@ -190,6 +199,9 @@ public static class KarmaRisingPlayChecks
     {
         var frames = Frames(form, motion);
         var ground = landing == null ? Array.Empty<Sprite>() : Frames(form, landing);
+        bool armoredDrop = landing == "UP01Landing" && (form == "RiseFinal" || form == "RiseWard");
+        var drop = armoredDrop ? Frames(form, "UP01") : Array.Empty<Sprite>();
+        var descending = new System.Collections.Generic.List<int>();
         Check(frames.Length >= 2 && (landing == null || ground.Length > 0), form + "/" + motion + " resources");
         var observed = new System.Collections.Generic.List<int>();
         var landed = new System.Collections.Generic.List<int>();
@@ -209,6 +221,9 @@ public static class KarmaRisingPlayChecks
                 try
                 {
                     int frame = Array.IndexOf(frames, renderer.sprite);
+                    int dropFrame = Array.IndexOf(drop, renderer.sprite);
+                    if (dropFrame >= 0 && (descending.Count == 0 || descending[descending.Count - 1] != dropFrame))
+                        descending.Add(dropFrame);
                     if (enemy.Position.y > KarmaSpace.GuardianGroundY + 0.05f)
                     {
                         Check(effects.Find("Guardian motion slash") == null, form + "/" + motion + " has no airborne foot sweep");
@@ -241,6 +256,9 @@ public static class KarmaRisingPlayChecks
             Check(observed[i] == 0 || observed[i] > observed[i-1], form + "/" + motion + " forward playback");
         if (landing != null)
             Check(landed.Count > 0 && landed[0] == 0 && landed.SequenceEqual(landed.OrderBy(i => i)), form + "/" + landing + " landing playback");
+        if (armoredDrop)
+            Check(descending.SequenceEqual(new[] { 0, 1, 2 }) && landed.SequenceEqual(new[] { 0, 1 }),
+                form + "/" + motion + " descent " + string.Join(",", descending) + " and ground strike " + string.Join(",", landed));
     }
 
     static async Task CheckCrossingEffects(SpriteRenderer renderer, string form)
@@ -304,10 +322,16 @@ public static class KarmaRisingPlayChecks
             enemy.transform.position = new Vector3(16, KarmaSpace.GuardianGroundY, 0);
             body.position = game.Player.transform.position = new Vector2(39, KarmaSpace.Units(4));
             Force(EnemyAttack.UP02);
-            await ObserveClip(renderer, form, "UP02");
+            bool armored = Array.IndexOf(order, Essence.Guard) >= 0;
+            await ObserveClip(renderer, form, "UP02", armored ? "UP01Landing" : null);
             EnemyAttack drop = Array.IndexOf(order, Essence.Guard) >= 0 ? EnemyAttack.UP04 : EnemyAttack.UP01;
             Force(drop, KarmaSpace.Units(4));
-            await ObserveClip(renderer, form, drop.ToString(), drop == EnemyAttack.UP01 ? "UP01Landing" : "Landing");
+            await ObserveClip(renderer, form, "UP01", "UP01Landing");
+            if (armored)
+            {
+                Force(EnemyAttack.UP01, KarmaSpace.Units(4));
+                await ObserveClip(renderer, form, "UP01", "UP01Landing");
+            }
             if (Array.IndexOf(order, Essence.SwordWave) >= 0)
             {
                 Force(EnemyAttack.UP03);
@@ -365,21 +389,16 @@ public static class KarmaRisingPlayChecks
             var animator = art.GetComponent<KarmaCharacterAnimator>();
             var picture = (SpriteRenderer)Get(animator, "picture");
             enemy.TakeDamage(100000, game.Player.Position);
-            Check(game.Phase == RunPhase.Ending && picture.sprite.name == "Death_00", "Ending takes over the visible death frame");
-            bool turns = playerSide != facing;
-            for (int tick = 8; tick < 14; tick++)
+            var defeat = Frames("RiseFinal", "FinalDefeat");
+            Check(game.Phase == RunPhase.Ending && defeat.Length == 4 && picture.sprite == defeat[0],
+                "Final guardian enters the ending on its first defeat drawing");
+            for (int tick = 0; tick <= 64; tick++)
             {
                 Call(animator, "PresentEndingDefeat", tick * KarmaBootstrap.Step);
-                string expected = turns ? "DefeatTurn_" + (tick - 8).ToString("00") : "FinalDefeat_03";
-                Check(picture.sprite.name == expected, "Facing-specific farewell: " + expected);
-                Check(!picture.flipX, "Turn drawings keep their authored orientation");
+                Check(picture.sprite == defeat[Mathf.Min(tick, 3)],
+                    "Final guardian plays its four drawings once and holds the last through dissolve");
             }
-            Call(animator, "PresentEndingDefeat", 14 * KarmaBootstrap.Step);
-            var original = Frames("RiseFinal", "FinalDefeat");
-            Check(picture.sprite == original[3] && picture.flipX == turns, "Guardian settles into the original player-facing kneel");
-            Call(animator, "PresentEndingDefeat", 4f);
-            Check(picture.sprite == original[2] && picture.flipX == turns, "Guardian holds the original downward bow through dissolve");
-            Check(Mathf.Sign(art.localScale.x) == facing, "Farewell keeps the entering rig orientation");
+            Check(Mathf.Sign(art.localScale.x) == playerSide, "Defeated guardian faces the player on either side");
         }
     }
 

@@ -475,13 +475,16 @@ public static class KarmaEndingMoonChecks
     {
         game = campaign;
         foreach (var primary in new[] { Essence.Guard, Essence.RisingSlash, Essence.SwordWave })
+        foreach (float offset in new[] { -18f, -0.5f, 0f, 0.5f, 18f })
         {
             Reset(primary);
+            var guardianArt = (Transform)Get(enemy, "art");
             float guardianX = enemy.Position.x;
-            bool distant = primary == Essence.SwordWave;
-            float x = distant ? guardianX - 18 : guardianX;
+            bool distant = Mathf.Abs(offset) == 18f;
+            float x = guardianX + offset;
             float y = KarmaSpace.PlayerHalfHeight + (primary == Essence.RisingSlash ? 3 : 0.05f);
             game.Player.ResetForRoom(new Vector2(x, y), true);
+            game.Player.FaceGuardian(x + (offset < 0 ? -1f : 1f));
             Physics2D.SyncTransforms();
             enemy.TakeDamage(enemy.MaxHealth * 100);
             float finishTime = game.Elapsed;
@@ -493,10 +496,12 @@ public static class KarmaEndingMoonChecks
                 check(game.Phase == RunPhase.GuardianFallen && game.World.Find("Ending presentation") == null,
                     primary + " overlapping final kill waits for ceremony spacing");
                 await Until(() => game.Phase == RunPhase.Ending, 12);
-                check(Mathf.Abs(game.Player.Position.x - guardianX) >= KarmaSpace.Units(3.5f) - 0.05f &&
-                    game.Player.Facing == (guardianX < game.Player.Position.x ? -1 : 1),
-                    primary + " ends grounded and clear of the guardian, facing it");
+                check(Mathf.Abs(game.Player.Position.x - guardianX) >= KarmaSpace.Units(3.5f) - 0.05f,
+                    primary + " ends clear of the guardian");
             }
+            int towardGuardian = game.Player.Position.x < guardianX ? 1 : -1;
+            check(game.Player.Facing == towardGuardian && Mathf.Sign(guardianArt.localScale.x) == -towardGuardian,
+                primary + " and the player face each other after a kill at offset " + offset);
             check(game.Elapsed == finishTime, "Final run time stays fixed during the ending approach");
             game.ReturnToTitle();
             await Task.Yield();

@@ -34,8 +34,6 @@ namespace KarmaPrototype
         bool? guardBasicRepeatSwing;
         bool guardBasicDrawingOffset;
         static readonly float[] WardBasicFloorOffsets = { 6f / 62f, 9f / 62f, -10f / 62f, -7f / 62f };
-        float wardEndingPoseAt = -1f;
-        Color wardEndingFallColor;
         static readonly (string motion, int frame)[] GrowthRisingFromFailure = {
             ("GrowthFalter", 2), ("RevivePush", 0), ("RevivePush", 1), ("ReviveKneel", 0),
             ("ReviveKneel", 1), ("ReviveRise", 0), ("ReviveRise", 1)
@@ -344,7 +342,6 @@ namespace KarmaPrototype
             heavyStrike = new KarmaHeavyStrikeMotion(picture, pictureHome, pictureScale, poses["Idle"], order);
             if (heavyStrike.FormKey == "Ward" || heavyStrike.FormKey == "WardWave")
                 motionArt.Frames(heavyStrike.FormKey, "GD01");
-            presentGuardianEndingDefeat = heavyStrike.FormKey == "WardFinal" ? PresentWardFinalEndingDefeat : null;
             string shieldlessSheet = "GuardShieldless" + heavyStrike.FormKey;
             guardThrownRelease = KarmaArtwork.Sprite(shieldlessSheet, "ShieldBash");
             guardThrownHurt = KarmaArtwork.Sprite(shieldlessSheet, "Hurt");
@@ -529,32 +526,6 @@ namespace KarmaPrototype
             heavyStrike.AlignBody(frame, drawings, boundsDrawing, phaseChanged);
         }
         public void EndHeavyStrike() { if (heavyStrike != null) heavyStrike.Stop(); }
-        void PresentWardFinalEndingDefeat(float elapsed)
-        {
-            var fall = motionArt.Frames(motionForm, "Death");
-            if (deathAt >= 0f)
-            {
-                // The ending can start immediately or after ceremony spacing. Finish the
-                // existing fall using its original clock and floor alignment in both cases.
-                Pose(0f, false);
-                if (Time.time - deathAt < fall.Length * KarmaBootstrap.Step) return;
-                wardEndingPoseAt = elapsed;
-                wardEndingFallColor = picture.color;
-            }
-
-            float poseElapsed = wardEndingPoseAt < 0f ? elapsed : elapsed - wardEndingPoseAt;
-            PresentEndingDefeatDrawing(elapsed, poseElapsed);
-            var grounded = fall[fall.Length - 1];
-            var drawing = picture.sprite;
-            // The ending artwork is laid out in Death_03 pixel space. Match its world scale
-            // and pivot without changing the original FinalDefeat slices or import settings.
-            picture.transform.localScale = pictureScale * (drawing.pixelsPerUnit / grounded.pixelsPerUnit);
-            var pivotOffset = (drawing.pivot - grounded.pivot) / grounded.pixelsPerUnit;
-            picture.transform.localPosition = pictureHome + Vector3.Scale(pivotOffset, pictureScale);
-            if (wardEndingPoseAt >= 0f)
-                picture.color = Color.Lerp(wardEndingFallColor, picture.color,
-                    KarmaGame.EndingEase(0f, 0.3f, poseElapsed));
-        }
         internal Bounds GuardDamageBounds(SpriteRenderer renderer)
         {
             var overlayDrawing = heavyStrike?.OverlayBoundsDrawing(renderer);

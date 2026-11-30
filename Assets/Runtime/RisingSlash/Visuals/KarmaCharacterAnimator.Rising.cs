@@ -19,7 +19,7 @@ namespace KarmaPrototype
         double risingStrikeAt = -1;
         int finalStrikeCel;
         bool holdingPursuitApex;
-        bool UsesChainedDescentArt => motionForm == "Rise" || motionForm == "RiseWave";
+        bool UsesArmoredDescent => motionForm == "RiseWard" || motionForm == "RiseFinal";
 
         internal bool RisingBarrierVisible { get; set; }
 
@@ -33,11 +33,73 @@ namespace KarmaPrototype
                 picture.transform.localPosition -= Vector3.up * (contact * pictureScale.y);
         }
 
-        internal void ShowRisingWaveAttempt(float elapsed)
+        internal void ShowRisingCopyAttempt(Essence skill, float elapsed)
         {
-            // Reuse the base body's low draw, extension and recovery from its sword study.
-            if (elapsed >= 0.75f) DrawMotion(previousMotionForm, "Idle", 0);
-            else DrawMotion(previousMotionForm, "GrowthTechnique", Mathf.Max(0, elapsed - 0.2f));
+            // The untransformed guardian can swing its own blade or brace, but cannot yet finish the cast.
+            if (elapsed < 0.3f) DrawMotion(previousMotionForm, "Windup", elapsed);
+            else if (elapsed < 0.83f) DrawMotion(previousMotionForm,
+                skill == Essence.SwordWave ? "UPBasic" : "Landing", elapsed - 0.3f);
+            else DrawMotion(previousMotionForm, "Idle", 0);
+        }
+
+        void DrawRisingCastFrame(string motion, int frame, Vector2 offset)
+        {
+            GrowthPose(motion, false, offset);
+            DrawMotion(motionForm, motion, frame * KarmaBootstrap.Step);
+        }
+
+        internal void PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing)
+        {
+            int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
+            bool ward = motionForm == "RiseWard";
+            const int takeoff = 3, descent = 7;
+            int contact = ward ? descent + 1 : descent + 3;
+            int landing = ward ? contact + 2 : contact + 1;
+            float height = tick < descent ? Mathf.InverseLerp(takeoff - 1, descent - 1, tick)
+                : 1 - Mathf.InverseLerp(descent - 1, contact, tick);
+            Vector2 offset = new Vector2(1.1f, 2.2f) * height;
+            if (tick < takeoff) DrawRisingCastFrame("Windup", tick, offset);
+            else if (tick < descent) DrawRisingCastFrame("UP02", tick - takeoff, offset);
+            else if (tick < landing)
+                DrawRisingCastFrame(ward ? "UP04" : "UP01", tick - descent, offset);
+            else if (tick <= contact + 4)
+                DrawRisingCastFrame("UP01Landing", tick - landing, offset);
+            else DrawRisingCastFrame("Idle", 0, Vector2.zero);
+
+            Vector2 feet = picture.transform.position;
+            if (tick < contact)
+            {
+                effect.sprite = KarmaRisingArt.Get(ward ? "Shield" : "Slash");
+                Vector2 center = feet + new Vector2(ward ? 0 : facing * 1.9f, ward ? 3.7f : 3f);
+                float opacity = ward ? 0.42f * Mathf.InverseLerp(0, takeoff, tick)
+                    : tick >= takeoff ? 0.8f : 0;
+                KarmaGuardianGrowth.Display(effect, center, ward ? Vector2.one * 8.5f : new Vector2(5, 4),
+                    0, facing, opacity, Color.white);
+            }
+            else
+            {
+                float fade = Mathf.InverseLerp(contact, contact + 5, tick);
+                effect.sprite = KarmaRisingArt.Get("Impact");
+                KarmaGuardianGrowth.Display(effect, feet + Vector2.up * 0.8f, new Vector2(7, 3) * (1 + fade * 0.4f),
+                    0, facing, 0.9f * (1 - fade), Color.white);
+            }
+        }
+
+        internal void PresentRisingWave(SpriteRenderer effect, float elapsed, float facing)
+        {
+            int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
+            const int draw = 3, release = draw + 2;
+            if (tick < draw) DrawRisingCastFrame("Windup", tick, Vector2.zero);
+            else if (tick < release + 6) DrawRisingCastFrame("UP03", tick - draw, Vector2.zero);
+            else DrawRisingCastFrame("Idle", 0, Vector2.zero);
+
+            bool released = tick >= release;
+            effect.sprite = KarmaRisingArt.Get(released ? "Wave" : "WaveEcho");
+            Vector2 size = released ? new Vector2(7, 4.5f) : new Vector2(3, 2.5f);
+            Vector2 center = (Vector2)picture.transform.position + new Vector2(facing * (1.6f + size.x * 0.5f), 2.4f);
+            float opacity = released ? 0.9f * (1 - Mathf.InverseLerp(release + 2, release + 6, tick))
+                : 0.4f * Mathf.InverseLerp(0, draw, tick);
+            KarmaGuardianGrowth.Display(effect, center, size, 0, facing, opacity, Color.white);
         }
 
         internal void ShowRisingMasteryStance(float elapsed)
@@ -69,7 +131,7 @@ namespace KarmaPrototype
                     ? "UP01Landing" : "Landing";
             // UP02 hands off directly to UP01. Keep the last pursuit cel through
             // the lock-on, then play the existing descent from its own first cel.
-            if (attack == EnemyAttack.UP02 && UsesChainedDescentArt && risingDescentAt >= 0 && action == "Attack")
+            if (attack == EnemyAttack.UP02 && risingDescentAt >= 0 && action == "Attack")
                 return "UP01";
             if (attack == EnemyAttack.GroundStrike && risingStrikeAt >= 0) return "UPBasic";
             if (action == "Attack" && attack == EnemyAttack.GroundStrike && CurrentPose == "Dash") return "Dash";
@@ -121,7 +183,8 @@ namespace KarmaPrototype
             holdingPursuitApex = false;
             risingLandingAt = -1;
             // Hold the first pose on long drops, then play the cut at its authored rate.
-            risingDescentAt = Time.timeAsDouble + Mathf.Max(0, duration - RisingDropFrameCount * (0.5f * KarmaBootstrap.Step));
+            float cutDuration = RisingDropFrameCount * KarmaBootstrap.Step * (UsesArmoredDescent ? 1f : 0.5f);
+            risingDescentAt = Time.timeAsDouble + Mathf.Max(0, duration - cutDuration);
         }
 
         int RisingDropFrameCount => risingDescent.Length - LandingFrames;
@@ -131,6 +194,7 @@ namespace KarmaPrototype
             if (risingDescentAt < 0) return;
             risingDescentAt = -1;
             risingLandingAt = Time.timeAsDouble;
+            if (UsesArmoredDescent) DrawMotion(motionForm, "UP01Landing", 0);
         }
 
         internal void ClearRisingAttackFrames()
@@ -156,13 +220,26 @@ namespace KarmaPrototype
         internal void StartRisingCrossing() => StartRisingMotion(risingCrossing);
         internal void EndRisingMotion()
         {
-            holdingPursuitApex = UsesChainedDescentArt && risingMotion != null && risingMotion == risingPursuit;
+            holdingPursuitApex = risingMotion != null && risingMotion == risingPursuit;
             risingMotion = null;
             risingWaveWindupAt = double.PositiveInfinity;
         }
 
         bool PresentRisingAttackFrame(string action, EnemyAttack attack)
         {
+            if (UsesArmoredDescent && risingDescentAt >= 0 && action == "Attack")
+            {
+                float elapsed = (float)(Time.timeAsDouble - risingDescentAt);
+                if (motionForm == "RiseFinal" && elapsed < 0)
+                    DrawMotion(motionForm, "UP02", 2 * KarmaBootstrap.Step); // Raised sword at the apex.
+                else DrawMotion(motionForm, "UP01", elapsed);
+                return true;
+            }
+            if (UsesArmoredDescent && risingLandingAt >= 0)
+            {
+                DrawMotion(motionForm, "UP01Landing", (float)(Time.timeAsDouble - risingLandingAt));
+                return true;
+            }
             if (motionForm == "RiseFinal" && attack == EnemyAttack.GroundStrike && risingStrikeAt >= 0)
             {
                 int cel = action == "Recover" && Time.timeAsDouble - risingStrikeAt >= 2 * KarmaBootstrap.Step

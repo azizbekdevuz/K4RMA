@@ -52,12 +52,10 @@ namespace KarmaPrototype
         };
         const float ObservationDelay = 0.35f, ObservationDuration = 2.1f, ObservationFade = 0.3f;
         const int MaxCastLinesPerSkill = 2;
-        const float MinObservationSpacing = 0.75f;
         readonly int[] nextObservationLine = new int[observationLines.Length];
         readonly Queue<(string line, float readyAt)> pendingObservations = new Queue<(string, float)>();
         readonly Dictionary<string[], int> spokenCastLines = new Dictionary<string[], int>();
         string currentObservation;
-        float castLineUntil = float.NegativeInfinity;
         float observationShownAt = float.NegativeInfinity;
 
         internal void ObservePlayerSkill(Essence skill)
@@ -74,35 +72,28 @@ namespace KarmaPrototype
             nextObservationLine[index] = next + 1 == lines.Length ? 1 : next + 1;
         }
 
-        // Cast hints belong to the windup. Player observations wait until the hint has been readable.
         void SpeakLearnedCast(EnemyAttack attack)
         {
             var inherited = game.Player.Essences.PersonalizationOrder;
-            if (!Active || !game.IsCombat || inherited.Count == 0 || Time.time < castLineUntil) return;
+            if (!Active || !game.IsCombat || inherited.Count == 0) return;
             var lines = behavior.LearnedCastLines(attack, inherited[inherited.Count - 1], inherited.Count == 3);
             if (lines == null) return;
             spokenCastLines.TryGetValue(lines, out int spoken);
             if (spoken >= Mathf.Min(MaxCastLinesPerSkill, lines.Length)) return;
             spokenCastLines[lines] = spoken + 1;
-            currentObservation = lines[spoken];
-            observationShownAt = Time.time;
-            castLineUntil = observationShownAt + ObservationDuration;
+            pendingObservations.Enqueue((lines[spoken], Time.time));
         }
 
         internal bool TryGetObservation(out string line, out float opacity)
         {
             float now = Time.time;
-            float nextObservationAt = Mathf.Max(observationShownAt + MinObservationSpacing, castLineUntil);
             if (pendingObservations.Count > 0 && now >= pendingObservations.Peek().readyAt
-                && now >= nextObservationAt)
+                && now >= observationShownAt + ObservationDuration)
             {
                 currentObservation = pendingObservations.Dequeue().line;
                 observationShownAt = now;
-                nextObservationAt = now + MinObservationSpacing;
             }
             float end = observationShownAt + ObservationDuration;
-            if (pendingObservations.Count > 0)
-                end = Mathf.Min(end, Mathf.Max(nextObservationAt, pendingObservations.Peek().readyAt));
             opacity = Mathf.Clamp01((end - now) / ObservationFade);
             line = currentObservation;
             return opacity > 0;

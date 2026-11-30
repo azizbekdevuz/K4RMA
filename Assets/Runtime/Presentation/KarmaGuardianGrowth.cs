@@ -13,6 +13,7 @@ namespace KarmaPrototype
             public string Prepare, Release, Inspect, Copy;
             public string Realization;
             internal System.Action<Beat, Essence, float, int, Sprite> PresentBody;
+            internal System.Action<SpriteRenderer, float, float> PresentCast;
             internal System.Action<SpriteRenderer, float, float> PresentThrownEffect;
             internal (string motion, int frame) RecallPose;
             public Sprite Effect, Trail;
@@ -177,7 +178,7 @@ namespace KarmaPrototype
             return picture;
         }
         static float Smooth(float a, float b, float t) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, t));
-        static void Display(SpriteRenderer picture, Vector2 position, Vector2 size, float angle, float flip, float opacity, Color tint)
+        internal static void Display(SpriteRenderer picture, Vector2 position, Vector2 size, float angle, float flip, float opacity, Color tint)
         {
             if (picture == null || picture.sprite == null) return;
             picture.enabled = opacity > 0.001f;
@@ -301,11 +302,7 @@ namespace KarmaPrototype
                     else animator.GrowthPose("Idle", false, Vector2.zero);
                 }
                 else if (progress < 1) Adapt(0, progress);
-                else
-                {
-                    animator.GrowthPose(techniques[0].Prepare, false, Vector2.zero);
-                    PresentStageBody(0, 1f);
-                }
+                else HoldReady(0);
             }
             else if (Stage == 2 && t < FailureHeld)
             {
@@ -340,12 +337,14 @@ namespace KarmaPrototype
                 float progress = (t - Reflected) / Adaptation;
                 CurrentBeat = progress < 1 ? Beat.Adapt : Beat.Ready;
                 if (progress < 1) Adapt(latest, progress);
-                else
-                {
-                    animator.GrowthPose(techniques[latest].Prepare, false, Vector2.zero);
-                    PresentStageBody(latest, 1f);
-                }
+                else HoldReady(latest);
             }
+        }
+        void HoldReady(int index)
+        {
+            var technique = techniques[index];
+            animator.GrowthPose(technique.PresentCast == null ? technique.Prepare : "Idle", false, Vector2.zero);
+            PresentStageBody(index, 1f);
         }
         // Both original sprite meshes share the foot pivot. Keeping their mesh
         // outlines excludes neighbouring drawings that overlap the atlas slice rectangles.
@@ -406,8 +405,8 @@ namespace KarmaPrototype
             {
                 CurrentBeat = Beat.Imitate;
                 animator.GrowthPose(techniques[1].Copy, true, Vector2.zero);
-                if (order[0] == Essence.RisingSlash && order[1] == Essence.SwordWave)
-                    animator.ShowRisingWaveAttempt(local);
+                if (order[0] == Essence.RisingSlash)
+                    animator.ShowRisingCopyAttempt(order[1], local);
                 else PresentStageBody(1, local / AttemptReleaseEnd);
                 float action = Mathf.InverseLerp(0.3f, AttemptReleaseEnd, local);
                 DrawOriginal(guardian.Position, order[1], action * (0.32f + index * 0.16f),
@@ -443,6 +442,11 @@ namespace KarmaPrototype
         void Adapt(int index, float progress, string leadPose = null)
         {
             var technique = techniques[index];
+            if (Stage < 3 && technique.PresentCast != null)
+            {
+                technique.PresentCast(demonstrations[index], progress * Adaptation, facing);
+                return;
+            }
             float launch = Smooth(0.18f, 0.75f, progress);
             float opacity = Smooth(0, 0.22f, progress) * (1 - Smooth(0.75f, 1, progress));
             Vector2 offset = Vector2.zero;

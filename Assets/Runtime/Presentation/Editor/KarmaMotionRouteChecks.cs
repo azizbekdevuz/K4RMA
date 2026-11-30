@@ -164,7 +164,7 @@ namespace KarmaPrototype.EditorTools
                         typeof(KarmaCharacterAnimator).GetField("hurtUntil", Binding).SetValue(animator, 0f);
                     }
                     Call(animator, "PresentVictory", "Idle", 1f);
-                    Check(renderer, form, "victory", "Victory");
+                    Check(renderer, form, "victory", form == "Neutral" ? "Idle" : "Victory");
                     Call(animator, "BeginGrowth", renderer.sprite, form);
                     foreach (var motion in catalog[form].Where(m => m.StartsWith("Growth", StringComparison.Ordinal)))
                     {

@@ -25,7 +25,7 @@ namespace KarmaPrototype
                     case RunPhase.Ending: return 1 - Ease((Time.time - combatHudFadeAt) / 0.55f);
                     case RunPhase.Choosing: return 0;
                     case RunPhase.Transition: return game.GuardianInheriting && entranceBoss != null
-                        ? NameReveal(Time.time - entranceAt) : 0;
+                        ? NameReveal : 0;
                     default: return 1;
                 }
             }

@@ -224,7 +224,7 @@ namespace KarmaPrototype
                 "막는 힘을 칼에 실으니 한 칼로 밀어낼 수 있군.", "내가 파고드는 순간, 네 칼로 받아칠 수 있겠느냐?"
             };
             static readonly string[] barrierLines = {
-                "이젠 막을 두르고 뛴다. 착지하면 막이 깨지지.", "내가 내려선 자리에서 방벽이 파편으로 튄다."
+                "내려찍는 힘으로 이 막을 깨뜨려 보마. 파편이 어디까지 튈까?", "내 칼을 피하고도 발밑에서 튀는 파편까지 피할 수 있겠느냐?"
             };
             static readonly string[] crossingLines = {
                 "이제 허공을 디딜 때마다 새 칼길이 열린다.", "선이 멎는 순간, 나는 그 길을 가른다."
@@ -244,8 +244,8 @@ namespace KarmaPrototype
             {
                 if (essence == Essence.Guard)
                     return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
-                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…")
-                        { PresentCast = owner.animator.PresentRisingLeap };
+                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 방어의 힘을 두르고 뛰어든다면…")
+                        { PresentCast = owner.animator.PresentRisingWardLeap };
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.")

@@ -26,7 +26,7 @@ namespace KarmaPrototype
         {
             if (Tutorial == null || Phase != RunPhase.Tutorial) return;
             Tutorial = null; OpeningArrivalFade = 1;
-            OpeningArrivalSpeech = "스승님의 가르침에 따라 수호자들을 쓰러뜨리고, 나만의 기술을 완성해보자.";
+            OpeningArrivalSpeech = "내 검을 보고 배운다라… 일단 부딪쳐 보면 알겠지.";
             Time.timeScale = 1; Paused = false;
             Elapsed = DamageTaken = 0;
             LoadRoom(true);

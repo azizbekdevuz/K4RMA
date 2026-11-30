@@ -322,10 +322,10 @@ namespace KarmaPrototype
                 return result;
             }
             static readonly string[] rangedBasicLines = {
-                "네 손목을 흉내 내니 내 검기도 뻗는구나.", "이번엔 거기다. 검끝이 가리키는 곳을 봐라."
+                "네 손목을 흉내 내니 내 검기도 뻗는구나.", "내 검끝이 보이느냐? 이번엔 거기다."
             };
             static readonly string[] alternatingWaveLines = {
-                "이제 높이를 바꿔 가며 벨 수 있다.", "한 줄을 넘었느냐? 다음 검기는 다른 높이다."
+                "이제 높이를 바꿔 가며 벨 수 있다.", "방금 건 넘었구나. 그럼 높이를 바꿔 보마."
             };
             static readonly string[] aimedWaveLines = {
                 "이번 검기는 네 키보다 높이 세워 보마.", "놓기 전까지는 네가 선 쪽을 겨눌 수 있다."
@@ -378,7 +378,7 @@ namespace KarmaPrototype
                 { StyleEffect = KarmaSW05VFX.ApplySwordArtwork };
             public override string VictoryPose => "Recovery";
             public override string VictoryLine(int stage) => stage == 1 ? "그 움직임… 이제는 보인다."
-                : stage == 2 ? "네가 준 힘, 내 검에 익었다." : "내 검이… 너를 넘어섰구나.";
+                : stage == 2 ? "네게 배운 힘, 내 검에 익었다." : "내 검이… 너를 넘어섰구나.";
             public override Sprite GrowthReflection => KarmaArtResource.First(owner.game.LastPersonalizedEssence == Essence.Guard
                 ? "Motions12/Wave/Guard" : "SwordWave/Growth/Reflection");
             // The guard drawing holds the blade diagonally across the chest.

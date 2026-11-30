@@ -74,11 +74,11 @@ namespace KarmaPrototype
             {
                 if (Stage == 1)
                 {
-                    if (age < FirstCopy) return "이렇게…?";
-                    return Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step < RevealEnd ? "네 움직임…" : "네 움직임… 기억했다.";
+                    if (age < FirstCopy) return "이렇게였나…?";
+                    return Mathf.Floor(age * KarmaBootstrap.FramesPerSecond) * KarmaBootstrap.Step < RevealEnd ? "그래…" : "그래… 네가 이렇게 했지.";
                 }
-                if (Stage == 3) return age < FirstStroke ? "이번엔… 내가 먼저." : "이제 나만의 움직임이다…";
-                return techniques[1].Realization;
+                if (Stage == 3) return age < FirstStroke ? "이번엔 내가 먼저 보여 주마." : "네게 배운 세 기술을 이렇게 이어 봤다.";
+                return age < FailureHeld ? "네가 한 대로 했는데…" : techniques[1].Realization;
             }
         }
         public float CaptionAlpha
@@ -91,6 +91,7 @@ namespace KarmaPrototype
                 if (Stage == 3)
                     return age < FirstStroke ? CaptionWindow(MasterStance + 0.1f, FirstStroke - 0.15f)
                         : CaptionWindow(HintStart + 0.7f, MasteryEnd - 0.1f);
+                if (age < FailureHeld) return CaptionWindow(ThirdCopyEnds + 0.3f, FailureHeld - 0.1f);
                 return Smooth(FailureHeld + 1, FailureHeld + 1.25f, age)
                     * (1 - Smooth(Reflected + Adaptation + 0.5f, Duration - 0.1f, age));
             }
@@ -234,19 +235,12 @@ namespace KarmaPrototype
             }
             if (Stage == 3)
             {
-                DrawMastery(t);
-                if (animator.MotionForm == "RiseFinal")
+                if (animator.MotionForm == "RiseFinal") DrawRisingMastery(t);
+                else
                 {
-                    if (t < FirstStroke)
-                        animator.ShowRisingMasteryStance(t - MasterStance);
-                    else if (t < HintStart)
-                    {
-                        int stroke = Mathf.Min(2, Mathf.FloorToInt((t - FirstStroke) / StrokeLength));
-                        animator.ShowRisingMasteryStroke(order[stroke], t - FirstStroke - stroke * StrokeLength);
-                    }
-                    else animator.ShowRisingMasteryFinish(t - HintStart, CurrentBeat == Beat.Ready);
+                    DrawMastery(t);
+                    if (techniques[0].PresentBody == null) animator.ShowGrowthMotion("GrowthMastery", false, t - Revived);
                 }
-                else if (techniques[0].PresentBody == null) animator.ShowGrowthMotion("GrowthMastery", false, t - Revived);
                 return;
             }
             if (t < Observed)
@@ -501,6 +495,35 @@ namespace KarmaPrototype
         {
             techniques[0].PresentBody?.Invoke(CurrentBeat, order[techniqueIndex], progress, CurrentAttempt, fallenBody);
         }
+        void DrawRisingMastery(float t)
+        {
+            // Use the return beat for the last landing so all three skill clips
+            // can play their native 12 FPS frames before the ultimate hint.
+            const float castDuration = 15 * KarmaBootstrap.Step;
+            if (t < FirstStroke)
+            {
+                CurrentBeat = Beat.TakeStance;
+                animator.GrowthPose("Idle", false, Vector2.zero);
+                return;
+            }
+            if (t < FirstStroke + 3 * castDuration)
+            {
+                CurrentBeat = Beat.Combine;
+                float elapsed = t - FirstStroke;
+                int index = Mathf.FloorToInt(elapsed / castDuration);
+                techniques[index].PresentCast(demonstrations[index], elapsed - index * castDuration, facing);
+                return;
+            }
+            if (t >= HintStart && t < HintEnd)
+            {
+                CurrentBeat = Beat.Foreshadow;
+                animator.PresentRisingMasteryHint(ultimateHints[0], t - HintStart);
+                return;
+            }
+            CurrentBeat = t < HintStart ? Beat.Combine : Beat.Ready;
+            animator.GrowthPose("Idle", false, Vector2.zero);
+        }
+
         void DrawMastery(float t)
         {
             CurrentBeat = Beat.Combine;
@@ -576,7 +599,7 @@ namespace KarmaPrototype
         {
             foreach (var sprite in pieceSprites) if (sprite != null) Destroy(sprite);
         }
-        void Finish()
+        internal void Finish()
         {
             if (!restored && !recall && animator != null) animator.EndGrowth();
             restored = true; gameObject.SetActive(false); Destroy(gameObject);

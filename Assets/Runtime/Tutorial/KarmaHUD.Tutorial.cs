@@ -50,7 +50,7 @@ namespace KarmaPrototype
                 if (approach) DrawTutorialRouteArrow(target.center.x);
             }
 
-            bool outsideGate = t.Step == KarmaTutorialStep.Gate && Mathf.Abs(game.Player.Position.x - KarmaTutorialStage.FinalGate) > 5;
+            bool outsideGate = t.Step == KarmaTutorialStep.Gate && !t.AtFinalGate;
             if (t.Step == KarmaTutorialStep.Travel)
                 DrawTutorialRouteArrow(KarmaTutorial.Stations[t.Lesson + 1]);
             else if (outsideGate) DrawTutorialRouteArrow(KarmaTutorialStage.FinalGate);

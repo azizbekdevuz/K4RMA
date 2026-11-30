@@ -49,9 +49,29 @@ namespace KarmaPrototype
         }
 
         internal void PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing)
+            => PresentRisingLeap(effect, elapsed, facing, false);
+
+        internal void PresentRisingWardLeap(SpriteRenderer effect, float elapsed, float facing)
+        {
+            if (motionForm != "RiseFinal")
+            {
+                PresentRisingLeap(effect, elapsed, facing, true);
+                return;
+            }
+            // The final chain has already jumped. Brace on the ground, then counter.
+            int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
+            if (tick < 3) DrawRisingCastFrame("Windup", tick, Vector2.zero);
+            else if (tick < 9) DrawRisingCastFrame("UPBasic", (tick - 3) / 2, Vector2.zero);
+            else DrawRisingCastFrame("Idle", 0, Vector2.zero);
+            effect.sprite = KarmaRisingArt.Get("Impact");
+            float flash = Mathf.InverseLerp(3, 5, tick) * (1 - Mathf.InverseLerp(5, 9, tick));
+            Vector2 contact = (Vector2)picture.transform.position + new Vector2(facing * 2.8f, 2.5f);
+            KarmaGuardianGrowth.Display(effect, contact, new Vector2(3.2f, 2), 0, facing, flash * 0.55f, Color.white);
+        }
+
+        void PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing, bool ward)
         {
             int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
-            bool ward = motionForm == "RiseWard";
             const int takeoff = 3, descent = 7;
             int contact = ward ? descent + 1 : descent + 3;
             int landing = ward ? contact + 2 : contact + 1;
@@ -102,26 +122,34 @@ namespace KarmaPrototype
             KarmaGuardianGrowth.Display(effect, center, size, 0, facing, opacity, Color.white);
         }
 
-        internal void ShowRisingMasteryStance(float elapsed)
+        internal void PresentRisingMasteryHint(SpriteRenderer glow, float elapsed)
         {
-            DrawMotion(motionForm, "GrowthMastery", Mathf.Clamp(elapsed, 0, KarmaBootstrap.Step));
-        }
-
-        internal void ShowRisingMasteryStroke(Essence technique, float elapsed)
-        {
-            if (technique == Essence.SwordWave)
-                DrawMotion(motionForm, "UP03", Mathf.Max(0, elapsed - KarmaBootstrap.Step));
-            else if (technique == Essence.Guard)
-                DrawMotion(motionForm, "UP04", Mathf.Clamp(elapsed, KarmaBootstrap.Step, 2 * KarmaBootstrap.Step));
-            else DrawMotion(motionForm, "GrowthMastery", Mathf.Max(0, elapsed - KarmaBootstrap.Step));
-        }
-
-        internal void ShowRisingMasteryFinish(float elapsed, bool ready)
-        {
-            if (ready) DrawMotion(motionForm, "Idle", 0);
-            else if (elapsed < 0.4f) DrawMotion(motionForm, "UP04", KarmaBootstrap.Step + elapsed);
-            else if (elapsed < 1.25f) DrawMotion(motionForm, "UPBasic", elapsed - 0.4f);
-            else DrawMotion(motionForm, "GrowthMastery", 4 * KarmaBootstrap.Step + elapsed - 1.25f);
+            int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
+            if (tick < 3)
+            {
+                DrawRisingCastFrame("Windup", tick, Vector2.zero);
+                return;
+            }
+            if (tick >= 12)
+            {
+                DrawRisingCastFrame("Idle", 0, Vector2.zero);
+                return;
+            }
+            // Keep the body opaque and reveal only a trace of the combat crossing's white light.
+            int frame = (tick - 3) % 3;
+            DrawRisingCastFrame("UP05_NoFX", frame, Vector2.zero);
+            glow.transform.SetPositionAndRotation(picture.transform.position, picture.transform.rotation);
+            Vector3 local = picture.transform.lossyScale;
+            Vector3 parent = glow.transform.parent.lossyScale;
+            glow.transform.localScale = new Vector3(local.x / parent.x, local.y / parent.y, 1);
+            glow.sortingOrder = picture.sortingOrder + 1;
+            glow.sharedMaterial = picture.sharedMaterial;
+            glow.sprite = motionArt.Frames(motionForm, "UP05")[frame];
+            glow.flipX = picture.flipX;
+            var tint = picture.color;
+            tint.a *= 0.28f * Mathf.Sin((tick - 2) * Mathf.PI / 10);
+            glow.color = tint;
+            glow.enabled = true;
         }
 
         string RisingBodyMotion(string action, EnemyAttack attack, bool moved)

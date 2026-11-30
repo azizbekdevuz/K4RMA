@@ -544,8 +544,8 @@ public static class KarmaEndingMoonChecks
         float expectedProgress = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.1f, 5.2f, game.EndingTime));
         Check(finalPicture.enabled && Mathf.Abs(dissolve.GetFloat("_Progress") - expectedProgress) < 0.03f,
             "The final guardian uses the original 1.1 to 5.2 second dissolve");
-        Check(game.EndingSpeaker == "제자" && game.EndingLine.Contains("수호자"),
-            "The apprentice reacts in a written caption");
+        Check(game.EndingSpeaker == "마지막 수호자" && game.EndingLine == "끝내 널 넘지 못했구나.",
+            "The final guardian acknowledges defeat");
 
         await CaptureEnding(5.9f, "02-apprentice-walk");
         Check(final == null && game.Player.Position.x > startX
@@ -591,7 +591,7 @@ public static class KarmaEndingMoonChecks
         var lessonPose = masterMesh.vertices;
         Check(masterRenderer.enabled && masterRenderer.bounds.size.y > 4f, "Master performance is visible in the lesson");
         Check(game.GameCamera.orthographicSize < 3.2f, "Master lesson is framed in a close shot");
-        Check(game.EndingLine.Contains("원형"),
+        Check(game.EndingLine == "내가 가르친 세 기술이 많이 달라졌구나.",
             "The master acknowledges the original techniques were relinquished");
         await Until(() => game.EndingTime >= 13.85f);
         var restPose = masterMesh.vertices;
@@ -606,7 +606,7 @@ public static class KarmaEndingMoonChecks
         Check(presentation != null && game.EndingSpeaker == "스승" && game.EndingMemoryDim > 0.1f,
             "Master memory and teaching share the same shot");
         Check(animator.CurrentPose == "Kneel" && picture.sprite.name.StartsWith("Kneel_"), "Approved Native12 kneeling frames are active");
-        Check(game.EndingLine.Contains("네 검에 남아 있다"),
+        Check(game.EndingLine == "그래도 검을 드는 자세는 여전하구나.",
             "The lesson recognizes what the apprentice retained");
         Check(Array.Exists(UnityEngine.Object.FindObjectsByType<AudioSource>(),
             s => s.isPlaying && s.clip == clips[(int)KarmaSfxId.MenuMainTheme]), "Campaign theme plays in the memory shot");
@@ -649,7 +649,7 @@ public static class KarmaEndingMoonChecks
         finally { InputSystem.RemoveDevice(keyboard); }
 
         await Until(() => game.EndingTime >= 18.55f);
-        Check(game.EndingLine == "어떻게 네 것이 되었는지 보여 다오.", "The master invites the apprentice to demonstrate");
+        Check(game.EndingLine == "어디, 그동안 익힌 수를 보여 다오.", "The master invites the apprentice to demonstrate");
 
         var skillSymbols = new SpriteRenderer[3];
         for (int i = 0; i < skillSymbols.Length; i++)
@@ -708,16 +708,16 @@ public static class KarmaEndingMoonChecks
         Check(animator.CurrentPose == "Idle" && game.Projectiles.Count == 0, "Absorption uses no swing or emitted projectiles");
 
         await Until(() => game.EndingTime >= 27.3f);
-        Check(game.EndingLine == "이제 그 기술들은 누구의 것이냐?",
+        Check(game.EndingLine == "그래, 이제 그 기술들은 누구의 것이냐?",
             "The master asks the question from the campaign story");
         await CaptureEnding(31.35f, "09-apprentice-answer");
         Check(game.EndingSpeaker == "제자" && game.Player.Facing < 0
-            && game.EndingLine == "스승님께 배웠습니다.", "Apprentice answers the master while facing him");
+            && game.EndingLine == "처음엔 스승님께 배운 대로 검을 썼습니다.", "Apprentice answers the master while facing him");
         await Until(() => game.EndingTime >= 34.4f);
-        Check(game.EndingLine == "하지만 이제는 제 방식으로 쓸 수 있습니다.",
+        Check(game.EndingLine == "수호자들과 겨루며 제게 맞는 수를 찾았습니다. 이제는 제 검술입니다.",
             "The apprentice explains how the techniques became his own");
         await CaptureEnding(37.27f, "10-salute");
-        Check(game.EndingLine == "그렇다면 수련은 헛되지 않았구나.", "The master's farewell line is preserved");
+        Check(game.EndingLine == "그래. 그동안의 수련이 헛되지 않았구나.", "The master's farewell line is preserved");
         Check(animator.CurrentPose == "Salute", "Apprentice salutes before departure");
         var idle = masterMesh.vertices;
         await CaptureEnding(38.13f, "10b-master-idle");
@@ -770,7 +770,7 @@ public static class KarmaEndingMoonChecks
     {
         Check(EditorApplication.ExecuteMenuItem("K4RMA/엔딩/캠페인 엔딩 미리보기"), "The campaign ending preview is available");
         await Until(() => game.Phase == RunPhase.Ending && game.EndingTime >= 1.83f, 10);
-        Check(game.EndingSpeaker == "제자" && game.EndingLine.Contains("수호자"), "Preview uses the campaign caption sequence");
+        Check(game.EndingSpeaker == "마지막 수호자" && game.EndingLine == "네 검을 보며 이토록 배웠는데도…", "Preview uses the campaign caption sequence");
         game.ReturnToTitle();
         Check(game.Phase == RunPhase.Title && Get(game, "endingPresentation") == null, "Returning to title cleans up the preview");
     }

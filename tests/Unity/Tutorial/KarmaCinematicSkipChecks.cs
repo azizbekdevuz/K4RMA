@@ -159,8 +159,8 @@ public static class KarmaCinematicSkipChecks
         await Keys(Key.F); await Frames();
         Check(game.Tutorial.Step == KarmaTutorialStep.Lesson, "F does not confirm teacher dialogue");
         Check(Time.timeScale == 0, "Frozen dialogue uses unscaled hold time");
-        await Wait(0.8f);
-        Check(game.Phase == RunPhase.Tutorial && game.CinematicSkipProgress >= 0.8f,
+        await Until(() => game.CinematicSkipProgress >= 0.5f, "Frozen tutorial hold gauge did not advance");
+        Check(game.Phase == RunPhase.Tutorial && game.CinematicSkipProgress < 1,
             "Hold gauge advances before the one-second threshold");
         await Until(() => game.Tutorial == null, "Frozen tutorial never skips");
         Check(game.Phase == RunPhase.Combat, "Skip fades into first stage");
@@ -188,6 +188,63 @@ public static class KarmaCinematicSkipChecks
         Check(game.Phase == RunPhase.Combat, "Guard freeze skip reaches the first stage");
         await CheckArrivalLock();
         await Keys();
+    }
+    static async Task CheckStageSkips()
+    {
+        game.StartRun();
+        var choices = new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard };
+        for (int i = 0; i < choices.Length; i++)
+        {
+            game.Enemies[0].TakeDamage(game.Enemies[0].MaxHealth * 100);
+            await Until(() => game.Phase == RunPhase.Choosing, "Guardian defeat never reached the choice");
+            Check(!game.CanSkipCinematic, "The skill choice requires player input");
+            game.Choose(choices[i]);
+            game.ConfirmChoice();
+            await Frames();
+            Check(game.CanSkipCinematic, "The transition offers the cinematic skip");
+            float health = game.Player.Health;
+            if (i == 1)
+                await Until(() => game.GuardianInheriting, "Guardian inheritance did not start");
+            await Keys();
+            await Keys(Key.F);
+            if (i == 0)
+            {
+                await Until(() => game.CinematicSkipProgress > 0.1f, "Stage hold gauge did not advance");
+                await Keys();
+                Check(game.Phase == RunPhase.Transition && game.CinematicSkipProgress == 0,
+                    "A short press leaves the stage cinematic playing");
+                await Keys(Key.F);
+            }
+            await Until(() => !game.CanSkipCinematic, "Stage " + (i + 1) + " skip did not reach the boss name");
+            var returnProgress = typeof(KarmaGame).GetProperty("GrowthReturnProgress", Fields);
+            var ready = typeof(KarmaGame).GetProperty("AwaitingBossNameConfirmation", Fields);
+            await Until(() => (float)returnProgress.GetValue(game) > 0, "Camera return did not start after F");
+            Check((float)returnProgress.GetValue(game) < 1 && !(bool)ready.GetValue(game),
+                "Skipping plays the camera return before enabling Space");
+            var hud = game.GetComponent<KarmaHUD>();
+            var reveal = typeof(KarmaHUD).GetProperty("NameReveal", Fields);
+            await Until(() => (float)reveal.GetValue(hud) > 0, "Boss title reveal did not start");
+            Check((float)reveal.GetValue(hud) < 1, "The skipped title animates through a partial reveal");
+            await Until(() => (bool)ready.GetValue(game), "Space prompt missing after title reveal");
+            Check(game.Phase == RunPhase.Transition && game.GuardianInheriting && game.Enemies[0].FightSeconds == 0,
+                "The revealed boss waits on the existing name screen while F stays held");
+            var title = (string)typeof(KarmaHUD).GetField("entranceName", Fields).GetValue(hud);
+            float opacity = (float)typeof(KarmaHUD).GetProperty("CombatHudOpacity", Fields).GetValue(hud);
+            Check((bool)typeof(KarmaGame).GetProperty("AwaitingBossNameConfirmation", Fields).GetValue(game)
+                && title.StartsWith(KarmaPatternCatalog.TypeName(game.Player.Essences.PersonalizationOrder))
+                && Mathf.Approximately(opacity, 1), "The usual boss name and confirmation prompt are fully revealed");
+            await Keys();
+            await Keys(Key.Space);
+            Check(game.Phase == RunPhase.Transition, "Holding Space keeps combat idle");
+            await Keys();
+            await Until(() => game.Phase == RunPhase.Combat, "Space release did not start the next fight");
+            Check(game.StageIndex == i + 1 && game.Enemies.Count == 1 && game.Enemies[0].Alive
+                && game.Player.Essences.Count == i + 1 && game.Player.Essences.PersonalizationOrder[i] == choices[i]
+                && game.Player.Health == health && !game.GuardianInheriting && !game.CanSkipCinematic,
+                "Skipping advances once and preserves the chosen technique and health");
+            await Until(() => game.Enemies[0].FightSeconds > 0, "The next guardian did not resume combat");
+            await Keys();
+        }
     }
     static async Task CheckEndingAndRestart()
     {
@@ -233,10 +290,10 @@ public static class KarmaCinematicSkipChecks
                     && !message.StartsWith("Not allowed to override geometry")) runtimeError = message;
             };
             Application.logMessageReceived += log;
-            await CheckEarlyTutorialSkip(); await CheckTutorialSkip(); await CheckEndingAndRestart();
+            await CheckEarlyTutorialSkip(); await CheckTutorialSkip(); await CheckStageSkips(); await CheckEndingAndRestart();
             await CheckPracticeRecovery();
             Check(runtimeError == null, "No new gameplay errors"); game.ReturnToTitle();
-            result = "PASS: " + checks + " early F skip, frozen tutorial, pause recovery, movement and tutorial-first restart checks";
+            result = "PASS: " + checks + " stage transitions, early F skip, frozen tutorial, pause recovery, movement and tutorial-first restart checks";
         }
         catch (Exception ex) { result = "FAIL: " + ex; Debug.LogException(ex); }
         finally

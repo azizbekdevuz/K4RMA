@@ -93,13 +93,17 @@ namespace KarmaPrototype
         {
             var camera = game.GameCamera;
             float halfHeight = camera.orthographicSize;
-            float halfWidth = halfHeight * camera.aspect;
             Vector3 center = camera.transform.position;
-            float left = Mathf.Max(KarmaStage.ArenaLeft, center.x - halfWidth) + KarmaSpace.PlayerHalfWidth;
-            float right = Mathf.Min(KarmaStage.ArenaRight, center.x + halfWidth) - KarmaSpace.PlayerHalfWidth;
+            // The tutorial camera switches rooms after the player walks across the viewport edge.
+            if (game.Tutorial?.Step != KarmaTutorialStep.Gate)
+            {
+                float halfWidth = halfHeight * camera.aspect;
+                float left = Mathf.Max(KarmaStage.ArenaLeft, center.x - halfWidth) + KarmaSpace.PlayerHalfWidth;
+                float right = Mathf.Min(KarmaStage.ArenaRight, center.x + halfWidth) - KarmaSpace.PlayerHalfWidth;
+                // A moving camera may already have passed the player. Allow travel back into view.
+                delta.x = Mathf.Clamp(delta.x, Mathf.Min(0, left - from.x), Mathf.Max(0, right - from.x));
+            }
             float top = center.y + halfHeight - KarmaSpace.PlayerHalfHeight;
-            // A moving camera may already have passed the player. Allow travel back into view.
-            delta.x = Mathf.Clamp(delta.x, Mathf.Min(0, left - from.x), Mathf.Max(0, right - from.x));
             delta.y = Mathf.Min(delta.y, Mathf.Max(0, top - from.y));
             return delta;
         }

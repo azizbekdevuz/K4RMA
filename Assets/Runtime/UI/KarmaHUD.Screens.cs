@@ -227,17 +227,6 @@ namespace KarmaPrototype
             if (ShortcutButton(new Rect(440, 500, 400, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
             if (ShortcutButton(new Rect(440, 575, 400, 55), "환경설정", KarmaAction.Settings)) game.OpenSettings();
         }
-        void StageTransitionScreen()
-        {
-            if (!game.GuardianInheriting) return;
-            if (DrawBossEntrance()) return;
-
-            string guardian = GuardianEncounterTitle(game.Player.Essences.PersonalizationOrder);
-            Label(300, 594, 680, 35, guardian, centered);
-            if (game.AwaitingBossNameConfirmation)
-                KeyPrompt(new Rect(300, 645, 680, 30), 16, true, KarmaAction.DialogueConfirm, "  전투 시작");
-        }
-
         void PlayerDefeatScreen()
         {
             float alpha = game.DefeatLineAlpha;
@@ -260,9 +249,9 @@ namespace KarmaPrototype
                 Label(180, 295, 920, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
                 Label(180, 335, 920, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
                 DrawSpeakerNameplate(340, 401, "스승");
-                Label(443, 401, 610, 28, "이제 그 기술들은 누구의 것이냐?", text);
+                Label(443, 401, 610, 28, "그래, 이제 그 기술들은 누구의 것이냐?", text);
                 DrawSpeakerNameplate(340, 439, "제자");
-                Label(443, 439, 610, 28, "배웠습니다. 하지만 이제는 제 방식으로 쓸 수 있습니다.", text);
+                Label(443, 439, 610, 28, "이제는 제 검술입니다.", text);
                 if (ShortcutButton(new Rect(420, 510, 440, 55), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
                 if (ShortcutButton(new Rect(420, 585, 440, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
                 return;

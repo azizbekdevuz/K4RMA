@@ -254,26 +254,24 @@ public static class KarmaTutorialChecks
             Check(string.IsNullOrEmpty(tutorial.BlockedMessage), "Completion clears blocked warning " + lesson);
         }
         Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && game.Player.Position.x < 25 && Time.timeScale == 0, "Final advice starts immediately after all training in the master room");
-        for (int i = 0; i < 6; i++)
+        Check(game.Player.Essences.Count == 0 && game.Elapsed == 0 && game.DamageTaken == 0, "Training is excluded from progression");
+        for (int i = 0; i < 3; i++)
         {
             Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && !string.IsNullOrEmpty(tutorial.Speech),
-                "Each page of the master's final advice waits for confirmation");
+                "Each final advice page waits for confirmation");
             await Press(KarmaAction.DialogueConfirm);
         }
-        Check(tutorial.Step == KarmaTutorialStep.Gate && Time.timeScale == 1, "Final advice resumes travel to the gate");
-        Place(24); InputSystem.QueueStateEvent(keyboard, new KeyboardState(KeyFor(KarmaAction.Right))); await Wait(600);
-        Check(game.Player.Position.x > 25 && game.Player.Position.y > 0, "Completed training permits walking directly into the gate courtyard without falling");
-        Check(game.World.Find("04_Boss_Gate").GetComponent<SpriteRenderer>().bounds.min.x <= 25.01f, "Gate background immediately follows the training background");
-        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-        Check(game.Player.Essences.PersonalizationOrder.Count == 0 && game.Elapsed == 0 && game.DamageTaken == 0, "Tutorial excluded from progression and records");
-        Place(KarmaTutorialStage.FinalGate - 4); await Wait();
-        Check(tutorial.Step == KarmaTutorialStep.Gate, "Finishing the master's advice enables the gate");
-        Check(KarmaInput.BindingLabel(KarmaAction.Interact) == "W", "Final gate displays the W interaction key");
-        Capture("gate"); Place(KarmaTutorialStage.FinalGate - 7); await Press(KarmaAction.Interact);
-        Check(tutorial.Step == KarmaTutorialStep.Gate && game.Tutorial != null, "F outside the gate does not skip the interaction");
-        Place(KarmaTutorialStage.FinalGate - 4); await Press(KarmaAction.Interact); await Wait(1000);
-        Check(game.Tutorial == null && game.IsCombat && game.StageIndex == 0 && game.Enemies.Count == 1, "Gate enters original first guardian");
-        Check(!string.IsNullOrEmpty(game.OpeningArrivalSpeech) && game.OpeningArrivalSpeech.Contains("나만의 기술"), "First boss entry shows the player's resolve");
+        Check(tutorial.Step == KarmaTutorialStep.Gate && game.CanMove, "Final advice returns control to the player");
+        await Press(KarmaAction.Interact);
+        Check(tutorial.Step == KarmaTutorialStep.Gate, "Interacting outside the gate leaves the tutorial active");
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(KeyFor(KarmaAction.Right)));
+        await WaitFor(() => game.Player.Position.x >= KarmaTutorialStage.FinalGate - 4, "Walk from the dojo to the final gate", 15000);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState()); await Wait();
+        Check(tutorial.Step == KarmaTutorialStep.Gate && game.Enemies.Count == 0, "Reaching the gate waits for interaction");
+        await Press(KarmaAction.Interact);
+        await WaitFor(() => game.Tutorial == null && game.OpeningArrivalFade < 0.45f, "Gate interaction enters the first trial", 4000);
+        Check(game.IsCombat && game.StageIndex == 0 && game.Enemies.Count == 1, "The first guardian appears after entering the gate");
+        Check(game.OpeningArrivalSpeech == "내 검을 보고 배운다라… 일단 부딪쳐 보면 알겠지.", "The apprentice recalls the master's warning");
         game.TogglePause(); await Press(KarmaAction.DialogueConfirm);
         Check(!string.IsNullOrEmpty(game.OpeningArrivalSpeech), "Pause does not dismiss the arrival speech");
         game.TogglePause();

@@ -15,33 +15,42 @@ public static class KarmaSwordBodyFrameChecks
 
     [MenuItem("K4RMA/검기형/스킬 갑옷 색상 검사")]
     public static void CheckArmourPalette()
+        => CheckArmourPalette(new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" }, null);
+
+    public static void CheckInheritedAttackPalette()
+        => CheckArmourPalette(new[] { "WaveRise", "WaveWard", "WaveFinal" },
+            new[] { "BasicDowncut", "RangedFootwork", "SW01Cast", "CastDowncut" });
+
+    static void CheckArmourPalette(string[] forms, string[] selectedMotions)
     {
         int checkedFrames = 0, maxError = 0;
         var mismatches = new List<string>();
-        foreach (string form in new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" })
+        foreach (string form in forms)
         {
             var reference = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Arts/Reference/" + form + "_Idle.png");
             var referencePixels = ReadPixels(reference.texture);
             var target = MaterialMedian(referencePixels, reference.texture.width, reference.rect, true);
             string folder = "Assets/Arts/SwordWave/" + form + "/";
-            var motions = new[] { "Idle", "Move", "Backstep", "Guard", "Windup", "FollowThrough",
+            IEnumerable<string> motions = selectedMotions ?? new[] { "Idle", "Move", "Backstep", "Guard", "Windup", "FollowThrough",
                 "BasicDowncut", "RangedFootwork", "CastWindup", "CastDowncut", "SW02Downcut", "SW01Cast", "GroundLift", "GroundReverse", "GroundPlunge", "ShieldRaise",
-                "SWBasic", "SWBasicRanged", "SW01", "SW02", "SW03", "SW04", "SW05" }.AsEnumerable();
-            if (form == "WaveRise")
+                "SWBasic", "SWBasicRanged", "SW01", "SW02", "SW03", "SW04", "SW05" };
+            if (selectedMotions == null && form == "WaveRise")
             {
                 motions = System.IO.Directory.GetFiles(folder, "*.png").Select(System.IO.Path.GetFileNameWithoutExtension);
                 try { CheckWaveRiseEquipment(reference, referencePixels); }
                 catch (InvalidOperationException e) { mismatches.Add(e.Message); }
             }
             var paths = motions.Select(motion => folder + motion + ".png");
-            if (form == "WaveFinal")
+            if (selectedMotions == null && form == "WaveFinal")
                 paths = paths.Append("Assets/Arts/SwordWave/Resources/SwordWave/WaveFinal/SW05.png");
             foreach (string path in paths)
             {
-                if (!System.IO.File.Exists(path)) continue;
+                if (!System.IO.File.Exists(path) && selectedMotions == null) continue;
                 var frames = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().Where(s => s.name != "BasicBlade").ToArray();
                 if (frames.Length == 0) throw new InvalidOperationException(path + " has no body sprites");
                 var pixels = ReadPixels(frames[0].texture);
+                if ((form == "WaveWard" || form == "WaveFinal") && path.EndsWith("/CastDowncut.png", StringComparison.Ordinal))
+                    CheckCastShield(pixels, frames[0].texture.width, form);
                 foreach (var frame in frames)
                 {
                     var actual = MaterialMedian(pixels, frame.texture.width, frame.rect, true);
@@ -54,6 +63,27 @@ public static class KarmaSwordBodyFrameChecks
         }
         if (mismatches.Count > 0) throw new InvalidOperationException(string.Join("\n", mismatches));
         Debug.Log($"Sword armour palette passed: {checkedFrames} imported body drawings, maximum RGB channel difference {maxError}/255.");
+    }
+
+    static void CheckCastShield(Color32[] pixels, int width, string form)
+    {
+        // Probe the new inner face and the vacated outer rim at each form's own atlas coordinates.
+        (int, Vector2Int, Vector2Int)[] probes = form == "WaveWard" ? new (int, Vector2Int, Vector2Int)[] {
+            (1, new(288,168), new(359,181)), (7, new(261,174), new(214,54)), (13, new(323,285), new(372,292))
+        } : new (int, Vector2Int, Vector2Int)[] {
+            (0, new(311,185), new(342,287)), (6, new(232,70), new(324,136)), (15, new(335,195), new(388,276))
+        };
+        foreach (var (cell, inside, outside) in probes)
+        {
+            int Alpha(Vector2Int point)
+            {
+                int x = (cell % 4 * 512 + point.x) * width / 2048;
+                int y = (cell / 4 * 512 + point.y) * width / 2048;
+                return pixels[(width - 1 - y) * width + x].a;
+            }
+            if (Alpha(inside) < 200 || Alpha(outside) > 45)
+                throw new InvalidOperationException(form + " SW02 shield mount at cell " + cell);
+        }
     }
 
     static Color32[] ReadPixels(Texture2D texture)
@@ -357,13 +387,13 @@ public static class KarmaSwordBodyFrameChecks
                         ExpectRain(13);
                         typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .69f);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                        ExpectRain(14);
+                        ExpectRain(6);
                         typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .85f);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
                         ExpectRain(6);
                         typeof(KarmaCharacterAnimator).GetField("swordBodyAt", Instance).SetValue(actor, Time.time - .96f);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
-                        ExpectRain(14);
+                        ExpectRain(13);
                         Call(actor, "ReleaseSwordBody", "UltimateCommand", group);
                         actor.GuardianPose("Attack", EnemyAttack.SW05, true, true);
                         ExpectRain(7);

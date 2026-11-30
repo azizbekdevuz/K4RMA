@@ -15,6 +15,14 @@ namespace KarmaPrototype
         SpriteRenderer picture;
         MaterialPropertyBlock properties;
         float age;
+        bool volleyPreview;
+        internal static void StyleVolleyPreview(SpriteRenderer renderer)
+        {
+            renderer.sprite = KarmaSwordWaveAnimation.BasicFlightDrawing;
+            Apply(renderer, LuminousSteelPalette);
+            var surface = renderer.GetComponent<KarmaSwordSkillSurface>();
+            if (surface != null) { surface.volleyPreview = true; surface.enabled = true; }
+        }
         public static int ProjectileStyle(int pattern)
         {
             if (pattern == (int)EnemyAttack.SW01) return 1;
@@ -36,14 +44,22 @@ namespace KarmaPrototype
         }
         internal void Restart(int mode)
         {
-            age = 0; Palette = mode;
+            age = 0; Palette = mode; volleyPreview = false;
             enabled = mode < SteelPalette;
             Paint();
         }
         void Update()
         {
             if (picture == null || Time.deltaTime <= 0) return;
-            age += Time.deltaTime; Paint();
+            if (volleyPreview && !picture.enabled)
+            {
+                if (age > 0) picture.sprite = KarmaSwordWaveAnimation.BasicFlightDrawing;
+                age = 0;
+                return;
+            }
+            age += Time.deltaTime;
+            if (volleyPreview) picture.sprite = KarmaSwordWaveAnimation.VolleyFlightDrawing(Mathf.FloorToInt(age * KarmaBootstrap.FramesPerSecond));
+            else Paint();
         }
         void Paint()
         {

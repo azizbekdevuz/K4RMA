@@ -52,6 +52,7 @@ namespace KarmaPrototype
         static readonly System.Collections.Generic.Stack<Buffer> spare = new System.Collections.Generic.Stack<Buffer>(4);
         KarmaGame game;KarmaEnemy owner;KarmaCharacterAnimator animator;SpriteRenderer body;
         SpriteRenderer[] blades;
+        SpriteRenderer previewCue;
         Vector3[] bladeScales;
         int[] bladeOrders;
         MeshFilter backFilter,frontFilter;MeshRenderer back,front;
@@ -104,6 +105,13 @@ namespace KarmaPrototype
             fx.front=fx.Layer("SW04 fine hexes and electric rim",fx.detail,out fx.frontFilter);
             fx.Paint();return fx;
         }
+        internal static void Preview(SpriteRenderer cue, KarmaGame game, KarmaEnemy owner)
+        {
+            var dome = Create(cue.transform.parent, game, owner, System.Array.Empty<SpriteRenderer>());
+            dome.previewCue = cue;
+            cue.forceRenderingOff = true;
+            dome.back.enabled = dome.front.enabled = false;
+        }
         MeshRenderer Layer(string name,Buffer buffer,out MeshFilter filter)
         {
             var go=new GameObject(name);go.transform.SetParent(transform,false);
@@ -120,6 +128,9 @@ namespace KarmaPrototype
             foot=body!=null&&animator!=null
                 ?(Vector2)body.transform.parent.TransformPoint(animator.SwordVisualHome+animator.SwordFoot)
                 :owner.Position-Vector2.up*KarmaSpace.GuardianGroundY;
+            // The inheritance can play before combat has registered the standing hit bounds.
+            if (previewCue != null && body != null)
+                height = Mathf.Max(height, body.bounds.max.y - foot.y);
             // A true body-centred sphere, clipped by the floor. Raising its
             // centre gives headroom without stretching a narrow semicircle.
             radius=height*0.62f;
@@ -358,10 +369,11 @@ namespace KarmaPrototype
                         height*0.005f,White(absorb*0.28f));
             }
             // Brief rim flash, then a fast cut; no outward burst or shock contact.
-            if(endingAt>=0)
+            if(endingAt>=0 || previewCue!=null)
             {
+                if(previewCue!=null) fade=previewCue.color.a;
                 for(int i=0;i<shell.count*4;i++){var c=shell.colors[i];c.a*=fade;shell.colors[i]=c;}
-                float flash=1+0.65f*(1-Mathf.Clamp01(endProgress/0.35f));
+                float flash=endingAt<0 ? 1 : 1+0.65f*(1-Mathf.Clamp01(endProgress/0.35f));
                 for(int i=0;i<detail.count*4;i++){var c=detail.colors[i];c.r*=flash;c.g*=flash;c.b*=flash;c.a*=fade;detail.colors[i]=c;}
             }
             if(endingAt>=0)for(int i=0;i<blades.Length;i++)if(blades[i]!=null)
@@ -420,6 +432,15 @@ namespace KarmaPrototype
         }
         void LateUpdate()
         {
+            if (previewCue != null && owner != null && game != null)
+            {
+                bool visible = previewCue.enabled && previewCue.gameObject.activeInHierarchy;
+                back.enabled = front.enabled = visible;
+                if (!visible) { age = 0; return; }
+                if (!game.Paused) age += Time.deltaTime;
+                Paint();
+                return;
+            }
             if(game==null||owner==null||!owner.PresentationActive||owner.Stunned&&!dispersing||game.Phase!=RunPhase.Combat)
             {gameObject.SetActive(false);Destroy(gameObject);return;}
             if(game.Paused||collapsed)return;

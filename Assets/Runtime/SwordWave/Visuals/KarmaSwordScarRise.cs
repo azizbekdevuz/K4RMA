@@ -79,27 +79,39 @@ namespace KarmaPrototype
             if (frames[sheet, frame] == null) throw new System.InvalidOperationException("Missing SW03 frame " + Sheets[sheet] + "/" + frame);
             return frames[sheet, frame];
         }
+        internal static Sprite BladeDrawing => KarmaArtwork.Sprite("SwordBossVFX", "SW03_RisingBlade_v7");
+        static MaterialPropertyBlock BladeArtwork(SpriteRenderer picture, Vector2 ground)
+        {
+            picture.sprite = BladeDrawing;
+            picture.sharedMaterial = KarmaArtResource.Load<Material>("SwordWave/SW03/KarmaSwordRisePolish");
+            var properties = new MaterialPropertyBlock();
+            var uv=picture.sprite.textureRect;var tex=picture.sprite.texture;
+            properties.SetVector("_FrameUV",new Vector4(uv.x/tex.width,uv.y/tex.height,uv.width/tex.width,uv.height/tex.height));
+            properties.SetVector("_BladeRect",new Vector4(BladePixels.x/picture.sprite.rect.width,BladePixels.y/picture.sprite.rect.height,BladePixels.width/picture.sprite.rect.width,BladePixels.height/picture.sprite.rect.height));
+            properties.SetFloat("_AuraSeed",(EnergySeed(ground.x)&65535)*(83.1f/65536));
+            properties.SetFloat("_Fade",1);properties.SetFloat("_FloorY",ground.y);
+            properties.SetFloat("_EnergyLayer",0);
+            return properties;
+        }
+        internal static void StyleBladePreview(SpriteRenderer picture)
+        {
+            var properties = BladeArtwork(picture, Vector2.zero);
+            properties.SetFloat("_RiseProgress", 1);
+            picture.SetPropertyBlock(properties);
+        }
         void Setup(KarmaGame director, KarmaEnemy enemy, ScarSequence clip, Vector2 at, Vector2 size, float seconds)
         {
             game = director; owner = enemy; sequence = clip; ground = at; footprint = size; life = seconds;
             picture = GetComponent<SpriteRenderer>(); KarmaVisuals.ApplyMaterial(picture); picture.color = Color.white;
             if (clip == ScarSequence.Blade)
             {
-                picture.sharedMaterial = KarmaArtResource.Load<Material>("SwordWave/SW03/KarmaSwordRisePolish");
-                bladeProperties = new MaterialPropertyBlock();
-                picture.sprite=KarmaArtwork.Sprite("SwordBossVFX","SW03_RisingBlade_v7");
+                bladeProperties = BladeArtwork(picture, ground);
                 picture.flipX=false;picture.flipY=false;
                 float ppu=picture.sprite.pixelsPerUnit;
                 bladeVisualSize=VisualSize(footprint);
                 float fit=footprint.y*ppu/BladePixels.height,fitX=bladeVisualSize.x*ppu/BladePixels.width;
                 transform.localScale=new Vector3(fitX, fit, 1);transform.rotation=Quaternion.identity;
                 bladeFoot=Vector2.Scale((FloorPixel-picture.sprite.pivot)/ppu,new Vector2(fitX, fit));
-                var uv=picture.sprite.textureRect;var tex=picture.sprite.texture;
-                bladeProperties.SetVector("_FrameUV",new Vector4(uv.x/tex.width,uv.y/tex.height,uv.width/tex.width,uv.height/tex.height));
-                bladeProperties.SetVector("_BladeRect",new Vector4(BladePixels.x/picture.sprite.rect.width,BladePixels.y/picture.sprite.rect.height,BladePixels.width/picture.sprite.rect.width,BladePixels.height/picture.sprite.rect.height));
-                bladeProperties.SetFloat("_AuraSeed",(EnergySeed(ground.x)&65535)*(83.1f/65536));
-                bladeProperties.SetFloat("_Fade",1);bladeProperties.SetFloat("_FloorY",ground.y);
-                bladeProperties.SetFloat("_EnergyLayer",0);
             }
             if (clip != ScarSequence.Blade)
                 for (int f = 0; f < 5; f++) Frame((int)clip, f);

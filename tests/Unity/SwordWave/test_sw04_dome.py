@@ -149,12 +149,12 @@ namespace UnityEngine {
  }
  public struct Quaternion{public static Quaternion identity;}
  public struct Color{public float r,g,b,a;public Color(float x,float y,float z,float alpha){r=x;g=y;b=z;a=alpha;}public static Color Lerp(Color a,Color b,float t){return new Color(Mathf.Lerp(a.r,b.r,t),Mathf.Lerp(a.g,b.g,t),Mathf.Lerp(a.b,b.b,t),Mathf.Lerp(a.a,b.a,t));}}
- public struct Bounds {public Vector3 center,size;public Bounds(Vector3 c,Vector3 s){center=c;size=s;}public bool Contains(Vector3 p){return System.Math.Abs(p.x-center.x)<=size.x/2&&System.Math.Abs(p.y-center.y)<=size.y/2;}}
+ public struct Bounds {public Vector3 center,size;public Vector3 max{get{return center+new Vector3(size.x*.5f,size.y*.5f,size.z*.5f);}}public Bounds(Vector3 c,Vector3 s){center=c;size=s;}public bool Contains(Vector3 p){return System.Math.Abs(p.x-center.x)<=size.x/2&&System.Math.Abs(p.y-center.y)<=size.y/2;}}
  public class Material{}
  public class Mesh:Object {public static int allocated;public Vector3[] vertices;public Color[] colors;public int[] triangles;public int occupied;public string name;public Bounds bounds;public Mesh(){allocated++;}public void MarkDynamic(){}public void SetVertices(Vector3[] v){vertices=v;}public void SetColors(Color[] c){colors=c;}public void SetSubMesh(int n,Rendering.SubMeshDescriptor d,Rendering.MeshUpdateFlags f){occupied=d.vertexCount;}}
  public class MeshFilter:Component{public Mesh sharedMesh;}
  public class MeshRenderer:Component{public bool enabled=true,receiveShadows;public int sortingOrder,sortingLayerID;public Material sharedMaterial;public Rendering.ShadowCastingMode shadowCastingMode;}
- public class SpriteRenderer:Component{public bool enabled=true;public Color color;public int sortingOrder=5,sortingLayerID=3;}
+ public class SpriteRenderer:Component{public Bounds bounds;public bool enabled=true,forceRenderingOff;public Color color;public int sortingOrder=5,sortingLayerID=3;}
  public class TrailRenderer:Component{public bool enabled;}
  public static class Time{public static float deltaTime=.01f;}
  public static class Mathf{
@@ -327,6 +327,24 @@ namespace KarmaPrototype {
     if(end==5){game.Phase=RunPhase.End;Tick(v);}
     Check(Get(v,"shell")==null&&Get(v,"detail")==null,"buffers returned on end, parry, interrupt, death, stun and phase exit");
     Check(((MeshFilter)Get(v,"frontFilter")).sharedMesh==null,"no dangling pooled mesh");cases++;
+    if(cases==6){
+     var scene=new GameObject().transform;scene.SetParent(game.World,false);
+     var cue=new GameObject().AddComponent<SpriteRenderer>();cue.transform.SetParent(scene,false);cue.enabled=false;
+     body.bounds=new Bounds(art.position+new Vector3(0,4,0),new Vector3(5,8,1));
+     KarmaSwordWardVfx.Preview(cue,game,owner);
+     var preview=scene.children[1].GetComponent<KarmaSwordWardVfx>();
+     var shellRenderer=(MeshRenderer)Get(preview,"back");var rim=(MeshRenderer)Get(preview,"front");
+     Tick(preview);Check(cue.forceRenderingOff&&!shellRenderer.enabled&&!rim.enabled,"ward waits for the Guard cue");
+     cue.enabled=true;cue.color=new Color(1,1,1,.75f);
+     for(int j=0;j<20;j++)Tick(preview);
+     Check(shellRenderer.enabled&&rim.enabled&&MeshOf(preview,"detail").occupied>0,"ward draws both layers outside combat");
+     Check((float)Get(preview,"height")>=8,"ward covers the visible guardian before combat hit bounds initialize");
+     float opacity=MeshOf(preview,"shell").colors[0].a;
+     cue.color=new Color(1,1,1,.375f);Call(preview,"Paint");
+     Check(opacity>0&&Mathf.Abs(MeshOf(preview,"shell").colors[0].a-opacity*.5f)<.0001f,"cue fades the actual mesh");
+     cue.enabled=false;Tick(preview);Check(!shellRenderer.enabled&&!rim.enabled,"next technique hides the whole ward");
+     scene.gameObject.SetActive(false);Check(Get(preview,"shell")==null&&Get(preview,"detail")==null,"skip returns both mesh buffers");
+    }
    }
    Check(Mesh.allocated==4,"four meshes reused for shield and parry tail across every cast");
    System.Console.WriteLine("PASS "+cases+" production ward lifecycle cases; peak "+peak+"/2048 quads; four pooled shield/shatter meshes");

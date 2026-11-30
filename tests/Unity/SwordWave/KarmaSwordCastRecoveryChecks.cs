@@ -215,7 +215,7 @@ public static class KarmaSwordCastRecoveryChecks
         var basic = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/WaveFinal");
         var idle = basic.idle;
         var weapons = picture.GetComponentsInChildren<SpriteRenderer>().Where(r => r != picture).ToArray();
-        Check(frames.Length == 14 && frames.Distinct().Count() == 14, "SW05 sheet or bindings incomplete");
+        Check(frames.Length == 13 && frames.Distinct().Count() == 13 && frames.All(f => f.name != "SwordRain_17"), "SW05 sheet or bindings incomplete");
         var seen = new List<int>();
         int commands = 0;
         float shortestBlade = float.MaxValue, longestBlade = 0;
@@ -321,9 +321,9 @@ public static class KarmaSwordCastRecoveryChecks
                 nextCapture += 1f / 24;
             }
         }
-        var expected = new[] { 12,13,6,1,2,14,3,4,
-            5,13,14,6,14,7,8,9, 5,13,14,6,14,7,8,9, 5,13,14,6,14,7,8,9,
-            10,13,14,6,1,11,1,6,13,12 };
+        var expected = new[] { 12,13,6,1,2,3,4,
+            5,13,6,13,7,8,9, 5,13,6,13,7,8,9, 5,13,6,13,7,8,9,
+            10,13,6,1,11,1,6,13,12 };
         Check(seen.SequenceEqual(expected), "SW05 sequence: " + string.Join(",", seen));
         Check(detonated, "Final detonation never became active");
         Check(picture.sprite == idle, "SW05 recovery did not return to Idle");

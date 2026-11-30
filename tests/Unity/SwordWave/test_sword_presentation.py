@@ -1,4 +1,5 @@
 """Offline source-execution and source-pixel checks; never starts Unity."""
+import hashlib
 import json
 import os
 import re
@@ -66,6 +67,46 @@ def run_cs(code, entry, modern=False):
 
 
 class PresentationChecks(unittest.TestCase):
+    def test_inherited_attack_paint_preserves_poses_and_matches_reference_armour(self):
+        # Hash only alpha. Repainting can change every visible colour while the original
+        # silhouettes, including the raised foot and the sword arc, must stay in place.
+        silhouettes = {
+            "WaveRise": "ff599b827fe311e84470d164beb94bd019ba35e560fbc3782882836a19765138",
+            "WaveWard": "56f9e19e5ec9d7463622a016170b885fee9f5a1d6d09a1a2993f050e2d0dab80",
+            "WaveFinal": "95345c8c84f329a7161c3e4c9c80bf67659e55d3030595f7fed11cd2d03e5af1",
+        }
+
+        def armour_swatches(image):
+            rgba = np.asarray(image.convert("RGBA"))[::2, ::2].astype(np.int16)
+            r, g, b, a = rgba.transpose(2, 0, 1)
+            armour = (a >= 224) & (r - g >= 16) & (g - b >= 16)
+            return np.percentile(rgba[:, :, :3][armour], [25, 50, 80], axis=0)
+
+        for form, expected in silhouettes.items():
+            reference = ROOT / "Assets/Arts/Reference" / (form + "_Idle.png")
+            reference_meta = reference.with_suffix(".png.meta").read_text()
+            ref_ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", reference_meta)[1])
+            digest = hashlib.sha256()
+            with Image.open(reference) as idle:
+                for sheet in ("BasicDowncut", "RangedFootwork", "SW01Cast", "CastDowncut"):
+                    path = ROOT / "Assets/Arts/SwordWave" / form / (sheet + ".png")
+                    meta = path.with_suffix(".png.meta").read_text()
+                    ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
+                    size = tuple(round(n * ppu / ref_ppu) for n in idle.size)
+                    target = armour_swatches(idle.resize(size, Image.Resampling.LANCZOS))
+                    rects = re.findall(r"name: (\w+)\s+rect:\s+serializedVersion: \d+\s+"
+                                       r"x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta)
+                    with Image.open(path) as atlas:
+                        digest.update(atlas.getchannel("A").tobytes())
+                        bodies = [rect for rect in rects if rect[0] != "BasicBlade"]
+                        self.assertEqual(len(bodies), 16 if sheet == "CastDowncut" else 6)
+                        for name, *coords in bodies:
+                            with self.subTest(form=form, sheet=sheet, pose=name):
+                                x, y, w, h = map(int, coords)
+                                cell = atlas.crop((x, atlas.height - y - h, x + w, atlas.height - y))
+                                self.assertLessEqual(np.abs(armour_swatches(cell) - target).max(), 12)
+            self.assertEqual(digest.hexdigest(), expected, form + " attack silhouettes")
+
     def test_original_warning_boxes_keep_their_pattern_owners(self):
         patterns = ROOT / "Assets/Runtime/SwordWave/Patterns"
         melee = (patterns / "SWBasic.cs").read_text(encoding="utf-8-sig")

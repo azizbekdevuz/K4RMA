@@ -41,7 +41,12 @@ namespace KarmaPrototype
             {
                 owner.shieldUntil = float.PositiveInfinity;
                 owner.shieldWarningUntil = 0;
-                if (owner.engaged) { owner.animator.ShowAutoShield(3 * KarmaBootstrap.Step); KarmaAudio.Play(KarmaSfxId.GdShieldActivate); }
+                if (owner.engaged)
+                {
+                    owner.SpeakLearnedCast(EnemyAttack.GD01);
+                    owner.animator.ShowAutoShield(3 * KarmaBootstrap.Step);
+                    KarmaAudio.Play(KarmaSfxId.GdShieldActivate);
+                }
                 else announceShield = true;
             }
             public override IEnumerator Execute() { yield break; }

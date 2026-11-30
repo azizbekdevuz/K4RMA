@@ -47,7 +47,7 @@ namespace KarmaPrototype
                 gd01Shield = owner.shieldHalo.sprite;
                 barrierBreak = owner.gameObject.AddComponent<KarmaGuardBarrierBreak>();
                 barrierBreak.Initialize(owner.game, owner, owner.shieldHalo, gd01Shield);
-                invulnerableShield = KarmaArtwork.Sprite("PlayerVFX", "Barrier");
+                invulnerableShield = KarmaArtResource.First("Guard/Effects/Guard_InvulnerableBarrier");
                 if (invulnerableShield == null)
                     throw new System.InvalidOperationException("방어형 상태별 방어막 이미지가 없습니다.");
                 shieldVisualSize = KarmaSpace.Units(new Vector2(4.4f, 3.8f)) * KarmaSpace.GuardianSizeBoost;
@@ -68,21 +68,47 @@ namespace KarmaPrototype
                 if (owned.Count == 3) result.Add(EnemyAttack.GD05);
                 return result;
             }
+            static readonly string[] shieldLines = {
+                "나도 막을 세웠다. 가벼운 칼로는 못 깬다.", "다시 둘렀다. 내 강타를 받아칠 수 있겠느냐?"
+            };
+            static readonly string[] heavyStrikeLines = {
+                "방패로도 칠 수 있군. 한껏 당겼다 놓는다.", "힘을 다 싣는 순간만큼은 나도 멈출 수 없다."
+            };
+            static readonly string[] thrownShieldLines = {
+                "방패도 날릴 수 있군. 돌아오는 길까지 내 공격이다.", "되받아칠 테냐? 내 방패가 나를 겨누겠군."
+            };
+            static readonly string[] groundRuptureLines = {
+                "방패를 내리찍으니 앞쪽 땅이 솟는구나.", "내 발치부터 갈라진다. 먼 곳이 가장 높이 솟지."
+            };
+            static readonly string[] domeLines = {
+                "이젠 너까지 가둘 수 있다. 그 안에서 버텨 보아라.", "내 방패를 피하며 버티면 이 결계도 끝이 난다."
+            };
+            public override string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => attack switch
+            {
+                EnemyAttack.GD01 when latest == Essence.Guard => shieldLines,
+                EnemyAttack.GD02 when latest == Essence.Guard => heavyStrikeLines,
+                EnemyAttack.GD03 when latest == Essence.SwordWave => thrownShieldLines,
+                EnemyAttack.GD04 when latest == Essence.RisingSlash => groundRuptureLines,
+                EnemyAttack.GD05 when final => domeLines,
+                _ => null
+            };
             public override bool IsUltimate(EnemyAttack attack) { return attack == EnemyAttack.GD05; }
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Guard", "Thrust", "Guard",
                         KarmaArtwork.Sprite("GuardBossVFX", "WholeHot"),
-                        KarmaGuardianGrowth.Motion.Return, new Vector2(3.6f, 3.6f), copy: "Thrust", realization: "방패를 날리면…");
+                        KarmaGuardianGrowth.Motion.Return, Vector2.one * (owner.animator.MotionForm == "WardWave" ? owner.animator.GuardShieldDiameter : 3.6f),
+                        copy: "Thrust", realization: "방패를 날리면…")
+                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield };
                 if (essence == Essence.RisingSlash)
                     return new KarmaGuardianGrowth.Technique("Windup", "ShieldBash", "Guard",
                         KarmaArtwork.Sprite("GuardSlamFan", "Impact"),
-                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…");
+                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…") { RecallPose = ("GD04", 4) };
                 return new KarmaGuardianGrowth.Technique("Guard", "ShieldBash", "Guard",
-                    KarmaArtwork.Sprite("PlayerVFX", "Barrier"),
-                    KarmaGuardianGrowth.Motion.Surround, new Vector2(5, 6))
-                    { FaceInIdle = new Vector2(0.504f, 0.852f) };
+                    owner.game.Player.Essences.Count == 3 ? gd01Shield : null,
+                    KarmaGuardianGrowth.Motion.Surround, shieldVisualSize * 0.4f)
+                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaArtwork.Sprite("GuardBossVFX", "Seal"),

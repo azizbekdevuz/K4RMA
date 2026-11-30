@@ -16,7 +16,7 @@ namespace KarmaPrototype
             KarmaRisingBossSettings Settings { get { return owner.Tuning.rising; } }
             public override Sprite StunSprite { get { return KarmaArtwork.Sprite("RisingStunStars", "Frame00"); } }
             public override KarmaBossBalance Balance { get { return Settings; } }
-            float nextStride, nextAirPursuit;
+            float nextAirPursuit;
             KarmaRisingBarrier barrier;
             public override bool ReduceDamage(Vector2 source) => barrier != null && barrier.Formed;
             public void BeginBarrier(float seconds)
@@ -69,14 +69,15 @@ namespace KarmaPrototype
             bool knockbackSoundPending;
             float knockbackLeft, knockbackDirection;
 
-            public IEnumerator MotionWithImpact(Vector2 target, float seconds, Vector2 size, Sprite trail, KarmaSfxId impact)
+            public IEnumerator MotionWithImpact(Vector2 target, float seconds, Vector2 size, Sprite trail, KarmaSfxId impact,
+                bool showSweep = true)
             {
                 var contact = new KarmaAttackContact();
                 motionContact = contact;
                 motionImpact = impact;
                 try
                 {
-                    var motion = owner.Motion(target, seconds, size, contact, trail);
+                    var motion = owner.Motion(target, seconds, size, contact, trail, showSweep);
                     while (motion.MoveNext()) yield return motion.Current;
                 }
                 finally
@@ -210,18 +211,48 @@ namespace KarmaPrototype
                 if (!usedHalfHealthUltimate) usedHalfHealthUltimate = true;
                 else usedQuarterHealthUltimate = true;
             }
+            static readonly string[] landingLines = {
+                "솟구친 힘으로 네가 선 땅까지 벨 수 있군.", "내려설 곳은 정했다. 그 자리에 있겠느냐?"
+            };
+            static readonly string[] pursuitLines = {
+                "이제 공중에 뜬 너까지 따라 벨 수 있다.", "길을 정했다. 이 칼길로 단숨에 오른다."
+            };
+            static readonly string[] risingWaveLines = {
+                "내 칼 앞이라면 이제 멀리 있어도 닿는다.", "등을 돌릴 틈은 없겠군. 앞쪽에 힘을 다 싣겠다."
+            };
+            static readonly string[] guardEmpoweredStrikeLines = {
+                "막는 힘을 칼에 실으니 한 칼로 밀어낼 수 있군.", "내가 파고드는 순간, 네 칼로 받아칠 수 있겠느냐?"
+            };
+            static readonly string[] barrierLines = {
+                "이젠 막을 두르고 뛴다. 착지하면 막이 깨지지.", "내가 내려선 자리에서 방벽이 파편으로 튄다."
+            };
+            static readonly string[] crossingLines = {
+                "이제 허공을 디딜 때마다 새 칼길이 열린다.", "선이 멎는 순간, 나는 그 길을 가른다."
+            };
+            public override string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => attack switch
+            {
+                EnemyAttack.UP01 when latest == Essence.RisingSlash => landingLines,
+                EnemyAttack.UP02 when latest == Essence.RisingSlash => pursuitLines,
+                EnemyAttack.UP03 when latest == Essence.SwordWave => risingWaveLines,
+                EnemyAttack.GroundStrike when latest == Essence.Guard => guardEmpoweredStrikeLines,
+                EnemyAttack.UP01 or EnemyAttack.UP02 when latest == Essence.Guard => barrierLines,
+                EnemyAttack.UP05 when final => crossingLines,
+                _ => null
+            };
             public override bool IsUltimate(EnemyAttack attack) { return attack == EnemyAttack.UP05; }
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {
                 if (essence == Essence.Guard)
                     return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
-                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…");
+                        KarmaRisingArt.Get("Shield"), KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "이 몸을 감싼 채 벨 수 있다면…")
+                        { PresentCast = owner.animator.PresentRisingLeap };
                 if (essence == Essence.SwordWave)
                     return new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
-                        KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.");
+                        KarmaRisingArt.Get("Wave"), KarmaGuardianGrowth.Motion.Sweep, new Vector2(7, 4.5f), copy: "Slash", realization: "더 멀리까지 벨 수 있겠군.")
+                        { PresentCast = owner.animator.PresentRisingWave };
                 return new KarmaGuardianGrowth.Technique("Windup", "AirSlash", "Windup",
                     KarmaRisingArt.Get("Slash"), KarmaGuardianGrowth.Motion.Dash, new Vector2(4.5f, 5), copy: "Rising")
-                    { FaceInIdle = new Vector2(0.713f, 0.723f) };
+                    { FaceInIdle = new Vector2(0.713f, 0.723f), PresentCast = owner.animator.PresentRisingLeap };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaRisingArt.Get("Shield"),
@@ -243,11 +274,7 @@ namespace KarmaPrototype
 #endif
                 Face(dx);
                 if (Mathf.Abs(dx) > Settings.preferredDistance)
-                {
                     owner.Move(Mathf.Sign(dx) * owner.game.Config.enemyMoveSpeed * owner.Tuning.moveMultiplier * Settings.movementScale * Settings.approachSpeedMultiplier * dt);
-                    if (owner.FightSeconds >= nextStride)
-                    { nextStride = owner.FightSeconds + 0.12f; KarmaRisingPolish.Stride(owner.effectsRoot, owner.Position, Mathf.Sign(dx)); }
-                }
                 return false;
             }
             protected override bool Eligible(EnemyAttack attack, float distance, bool sight, bool escape)

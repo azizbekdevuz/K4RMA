@@ -8,13 +8,13 @@ namespace KarmaPrototype
     public sealed partial class KarmaHUD : MonoBehaviour
     {
         KarmaGame game;
-        GUIStyle title, heading, text, small, menuButton, centered;
+        // Rebuild IMGUI styles after a script reload so unused styles keep their lazy initialization.
+        [NonSerialized] GUIStyle title, heading, text, small, menuButton, centered;
         Font runtimeFont;
         Texture2D hudShade;
         int hudView = -1;
         float hudViewAt;
-        Rect hoverBounds;
-        float hoverAt;
+        readonly GUIContent labelContent = new GUIContent();
         static readonly Color HudInk = new Color32(15, 22, 32, 245);
         static readonly Color HudBrass = new Color32(226, 196, 138, 255);
         static readonly Color HudMuted = new Color32(203, 196, 183, 255);
@@ -24,6 +24,7 @@ namespace KarmaPrototype
         Font ResolveFont()
         {
             if (game.Config.koreanFont != null) return game.Config.koreanFont;
+            if (runtimeFont != null) return runtimeFont;
 
             var installed = new HashSet<string>(Font.GetOSInstalledFontNames(), StringComparer.OrdinalIgnoreCase);
             bool mac = Application.platform == RuntimePlatform.OSXEditor || Application.platform == RuntimePlatform.OSXPlayer;
@@ -56,7 +57,7 @@ namespace KarmaPrototype
             small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
             menuButton = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
             menuButton.normal.textColor = new Color(0.92f, 0.9f, 0.82f);
-            menuButton.hover.textColor = Color.white;
+            menuButton.hover = menuButton.normal;
             menuButton.active.textColor = Color.white;
             menuButton.focused.textColor = menuButton.normal.textColor;
             foreach (var s in new[] { title, heading, text, small }) s.normal.textColor = HudIvory;
@@ -73,7 +74,6 @@ namespace KarmaPrototype
             {
                 hudView = view;
                 hudViewAt = Time.unscaledTime;
-                hoverBounds = default;
                 if (view == (int)RunPhase.Choosing) choicePreviewRoute = 0;
             }
             Matrix4x4 saved = GUI.matrix;
@@ -131,13 +131,13 @@ namespace KarmaPrototype
             if (tutorialRouteArrow != null) Destroy(tutorialRouteArrow);
         }
 
-        static void Art(Rect bounds, string name, Rect? source = null)
+        void Art(Rect bounds, string name, Rect? source = null)
         {
             var texture = KarmaArtwork.Texture(name);
             if (texture == null)
             {
                 Fill(bounds, new Color(0.22f, 0.035f, 0.035f));
-                GUI.Label(bounds, "이미지 파일이 누락되었습니다. " + name + "\nAssets 전체를 적용해야 합니다.");
+                Label(bounds, "이미지 파일이 누락되었습니다. " + name + "\nAssets 전체를 적용해야 합니다.", GUI.skin.label);
                 return;
             }
             Rect crop = source ?? new Rect(0, 0, texture.width, texture.height);
@@ -162,9 +162,17 @@ namespace KarmaPrototype
                 source.y / sprite.texture.height, source.width / sprite.texture.width, source.height / sprite.texture.height), true);
             GUI.color = old;
         }
-        void Label(float x, float y, float w, float h, string value, GUIStyle style) { GUI.Label(new Rect(x, y, w, h), value, style); }
+        void Label(float x, float y, float w, float h, string value, GUIStyle style)
+            => Label(new Rect(x, y, w, h), value, style);
+
+        void Label(Rect bounds, string value, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            labelContent.text = value;
+            style.Draw(bounds, labelContent, false, false, false, false);
+        }
         static string Clock(float seconds) { return ((int)seconds / 60) + ":" + ((int)seconds % 60).ToString("00"); }
-        GUIStyle speakerNameplate;
+        [NonSerialized] GUIStyle speakerNameplate;
 
         void DrawSpeakerNameplate(float x, float y, string speaker, float opacity = 1f)
         {
@@ -180,7 +188,7 @@ namespace KarmaPrototype
             Fill(new Rect(tab.x, tab.y, tab.width, 2), accent);
             Color saved = GUI.color;
             GUI.color = new Color(saved.r, saved.g, saved.b, saved.a * opacity);
-            GUI.Label(tab, speaker, speakerNameplate);
+            Label(tab, speaker, speakerNameplate);
             GUI.color = saved;
         }
 
@@ -224,20 +232,12 @@ namespace KarmaPrototype
         void DrawHudButtonPlate(Rect rect, bool primary, bool selected, bool pressed)
         {
             if (Event.current.type != EventType.Repaint) return;
-            bool hovered = GUI.enabled && rect.Contains(Event.current.mousePosition);
-            if (hovered && hoverBounds != rect)
-            {
-                hoverBounds = rect;
-                hoverAt = Time.unscaledTime;
-            }
-            else if (!hovered && hoverBounds == rect) hoverBounds = default;
-            float hover = hovered ? Ease((Time.unscaledTime - hoverAt) / 0.12f) : 0;
-            float emphasis = GUI.enabled ? (pressed && (primary || selected || hovered) ? 1 : hover) : 0;
             var surface = primary ? new Color32(75, 53, 34, 255)
                 : selected ? new Color32(49, 41, 37, 255) : HudInk;
-            Fill(rect, WithOpacity(Color.Lerp(surface, new Color32(100, 70, 43, 255), emphasis * 0.5f),
+            float emphasis = GUI.enabled && pressed && (primary || selected) ? 0.5f : 0;
+            Fill(rect, WithOpacity(Color.Lerp(surface, new Color32(100, 70, 43, 255), emphasis),
                 GUI.enabled ? 1 : 0.6f));
-            var rule = primary || selected ? HudBrass : Color.Lerp(HudRule, HudBrass, hover);
+            var rule = primary || selected ? HudBrass : HudRule;
             Fill(new Rect(rect.x, rect.y, rect.width, 1), rule);
             Fill(new Rect(rect.x, rect.yMax - 1, rect.width, 1), rule);
             Fill(new Rect(rect.x, rect.y, selected ? 3 : 1, rect.height), rule);

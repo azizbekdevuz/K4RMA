@@ -321,6 +321,34 @@ namespace KarmaPrototype
                 if (owned.Count == 3) result.Add(EnemyAttack.SW05);
                 return result;
             }
+            static readonly string[] rangedBasicLines = {
+                "네 손목을 흉내 내니 내 검기도 뻗는구나.", "이번엔 거기다. 검끝이 가리키는 곳을 봐라."
+            };
+            static readonly string[] alternatingWaveLines = {
+                "이제 높이를 바꿔 가며 벨 수 있다.", "한 줄을 넘었느냐? 다음 검기는 다른 높이다."
+            };
+            static readonly string[] aimedWaveLines = {
+                "이번 검기는 네 키보다 높이 세워 보마.", "놓기 전까지는 네가 선 쪽을 겨눌 수 있다."
+            };
+            static readonly string[] groundBladeLines = {
+                "네 올려베기, 나는 땅속에서 시작한다.", "금이 간 자리를 봐라. 거기서 내 검이 솟는다."
+            };
+            static readonly string[] swordWardLines = {
+                "네 방어를 검에 담았다. 쳐 보아라.", "내 주위를 도는 검은 네가 치면 깨어난다."
+            };
+            static readonly string[] bladeRainLines = {
+                "하늘에 검을 세웠다. 떨어질 자리는 정해졌다.", "박힌 검에도 힘이 남았다. 땅을 잘 보아라."
+            };
+            public override string[] LearnedCastLines(EnemyAttack attack, Essence latest, bool final) => attack switch
+            {
+                EnemyAttack.SWBasic when latest == Essence.SwordWave && !BasicMeleeSelected => rangedBasicLines,
+                EnemyAttack.SW01 when latest == Essence.SwordWave => alternatingWaveLines,
+                EnemyAttack.SW02 when latest == Essence.SwordWave => aimedWaveLines,
+                EnemyAttack.SW03 when latest == Essence.RisingSlash => groundBladeLines,
+                EnemyAttack.SW04 when latest == Essence.Guard => swordWardLines,
+                EnemyAttack.SW05 when final => bladeRainLines,
+                _ => null
+            };
             public override bool IsUltimate(EnemyAttack attack) { return attack == EnemyAttack.SW05; }
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {

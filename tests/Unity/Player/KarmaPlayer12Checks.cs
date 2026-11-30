@@ -98,9 +98,9 @@ public static class KarmaPlayer12Checks
             InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));
             int frame=Time.frameCount;await Await(()=>Time.frameCount>frame+1,"Input update timeout");
         }
-        async Task Ground()
+        async Task Ground(float x = 12)
         {
-            await Keys();player.ResetForRoom(new Vector2(12,KarmaSpace.PlayerHalfHeight+0.05f),true);
+            await Keys();player.ResetForRoom(new Vector2(x,KarmaSpace.PlayerHalfHeight+0.05f),true);
             await Await(()=>!player.Airborne,"Gameplay grounding timeout");
         }
         async Task Advance(float seconds) { float end=Time.time+seconds;await Await(()=>Time.time>=end,"Gameplay clock timeout"); }
@@ -123,7 +123,9 @@ public static class KarmaPlayer12Checks
             await Reverse(InputKey.D, 1);
             await Keys();await Await(()=>animator.CurrentPose=="Idle","Run to idle");
             await Ground();
-            await Keys(InputKey.S);await Await(()=>animator.CurrentPose=="Crouch","Crouch input missing");await Keys();
+            await Keys(InputKey.S);await Advance(0.2f);
+            Check(animator.CurrentPose=="Idle","Down alone keeps the standing pose");
+            await Keys(InputKey.S,InputKey.D);await Await(()=>animator.CurrentPose=="Run","Down allows running");await Keys();
             await Keys(InputKey.Space);await Await(()=>player.Airborne,"Jump input missing");await Keys();
             await Await(()=>animator.CurrentPose=="Jump","Rising jump motion missing");
             await Await(()=>animator.CurrentPose=="Fall","Falling jump motion missing");
@@ -134,12 +136,17 @@ public static class KarmaPlayer12Checks
             await Keys();await Await(()=>animator.CurrentPose=="Recovery","Attack recovery missing");
             await Keys(InputKey.D);
             await Await(()=>animator.CurrentPose=="RunRecovery"||animator.CurrentPose=="Run","Attack recovery accepts movement immediately");
-            await Ground();await Keys(InputKey.L);await Await(()=>animator.CurrentPose=="SwordWave","Sword wave input missing");
-            Check(player.Essences.Cooldown(Essence.SwordWave)>0,"Sword wave uses existing technique cooldown");await Keys();
+            await Ground(-8);await Keys(InputKey.L);await Await(()=>animator.CurrentPose=="SwordWave","Sword wave input missing");
+            Check(player.Essences.Cooldown(Essence.SwordWave)>0,"Sword wave uses existing technique cooldown");
+            Check(game.Projectiles.Count == 1, "Combat input launches one sword wave");
+            await Advance(game.Config.swordWaveRange / game.Config.swordWaveSpeed + Time.fixedDeltaTime);
+            Check(game.Projectiles.Count == 0, "Combat sword wave expires in open space at its configured range");
+            await Keys();
             await Ground();await Keys(InputKey.LeftShift);await Await(()=>animator.CurrentPose=="Rising","Rising input missing");
             Check(body.linearVelocity.y>0,"Rising animation follows actual launch");await Keys();await Await(()=>!player.Airborne,"Rising landing timeout");
             await Ground();await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Guard","Guard input missing");
-            float health=player.Health;player.TakeDamage(1);Check(player.Health==health&&player.Shielded,"Guard still blocks damage");
+            float health=player.Health;player.TakeDamage(1);Check(player.Health==health&&!player.Shielded,"First hit consumes guard without damage");
+            player.TakeDamage(1);Check(player.Health==health-1,"Second hit in the same frame gets through");
             await Ground();player.Essences.Preview(Essence.Guard);player.Essences.Confirm(out _);
             await Keys(InputKey.K);await Await(()=>animator.CurrentPose=="Parry","Counter input missing");
             int parries=player.ParryCount;player.TakeDamage(1);

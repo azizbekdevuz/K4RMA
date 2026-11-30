@@ -77,7 +77,7 @@ namespace KarmaPrototype
             EndGuardianAction(); deathAt = Time.time;
             Pose(0, false);
         }
-        public void Pose(float movement, bool airborne, float verticalSpeed = 0, bool crouching = false)
+        public void Pose(float movement, bool airborne, float verticalSpeed = 0)
         {
             if (picture == null) return;
             if (deathAt >= 0)
@@ -126,8 +126,8 @@ namespace KarmaPrototype
                 {
                     if (wasAirborne && !airborne) landedUntil = Time.time + 0.10f;
                     // Keep the brief landing visible during horizontal movement.
-                    // It never delays physics, a new jump, crouch or combat poses.
-                    if (airborne || crouching) landedUntil = 0;
+                    // It never delays physics, a new jump or combat poses.
+                    if (airborne) landedUntil = 0;
                     wasAirborne = airborne;
                     string pose = Time.time < hurtUntil ? (airborne ? "AirKnockback" : "Hurt")
                         : Time.time < poseUntil ? explicitPose
@@ -136,12 +136,11 @@ namespace KarmaPrototype
                         : PlayerRecovering(movement, airborne) ? PlayerRecoveryPose(movement, airborne)
                         : airborne && verticalSpeed > 2 && Time.time < jumpVisualUntil ? "JumpStart"
                         : airborne ? (verticalSpeed > 2 ? "Jump" : verticalSpeed < -2 ? "Fall" : "Apex")
-                        : crouching ? "Crouch"
                         : Time.time < landedUntil ? "Land"
                         : Mathf.Abs(movement) > 0.1f ? "Run" : "Idle";
                     SamplePlayerClip(pose);
                 }
-                float bob = sheet == "Player" || airborne || crouching ? 0 : Mathf.Abs(movement) > 0.1f ? Mathf.Sin(Time.time * 18) * 0.025f : Mathf.Sin(Time.time * 2) * 0.008f;
+                float bob = sheet == "Player" || airborne ? 0 : Mathf.Abs(movement) > 0.1f ? Mathf.Sin(Time.time * 18) * 0.025f : Mathf.Sin(Time.time * 2) * 0.008f;
                 picture.transform.localPosition = pictureHome + Vector3.up * bob;
                 picture.color = Time.time < hurtUntil ? new Color(1, 0.45f, 0.45f) : pictureColor;
                 transform.localRotation = Quaternion.Euler(0, 0, sheet != "Player" && Time.time < hurtUntil ? -8 : 0);

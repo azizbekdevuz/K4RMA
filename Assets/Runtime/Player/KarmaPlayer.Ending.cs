@@ -16,7 +16,7 @@ namespace KarmaPrototype
         {
             ClearStatus(); techniques.Reset();
             move = jumpBufferedUntil = airSlashBufferedUntil = guardUntil = invulnerableUntil = 0;
-            Crouching = false; endingSpeed = endingWalkTime = 0; endingTargetX = Position.x;
+            endingSpeed = endingWalkTime = 0; endingTargetX = Position.x;
             body.linearVelocity = new Vector2(0, body.linearVelocity.y);
             body.gravityScale = game.Config.gravityScale;
             aura.enabled = remnantHalo.enabled = false;

@@ -36,6 +36,7 @@ MonoBehaviour:
   swordCooldown: 0.32
   swordWaveCooldown: 2.2
   swordWaveDamage: 72
+  swordWaveRange: 16
   swordWaveSpeed: 28
   risingSlashCooldown: 1.6
   guardCooldown: 5

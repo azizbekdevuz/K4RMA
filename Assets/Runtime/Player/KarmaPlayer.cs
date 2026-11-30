@@ -13,6 +13,7 @@ namespace KarmaPrototype
         PhysicsMaterial2D movementMaterial;
         Transform art;
         KarmaCharacterAnimator animator;
+        static readonly Color ShieldTint = new Color32(223, 237, 255, 255);
         SpriteRenderer aura;
         SpriteRenderer remnantHalo;
         readonly Collider2D[] groundHits = new Collider2D[12];
@@ -34,7 +35,6 @@ namespace KarmaPrototype
         }
         public bool Shielded { get { return Time.time < guardUntil; } }
         public bool TestInvincible { get; private set; }
-        public bool Crouching { get; private set; }
         public void ToggleTestInvincibility() { TestInvincible = !TestInvincible; }
         public void Initialize(KarmaGame director)
         {
@@ -54,10 +54,11 @@ namespace KarmaPrototype
             art = KarmaArtwork.Player(transform);
             animator = art.GetComponent<KarmaCharacterAnimator>();
             aura = KarmaVisuals.Box(transform, "Guard", Vector2.zero, KarmaSpace.Units(new Vector2(1.25f, 1.9f)),
-                game.Config.guardColor, 2);
+                ShieldTint, 2);
             aura.enabled = false;
             KarmaCombatVFX.ApplySprite(aura, "PlayerVFX", "Guard", KarmaSpace.Units(new Vector2(1.5f, 2.15f)));
-            remnantHalo = KarmaRemnantVFX.CreateGuardHalo(transform, game.Config.guardColor);
+            remnantHalo = KarmaRemnantVFX.CreateGuardHalo(transform, ShieldTint);
+            remnantHalo.color = new Color(ShieldTint.r, ShieldTint.g, ShieldTint.b, remnantHalo.color.a);
             remnantHalo.enabled = false;
         }
         void FaceAction() { if (art != null) art.localScale = new Vector3(Facing, 1, 1); }
@@ -76,15 +77,13 @@ namespace KarmaPrototype
                 || animator.ParrySuccessVisible || animator.DamageFlashVisible
                 || Time.time >= invulnerableUntil || ((int)(Time.time * 18) % 2 == 0));
             bool airborne = Airborne;
-            Crouching = game.CanMove && !game.DialogueLocksPlayerInput && !ControlLocked && !airborne && KarmaInput.Vertical < 0
-                && !KarmaInput.Pressed(KarmaAction.Jump) && jumpBufferedUntil <= Time.time;
             if (!PresentControlState(!airborne)) animator.Pose(game.Phase == RunPhase.GuardianFallen ? ceremonyMove : move,
-                airborne, body.linearVelocity.y, Crouching);
+                airborne, body.linearVelocity.y);
             animator.ApplyDamageFlash();
             if (!game.CanMove) { move = 0; airSlashBufferedUntil = 0; return; }
             if (ControlLocked) { move = 0; jumpBufferedUntil = 0; airSlashBufferedUntil = 0; return; }
             if (game.DialogueLocksPlayerInput) return;
-            move = Crouching ? 0 : KarmaInput.Horizontal;
+            move = KarmaInput.Horizontal;
             if (move != 0) Facing = move > 0 ? 1 : -1;
             aura.flipX = remnantHalo.flipX = Facing < 0;
             FaceAction();

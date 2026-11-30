@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aba87f58e676474b87c6f825b4aed1e0, type: 3}
-  m_Name: Crouch
+  m_Name: GrowthWaveAttempt
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaArtResource
   asset: {fileID: 0}
   frames:
-  - {fileID: -1361924763, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
-  - {fileID: -1565865301, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
+  - {fileID: -2292680, guid: 447106b98d2c47e9a4bc4ad84cdf22d2, type: 3}
+  - {fileID: -5872849, guid: 447106b98d2c47e9a4bc4ad84cdf22d2, type: 3}
+  - {fileID: -19326166, guid: 447106b98d2c47e9a4bc4ad84cdf22d2, type: 3}

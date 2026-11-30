@@ -84,7 +84,24 @@ namespace KarmaPrototype
                     lastGrounded = -10;
                 }
             }
+            Vector2 step = body.linearVelocity * Time.fixedDeltaTime;
+            Vector2 allowed = LimitPlayerTravel(body.position, step);
+            if (allowed != step) body.linearVelocity = allowed / Time.fixedDeltaTime;
             if (Position.y < KarmaSpace.Units(-8)) game.PlayerDied();
+        }
+        Vector2 LimitPlayerTravel(Vector2 from, Vector2 delta)
+        {
+            var camera = game.GameCamera;
+            float halfHeight = camera.orthographicSize;
+            float halfWidth = halfHeight * camera.aspect;
+            Vector3 center = camera.transform.position;
+            float left = Mathf.Max(KarmaStage.ArenaLeft, center.x - halfWidth) + KarmaSpace.PlayerHalfWidth;
+            float right = Mathf.Min(KarmaStage.ArenaRight, center.x + halfWidth) - KarmaSpace.PlayerHalfWidth;
+            float top = center.y + halfHeight - KarmaSpace.PlayerHalfHeight;
+            // A moving camera may already have passed the player. Allow travel back into view.
+            delta.x = Mathf.Clamp(delta.x, Mathf.Min(0, left - from.x), Mathf.Max(0, right - from.x));
+            delta.y = Mathf.Min(delta.y, Mathf.Max(0, top - from.y));
+            return delta;
         }
         public bool ReadyForPersonalization => Grounded() && Mathf.Abs(body.linearVelocity.y) < 0.1f;
         internal bool ReadyToAdvanceTrainingDialogue => ReadyForPersonalization && !airSlashRunning
@@ -95,7 +112,6 @@ namespace KarmaPrototype
             ClearStatus();
             move = 0; jumpBufferedUntil = 0; airSlashBufferedUntil = 0;
             guardUntil = invulnerableUntil = 0;
-            Crouching = false;
             body.linearVelocity = new Vector2(0, Mathf.Min(0, body.linearVelocity.y));
             art.gameObject.SetActive(true);
             animator.Die();
@@ -126,7 +142,6 @@ namespace KarmaPrototype
             body.linearVelocity = Vector2.zero;
             ResetLandingAudio();
             move = 0; jumpBufferedUntil = 0; lastGrounded = -10; nextSword = 0;
-            Crouching = false;
             separatingForCeremony = false; ceremonyMove = 0;
             invulnerableUntil = guardUntil = 0;
             CancelAirSlash();

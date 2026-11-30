@@ -77,12 +77,6 @@ MonoBehaviour:
     - {fileID: 80548596, guid: 1748e66946ad04e18b29adb6774cddf6, type: 3}
     - {fileID: 1475114143, guid: 1748e66946ad04e18b29adb6774cddf6, type: 3}
     poses: []
-  - id: Crouch
-    source: Assets/Arts/Player/Crouch.png
-    sprites:
-    - {fileID: -1361924763, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
-    - {fileID: -1565865301, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
-    poses: []
   - id: Attack
     source: Assets/Arts/Player/Attack.png
     sprites:

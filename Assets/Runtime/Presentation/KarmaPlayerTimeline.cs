@@ -57,7 +57,6 @@ namespace KarmaPrototype
             new Motion("Apex", 1),
             new Motion("Fall", 5, duration: 0.375f),
             new Motion("Land", 2, duration: 0.1f),
-            new Motion("Crouch", 2, duration: 0.125f),
             new Motion("Attack", 3),
             new Motion("SwordWave", 3),
             new Motion("Rising", 3),

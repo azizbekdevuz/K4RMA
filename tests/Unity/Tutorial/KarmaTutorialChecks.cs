@@ -175,7 +175,11 @@ public static class KarmaTutorialChecks
                 {
                     Place(KarmaTutorial.Stations[lesson] + 12); await Press(KarmaAction.SwordWave); await Wait(700);
                     Check(tutorial.Successes == 0, "Missed wave excluded");
-                    Place(KarmaTutorial.Stations[lesson] - 12);
+                    game.Player.Essences.ResetTemporaryState();
+                    Place(13 - 22); await Wait();
+                    await Press(KarmaAction.SwordWave); await Wait(750);
+                    Check(tutorial.Successes == 0 && game.Projectiles.Count == 0,
+                        "A wave aimed at the dummy from outside its range expires without credit");
                 }
                 var action = lesson == 0 ? KarmaAction.Attack : lesson == 1 ? KarmaAction.SwordWave : KarmaAction.RisingSlash;
                 for (int count = 1; count <= 3; count++)
@@ -224,17 +228,15 @@ public static class KarmaTutorialChecks
                         game.Player.BeginGuard(game.Config.guardDuration);
                         float guardUntil = (float)typeof(KarmaPlayer).GetField("guardUntil", Private).GetValue(game.Player);
                         await Wait();
-                        Check(!tutorial.WaitingForGuard && (float)typeof(KarmaPlayer).GetField("guardUntil", Private).GetValue(game.Player) == guardUntil,
+                        Check(!tutorial.WaitingForGuard && (float)typeof(KarmaPlayer).GetField("guardUntil", Private).GetValue(game.Player) <= guardUntil,
                             "Active shield resumes training without a new key press or restarting its duration");
                     }
                     else await Press(KarmaAction.Guard);
                     await Wait(400);
-                    Check(tutorial.Successes == count && !tutorial.WaitingForGuard, "Actual shield blocks strike " + count);
+                    Check(tutorial.Successes == count && !tutorial.WaitingForGuard && !game.Player.Shielded, "One shield is consumed by strike " + count);
                     tutorial.GuardBlocked(); Check(tutorial.Successes == count, "No duplicate defense contact");
                     if (count < 3)
                     {
-                        Check(game.Player.Shielded && typeof(KarmaTutorial).GetField("strikeCharge", Private).GetValue(tutorial) == null,
-                            "Dummy waits for the previous shield to expire");
                         await WaitFor(() => typeof(KarmaTutorial).GetField("strikeCharge", Private).GetValue(tutorial) != null, "Next charge", 2500);
                         Check(!game.Player.Shielded, "The previous shield cannot block the next strike");
                         if (count > 1) Check(game.Player.Essences.Cooldown(Essence.Guard) > 0, "Next charge starts before combat cooldown ends");
@@ -252,7 +254,12 @@ public static class KarmaTutorialChecks
             Check(string.IsNullOrEmpty(tutorial.BlockedMessage), "Completion clears blocked warning " + lesson);
         }
         Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && game.Player.Position.x < 25 && Time.timeScale == 0, "Final advice starts immediately after all training in the master room");
-        for (int i = 0; i < 3; i++) await Press(KarmaAction.DialogueConfirm);
+        for (int i = 0; i < 6; i++)
+        {
+            Check(tutorial.Step == KarmaTutorialStep.FinalDialogue && !string.IsNullOrEmpty(tutorial.Speech),
+                "Each page of the master's final advice waits for confirmation");
+            await Press(KarmaAction.DialogueConfirm);
+        }
         Check(tutorial.Step == KarmaTutorialStep.Gate && Time.timeScale == 1, "Final advice resumes travel to the gate");
         Place(24); InputSystem.QueueStateEvent(keyboard, new KeyboardState(KeyFor(KarmaAction.Right))); await Wait(600);
         Check(game.Player.Position.x > 25 && game.Player.Position.y > 0, "Completed training permits walking directly into the gate courtyard without falling");
@@ -260,7 +267,7 @@ public static class KarmaTutorialChecks
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         Check(game.Player.Essences.PersonalizationOrder.Count == 0 && game.Elapsed == 0 && game.DamageTaken == 0, "Tutorial excluded from progression and records");
         Place(KarmaTutorialStage.FinalGate - 4); await Wait();
-        Check(tutorial.Step == KarmaTutorialStep.Gate, "Three teacher dialogue lines enable gate");
+        Check(tutorial.Step == KarmaTutorialStep.Gate, "Finishing the master's advice enables the gate");
         Check(KarmaInput.BindingLabel(KarmaAction.Interact) == "W", "Final gate displays the W interaction key");
         Capture("gate"); Place(KarmaTutorialStage.FinalGate - 7); await Press(KarmaAction.Interact);
         Check(tutorial.Step == KarmaTutorialStep.Gate && game.Tutorial != null, "F outside the gate does not skip the interaction");

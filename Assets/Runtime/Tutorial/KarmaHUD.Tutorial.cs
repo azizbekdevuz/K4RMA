@@ -6,7 +6,7 @@ namespace KarmaPrototype
         static readonly string[] tutorialLabels = { "기본 공격", "검기 명중", "상승베기 명중", "방어 성공" };
         static readonly KarmaAction[] tutorialKeys = { KarmaAction.Attack, KarmaAction.SwordWave, KarmaAction.RisingSlash, KarmaAction.Guard };
         Texture2D tutorialRouteArrow;
-        GUIStyle trainingTargetLabel;
+        [System.NonSerialized] GUIStyle trainingTargetLabel;
 
         void TutorialScreen()
         {
@@ -23,7 +23,7 @@ namespace KarmaPrototype
                 float pulse = 0.8f + Mathf.Sin(Time.unscaledTime * 5) * 0.2f;
                 var old = GUI.color; GUI.color = new Color(1, 0.9f, 0.6f, pulse);
                 string guardKey = KarmaInput.BindingLabel(KarmaAction.Guard);
-                string instruction = guardKey == "K" ? "를 누르면 공격을 막을 수 있습니다." : " 키를 누르면 공격을 막을 수 있습니다.";
+                string instruction = guardKey == "K" ? "를 누르면 공격을 한 번 막습니다." : " 키를 누르면 공격을 한 번 막습니다.";
                 KeyPrompt(new Rect(275, 615, 730, 55), 23, true, KarmaAction.Guard, instruction); GUI.color = old;
                 return;
             }
@@ -42,8 +42,10 @@ namespace KarmaPrototype
             if (t.Step == KarmaTutorialStep.Practice && t.Lesson >= 0 && t.Lesson < 3)
             {
                 Bounds target = t.ActiveTargetBounds;
-                bool approach = t.Lesson != 1
-                    && Mathf.Abs(game.Player.Position.x - target.center.x) > target.extents.x + KarmaSpace.Units(2);
+                float reach = t.Lesson == 1
+                    ? KarmaEssences.SwordWaveSpawnOffset + game.Config.swordWaveRange + KarmaEssences.SwordWaveRadius
+                    : KarmaSpace.Units(2);
+                bool approach = Mathf.Abs(game.Player.Position.x - target.center.x) > target.extents.x + reach;
                 DrawTrainingTarget(target, approach);
                 if (approach) DrawTutorialRouteArrow(target.center.x);
             }
@@ -63,14 +65,14 @@ namespace KarmaPrototype
             Panel(new Rect(210, 615, 860, 65));
             var objective = new Rect(230, 630, 820, 42);
             if (outsideGate)
-                GUI.Label(objective, "모든 훈련을 마쳤습니다. 관문으로 이동하면 다음 시련을 시작할 수 있습니다.", centered);
+                Label(objective, "모든 훈련을 마쳤습니다. 관문으로 이동하면 다음 시련을 시작할 수 있습니다.", centered);
             else if (t.Step == KarmaTutorialStep.Gate)
                 KeyPrompt(objective, 18, true, "관문 앞에서  ", KarmaAction.Interact, "  키를 누르면 다음 시련으로 이동합니다.");
             else if (t.Step == KarmaTutorialStep.Travel && t.Lesson < 0)
                 KeyPrompt(objective, 18, true, KarmaAction.Left, " / ", KarmaAction.Right, "  이동   ·   ",
-                    KarmaAction.Down, "  앉기   ·   ", KarmaAction.Jump, "  점프");
+                    KarmaAction.Jump, "  점프");
             else if (t.Step == KarmaTutorialStep.Travel)
-                GUI.Label(objective, "다음 훈련 장소에서 수련을 이어갈 수 있습니다.", centered);
+                Label(objective, "다음 훈련 장소에서 수련을 이어갈 수 있습니다.", centered);
             else
             {
                 string detail = t.Lesson switch
@@ -98,7 +100,7 @@ namespace KarmaPrototype
             if (trainingTargetLabel == null)
             {
                 trainingTargetLabel = new GUIStyle(centered) { fontSize = 15, fontStyle = FontStyle.Bold };
-                trainingTargetLabel.normal.textColor = trainingTargetLabel.hover.textColor = HudBrass;
+                trainingTargetLabel.normal.textColor = HudBrass;
             }
             const float halfWidth = 94;
             float x = Mathf.Clamp(point.x * 1280, halfWidth + 10, 1270 - halfWidth);
@@ -108,7 +110,7 @@ namespace KarmaPrototype
             string caption = approach ? "가까이 다가가세요" : "훈련 표적";
             if (point.x > 1) caption += "  ›";
             else if (point.x < 0) caption = "‹  " + caption;
-            GUI.Label(label, caption, trainingTargetLabel);
+            Label(label, caption, trainingTargetLabel);
             if (point.x >= 0 && point.x <= 1)
                 SpriteArt(new Rect(x - 5, y - 3, 10, 10), KarmaArtwork.Sprite("UI", "FilledSlot"), HudBrass);
         }
@@ -135,8 +137,8 @@ namespace KarmaPrototype
             const int width = 128, height = 56;
             // A single beveled silhouette in the HUD's gold and ink palette.
             Vector2[] outline = {
-                new(10, 22), new(20, 18), new(76, 18), new(76, 7), new(119, 29),
-                new(76, 50), new(76, 39), new(20, 39), new(10, 35)
+                new(10, 18), new(76, 18), new(76, 7), new(119, 28.5f),
+                new(76, 50), new(76, 39), new(10, 39)
             };
             Color ink = new Color32(37, 26, 22, 255);
             Color bronze = new Color32(177, 115, 53, 255);
@@ -153,7 +155,7 @@ namespace KarmaPrototype
                     float distance = ArrowOutlineDistance(point, outline);
                     Color color = Color.Lerp(ink, Color.Lerp(gold, ivory, bevel), Mathf.Clamp01(distance - 1));
                     color = Color.Lerp(color, face, Mathf.Clamp01(distance - 3.3f));
-                    color.a = Mathf.Clamp01(distance + 1.5f);
+                    color.a = Mathf.Clamp01(distance + 0.5f);
                     pixels[y * width + x] = color;
                 }
             }

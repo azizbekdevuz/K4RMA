@@ -3,7 +3,7 @@ namespace KarmaPrototype
 {
     public sealed partial class KarmaHUD
     {
-        static readonly string[] bindingNames = { "왼쪽 이동", "오른쪽 이동", "위쪽 방향", "아래쪽 방향 / 앉기", "점프", "검 공격", "검기", "관통베기", "상승베기", "방어", "반격" };
+        static readonly string[] bindingNames = { "왼쪽 이동", "오른쪽 이동", "위쪽 방향", "아래쪽 방향", "점프", "검 공격", "검기", "관통베기", "상승베기", "방어", "반격" };
         bool displaySettingsTab;
         const float SettingsLeft = 100, SettingsRight = 680, SettingsColumnWidth = 500;
         [System.NonSerialized] GUIStyle settingsTitle, settingsHeading, settingsText, settingsCentered, settingsSmall, settingsButton;
@@ -22,7 +22,8 @@ namespace KarmaPrototype
         {
             var style = new GUIStyle(source) { alignment = alignment };
             style.normal.textColor = style.focused.textColor = HudIvory;
-            style.hover.textColor = style.active.textColor = HudBrass;
+            style.hover = style.normal;
+            style.active.textColor = HudBrass;
             return style;
         }
 

@@ -4,7 +4,7 @@ namespace KarmaPrototype
 {
     public sealed partial class KarmaHUD
     {
-        GUIStyle endingSpeakerLabel;
+        [System.NonSerialized] GUIStyle endingSpeakerLabel;
 
         void EndingScreen()
         {
@@ -26,16 +26,16 @@ namespace KarmaPrototype
                         endingSpeakerLabel = new GUIStyle(centered) { fontSize = 15, fontStyle = FontStyle.Bold };
 
                     GUI.color = captionHeadingColor;
-                    GUI.Label(new Rect(160, 638, 960, 23), speaker, endingSpeakerLabel);
+                    Label(new Rect(160, 638, 960, 23), speaker, endingSpeakerLabel);
                     GUI.color = new Color(1, 1, 1, captionAlpha);
-                    GUI.Label(new Rect(160, 658, 960, 36), game.EndingLine, centered);
+                    Label(new Rect(160, 658, 960, 36), game.EndingLine, centered);
                 }
                 else
                 {
                     GUI.color = captionHeadingColor;
-                    GUI.Label(new Rect(200, 632, 880, 24), speaker, centered);
+                    Label(new Rect(200, 632, 880, 24), speaker, centered);
                     GUI.color = new Color(1, 1, 1, captionAlpha);
-                    GUI.Label(new Rect(160, 656, 960, 46), game.EndingLine, centered);
+                    Label(new Rect(160, 656, 960, 46), game.EndingLine, centered);
                 }
                 GUI.color = old;
             }

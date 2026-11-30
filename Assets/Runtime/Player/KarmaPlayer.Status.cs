@@ -57,12 +57,12 @@ namespace KarmaPrototype
         {
             if (!ValidCrowdControl(kind, seconds, velocity) || game == null || body == null
                 || !game.AllowsPlayerActions || game.Paused || Health <= 0) return false;
-            if (!confirmedHit && (Shielded || TestInvincible || game.Tutorial != null
+            if (!confirmedHit && (TestInvincible || game.Tutorial != null
                 || Time.time < invulnerableUntil || techniques.CounterReady(Time.time))) return false;
             if (kind == CrowdControlKind.Knockdown && !Grounded()) return false;
+            if (!confirmedHit && TryBlockAttack()) return false;
             CancelAirSlash();
             move = 0; jumpBufferedUntil = airSlashBufferedUntil = 0; lastGrounded = -10;
-            Crouching = false;
             body.gravityScale = game.Config.gravityScale;
             BeginControlPresentation();
             if (kind != CrowdControlKind.Knockdown) knockdownUntil = getUpUntil = 0;

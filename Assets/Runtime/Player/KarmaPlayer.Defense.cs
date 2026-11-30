@@ -17,6 +17,18 @@ namespace KarmaPrototype
             guardUntil = Time.time + seconds; animator.PlayPlayerAction("Guard", seconds);
             KarmaAudio.Play(KarmaSfxId.GdShieldActivate);
         }
+        internal bool TryBlockAttack()
+        {
+            if (!Shielded) return false;
+            guardUntil = 0;
+            aura.enabled = false;
+            animator.EndGuardPose();
+            KarmaAudio.Play(KarmaSfxId.CombatGuardBlock);
+            game.Tutorial?.GuardBlocked();
+            var blockVisual = KarmaCombatVFX.SpawnSprite(game.World, Position, "PlayerVFX", "Barrier", KarmaSpace.Units(new Vector2(1.6f, 2.1f)), 0.2f);
+            if (blockVisual != null) blockVisual.transform.parent.localScale = new Vector3(Facing, 1, 1);
+            return true;
+        }
         public void TakeDamage(float damage)
         { TakeDamage(damage, true); }
         internal void TakeDamage(float damage, bool counterDamage) => TakeDamageAt(damage, counterDamage, Time.time);
@@ -47,14 +59,7 @@ namespace KarmaPrototype
                 return;
             }
             if (invulnerable) return;
-            if (Shielded)
-            {
-                KarmaAudio.Play(KarmaSfxId.CombatGuardBlock);
-                game.Tutorial?.GuardBlocked();
-                var blockVisual = KarmaCombatVFX.SpawnSprite(game.World, Position, "PlayerVFX", "Barrier", KarmaSpace.Units(new Vector2(1.6f, 2.1f)), 0.2f);
-                if (blockVisual != null) blockVisual.transform.parent.localScale = new Vector3(Facing, 1, 1);
-                return;
-            }
+            if (TryBlockAttack()) return;
             if (game.Tutorial != null || TestInvincible) return;
             float actual = Mathf.Min(Health, damage);
             CancelAirSlash();

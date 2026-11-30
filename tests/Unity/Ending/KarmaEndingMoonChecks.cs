@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -268,16 +269,22 @@ public static class KarmaEndingMoonChecks
             game.Player.ResetForRoom(new Vector2(KarmaStage.ArenaLeft + 2, KarmaSpace.PlayerHalfHeight + 0.05f), true);
             Directory.CreateDirectory(Output + "/mountain-traverse");
             int index = 0, previous = -1;
+            var playerCollider = game.Player.GetComponent<BoxCollider2D>();
+            var camera = game.GameCamera;
             foreach (int direction in new[] { 1, -1 })
             {
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(direction > 0
                     ? UnityEngine.InputSystem.Key.D : UnityEngine.InputSystem.Key.A));
                 double deadline = EditorApplication.timeSinceStartup + 30;
-                float destination = direction > 0 ? KarmaStage.ArenaRight - 2 : KarmaStage.ArenaLeft + 2;
-                while (direction * (destination - game.Player.Position.x) > 0)
+                var wall = game.World.Find(direction > 0 ? "Right wall" : "Left wall").GetComponent<BoxCollider2D>();
+                while (!playerCollider.IsTouching(wall))
                 {
                     if (EditorApplication.timeSinceStartup > deadline) throw new Exception("Mountain traversal movement stopped");
                     CheckCoverage();
+                    float halfWidth = camera.orthographicSize * camera.aspect;
+                    Check(camera.transform.position.x - halfWidth >= KarmaStage.ArenaLeft - 0.05f
+                        && camera.transform.position.x + halfWidth <= KarmaStage.ArenaRight + 0.05f,
+                        "Mountain combat follow stays between the playable walls");
                     if (Time.frameCount != previous && Time.frameCount % 3 == 0)
                     {
                         previous = Time.frameCount; Render("mountain-traverse/" + (index++).ToString("D4"));
@@ -286,6 +293,9 @@ public static class KarmaEndingMoonChecks
                 }
                 Check(Mathf.Abs(game.Player.Position.y - KarmaSpace.PlayerHalfHeight) < 0.25f,
                     "Player crosses the mountain arena on its original level collision floor");
+                await Until(() => Mathf.Abs(camera.transform.position.x + direction * camera.orthographicSize * camera.aspect
+                    - wall.bounds.center.x) < 0.05f, 5);
+                Render(direction > 0 ? "mountain-wall-right" : "mountain-wall-left");
             }
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             await Task.Delay(50);
@@ -298,6 +308,40 @@ public static class KarmaEndingMoonChecks
             SettleCamera();
         }
     }
+    static List<Vector3> SampleEdgeZoom(int stage, float edge)
+    {
+        Reset(Essence.Guard, stage);
+        var samples = new List<Vector3>();
+        var camera = game.GameCamera;
+        void Sample(RunPhase phase)
+        {
+            typeof(KarmaGame).GetProperty("Phase").SetValue(game, phase);
+            for (int frame = 0; frame < 12; frame++)
+            {
+                Call(game, "LateUpdate");
+                var center = camera.transform.position;
+                samples.Add(new Vector3(center.x, center.y, camera.orthographicSize));
+                CheckCoverage();
+            }
+        }
+        game.Player.ResetForRoom(new Vector2(edge, KarmaSpace.PlayerHalfHeight), true);
+        enemy.transform.position = new Vector3(edge, KarmaSpace.GuardianGroundY, 0);
+        Set(game, "fallenGuardianPosition", enemy.transform.position);
+        Sample(RunPhase.Combat);
+        Sample(RunPhase.GuardianFallen);
+        Sample(RunPhase.Choosing);
+        Sample(RunPhase.Transition);
+        Set(game, "guardianInheriting", true);
+        Set(game, "transitionLeft", 5f);
+        Sample(RunPhase.Transition);
+        float oppositeEdge = 2 * KarmaStage.ArenaCenter - edge;
+        game.Player.ResetForRoom(new Vector2(oppositeEdge, KarmaSpace.PlayerHalfHeight), true);
+        Set(game, "transitionLeft", 0f);
+        Sample(RunPhase.Transition);
+        Set(game, "guardianInheriting", false);
+        Sample(RunPhase.Combat);
+        return samples;
+    }
     static async Task CheckMoonsAndCameras()
     {
         foreach (var display in new[] { new Vector2(1024, 768), new Vector2(1280, 720), new Vector2(1680, 720) })
@@ -306,6 +350,15 @@ public static class KarmaEndingMoonChecks
                 .Invoke(null, new object[] { display.x, display.y });
             Check(Mathf.Abs(rect.width / rect.height - 16f / 9) < 0.001f,
                 "4:3, 16:9 and ultrawide displays retain undistorted gameplay viewport");
+        }
+        foreach (float edge in new[] { KarmaStage.ArenaLeft + 1, KarmaStage.ArenaRight - 1 })
+        {
+            // Sample both camera paths within the same Unity frame so every interpolation uses the same delta time.
+            var trialHall = SampleEdgeZoom(1, edge);
+            var mountain = SampleEdgeZoom(0, edge);
+            for (int i = 0; i < trialHall.Count; i++)
+                Check(Vector3.Distance(mountain[i], trialHall[i]) < 0.005f,
+                    $"Stage 1 and Stage 2 zoom center and size match at wall {edge}, camera step {i}: {mountain[i]} / {trialHall[i]}");
         }
         foreach (var primary in SessionState.GetBool(Key + ".ArtworkOnly", false) ? new[] { Essence.Guard } : new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard })
         foreach (int stage in new[] { 0, 3 })
@@ -422,13 +475,16 @@ public static class KarmaEndingMoonChecks
     {
         game = campaign;
         foreach (var primary in new[] { Essence.Guard, Essence.RisingSlash, Essence.SwordWave })
+        foreach (float offset in new[] { -18f, -0.5f, 0f, 0.5f, 18f })
         {
             Reset(primary);
+            var guardianArt = (Transform)Get(enemy, "art");
             float guardianX = enemy.Position.x;
-            bool distant = primary == Essence.SwordWave;
-            float x = distant ? guardianX - 18 : guardianX;
+            bool distant = Mathf.Abs(offset) == 18f;
+            float x = guardianX + offset;
             float y = KarmaSpace.PlayerHalfHeight + (primary == Essence.RisingSlash ? 3 : 0.05f);
             game.Player.ResetForRoom(new Vector2(x, y), true);
+            game.Player.FaceGuardian(x + (offset < 0 ? -1f : 1f));
             Physics2D.SyncTransforms();
             enemy.TakeDamage(enemy.MaxHealth * 100);
             float finishTime = game.Elapsed;
@@ -440,10 +496,12 @@ public static class KarmaEndingMoonChecks
                 check(game.Phase == RunPhase.GuardianFallen && game.World.Find("Ending presentation") == null,
                     primary + " overlapping final kill waits for ceremony spacing");
                 await Until(() => game.Phase == RunPhase.Ending, 12);
-                check(Mathf.Abs(game.Player.Position.x - guardianX) >= KarmaSpace.Units(3.5f) - 0.05f &&
-                    game.Player.Facing == (guardianX < game.Player.Position.x ? -1 : 1),
-                    primary + " ends grounded and clear of the guardian, facing it");
+                check(Mathf.Abs(game.Player.Position.x - guardianX) >= KarmaSpace.Units(3.5f) - 0.05f,
+                    primary + " ends clear of the guardian");
             }
+            int towardGuardian = game.Player.Position.x < guardianX ? 1 : -1;
+            check(game.Player.Facing == towardGuardian && Mathf.Sign(guardianArt.localScale.x) == -towardGuardian,
+                primary + " and the player face each other after a kill at offset " + offset);
             check(game.Elapsed == finishTime, "Final run time stays fixed during the ending approach");
             game.ReturnToTitle();
             await Task.Yield();

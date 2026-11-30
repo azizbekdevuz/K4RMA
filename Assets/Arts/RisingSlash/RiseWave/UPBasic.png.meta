@@ -159,8 +159,8 @@ TextureImporter:
       name: UPBasic_02
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
+        x: 2048
+        y: 768
         width: 1024
         height: 768
       alignment: 9
@@ -175,6 +175,72 @@ TextureImporter:
       internalID: 500790507
       vertices: []
       indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UPBasic_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1024
+        height: 768
+      alignment: 9
+      pivot: {x: 0.5, y: 0.23438}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81f4868651dd5afd86a18d7ee1885bb6
+      internalID: 1380911542
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UPBasic_04
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 1024
+        height: 768
+      alignment: 9
+      pivot: {x: 0.5, y: 0.23438}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b0b49d356db59059f812109eb0a07e9
+      internalID: 1321719785
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UPBasic_05
+      rect:
+        serializedVersion: 2
+        x: 2048
+        y: 0
+        width: 1024
+        height: 768
+      alignment: 9
+      pivot: {x: 0.5, y: 0.23438}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 38b00f7fa6805cbbb62e32c5380f85b0
+      internalID: 1676936112
+      vertices: []
+      indices:
       edges: []
       weights: []
     outline: []
@@ -194,6 +260,9 @@ TextureImporter:
       UPBasic_00: 828708329
       UPBasic_01: 344647039
       UPBasic_02: 500790507
+      UPBasic_03: 1380911542
+      UPBasic_04: 1321719785
+      UPBasic_05: 1676936112
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

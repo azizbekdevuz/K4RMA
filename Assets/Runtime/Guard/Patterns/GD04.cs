@@ -150,9 +150,7 @@ namespace KarmaPrototype
                 var bounds = player.DamageBounds;
                 if (Mathf.Abs(bounds.center.x - center.x) > bounds.extents.x + size.x / 2
                     || Mathf.Abs(bounds.center.y - center.y) > bounds.extents.y + size.y / 2) return false;
-                if (player.Shielded)
-                    KarmaCombatVFX.SpawnSprite(owner.effectsRoot, player.Position, "PlayerVFX", "Barrier", KarmaSpace.Units(new Vector2(1.6f, 2.1f)), 0.2f);
-                else if (player.TakeTerrainDamage(owner.Damage * Settings.slamDamageMultiplier) && owner.Active)
+                if (!player.TryBlockAttack() && player.TakeTerrainDamage(owner.Damage * Settings.slamDamageMultiplier) && owner.Active)
                 {
                     // Ground damage bypasses counter consumption; Stun cancels player attacks before the physical launch.
                     player.Stun(Mathf.Max(0.1f, Settings.slamStunSeconds));

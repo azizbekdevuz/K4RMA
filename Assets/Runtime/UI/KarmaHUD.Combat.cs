@@ -41,12 +41,12 @@ namespace KarmaPrototype
             for (int i = 0; i < 5; i++)
             {
                 var r = new Rect(47 + i * 23, 43, 20, 20);
-                SpriteArt(r, healthOutline, new Color(HudIvory.r, HudIvory.g, HudIvory.b, 0.45f * opacity));
+                SpriteArt(r, healthOutline, WithOpacity(HudRule, opacity));
                 float fraction = Mathf.Clamp01(health - i);
                 if (fraction <= 0) continue;
                 // Clip the last diamond so small amounts of damage remain visible.
                 GUI.BeginGroup(new Rect(r.x, r.y, r.width * fraction, r.height));
-                SpriteArt(new Rect(0, 0, r.width, r.height), healthDiamond, WithOpacity(Color.white, opacity));
+                SpriteArt(new Rect(0, 0, r.width, r.height), healthDiamond, WithOpacity(HudBrass, opacity));
                 GUI.EndGroup();
             }
 
@@ -68,6 +68,14 @@ namespace KarmaPrototype
             string name = enemy != null && enemy.Alive ? enemy.DisplayName :
                 game.Phase == RunPhase.GuardianFallen || game.Phase == RunPhase.Ending ? fallenBossName : null;
             if (name == null) return;
+            if (game.IsCombat && enemy != null && enemy.TryGetObservation(out string line, out float lineOpacity))
+            {
+                Panel(new Rect(365, 84, 550, 39), lineOpacity);
+                Color previous = GUI.color;
+                GUI.color = WithOpacity(previous, lineOpacity);
+                Label(377, 84, 526, 39, line, centered);
+                GUI.color = previous;
+            }
             float ratio = enemy != null ? Mathf.Clamp01(enemy.Health / Mathf.Max(1, enemy.MaxHealth)) : 0;
             // Keep the boss readable above the action, clear of the player's corner HUD.
             const float left = 330, width = 620, y = 56;

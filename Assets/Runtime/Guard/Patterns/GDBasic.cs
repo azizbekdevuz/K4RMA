@@ -8,6 +8,7 @@ namespace KarmaPrototype
         sealed class GDBasicPattern : GuardBossPattern
         {
             public GDBasicPattern(KarmaEnemy owner) : base(owner) { }
+            public override void Interrupt() => owner.animator.EndGuardBasicSwing();
             public override IEnumerator Execute()
             {
                 int count = owner.Enraged ? 3 : 2;
@@ -22,6 +23,7 @@ namespace KarmaPrototype
                     Vector2 target = new Vector2(Mathf.Clamp(owner.Position.x + owner.direction * step, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), owner.Position.y);
                     Vector2 size = KarmaSpace.Units(finish ? new Vector2(4.2f, 2.1f) : new Vector2(3.3f, 1.8f));
                     Vector2 center = target + Vector2.right * owner.direction * KarmaSpace.Units(1.6f);
+                    owner.animator.PrepareGuardBasicSwing(i > 0);
                     owner.state = ActionState.Telegraph;
                     var mark = owner.Mark(finish ? "연속 베기 · 마무리" : "연속 베기 · 첫 타", center, size);
 
@@ -32,6 +34,7 @@ namespace KarmaPrototype
                     owner.Attack(center, Vector2.zero, size, 0.18f, finish ? 1.25f : 0.85f);
                     yield return owner.Wait(0.2f);
                 }
+                owner.animator.EndGuardBasicSwing();
                 yield return owner.Recovery(0.85f);
             }
         }

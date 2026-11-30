@@ -13,15 +13,20 @@ namespace KarmaPrototype
         readonly SpriteRenderer[] particles = new SpriteRenderer[48];
         readonly Vector3[] particleOrigins = new Vector3[48];
         const float MasterHeight = 4.8f;
+        const int MasterColumns = 24, MasterRows = 28;
         static readonly Color MasterMoonlight = new Color(0.84f, 0.9f, 1f);
         static readonly Color MasterWarmLight = new Color(1f, 0.94f, 0.78f);
         readonly SpriteRenderer[] memories = new SpriteRenderer[KarmaGame.EndingMemoryCount];
         readonly Vector3[] symbolSizes = new Vector3[3];
         const float EmblemRadius = 3.2f;
         readonly SpriteRenderer[] mist = new SpriteRenderer[2];
-        SpriteRenderer master, aura, backdrop, emblemCore;
+        SpriteRenderer aura, backdrop, emblemCore;
         float coreScale;
         readonly KarmaMotionArt motionArt = new KarmaMotionArt();
+        Mesh masterMesh;
+        MeshRenderer masterMotion;
+        MaterialPropertyBlock masterProperties;
+        Vector3[] masterVertices;
         float lastMasterFrame = -1;
         readonly SpriteRenderer[] driftingLights = new SpriteRenderer[20];
         Color backdropColor;
@@ -45,8 +50,9 @@ namespace KarmaPrototype
             if (fallen != null)
             {
                 fallen.position = origin;
+                game.Player.FaceGuardian(origin.x);
                 var scale = fallen.localScale;
-                scale.x = Mathf.Abs(scale.x) * (game.Player.Position.x < origin.x ? -1 : 1);
+                scale.x = -game.Player.Facing * Mathf.Abs(scale.x);
                 fallen.localScale = scale;
                 ending.fallenAnimator = fallen.GetComponent<KarmaCharacterAnimator>();
                 ending.fallenPictures = fallen.GetComponentsInChildren<SpriteRenderer>();
@@ -102,10 +108,7 @@ namespace KarmaPrototype
                 ending.backdropColor = ending.backdrop.color;
                 ending.originalBackdrop = true;
             }
-            ending.master = KarmaTutorialStage.Picture(root.transform, "Master",
-                new Vector2(KarmaGame.EndingMasterX, KarmaTutorialStage.MasterGroundCenter(MasterHeight)),
-                new Vector2(4.39f, MasterHeight), 10);
-            ending.master.enabled = false;
+            ending.CreateMasterMotion();
             for (int i = 0; i < ending.driftingLights.Length; i++)
                 ending.driftingLights[i] = ending.Layer("Ending air light " + i,
                     KarmaArtwork.Sprite("PersonalizationVFX", "Core"), 0.08f + 0.03f * (i % 4), 2 + i % 2);
@@ -115,6 +118,52 @@ namespace KarmaPrototype
         void OnDisable()
         {
             if (originalBackdrop && backdrop != null) backdrop.color = backdropColor;
+        }
+
+        void OnDestroy()
+        {
+            if (masterMesh != null) Destroy(masterMesh);
+        }
+
+        void CreateMasterMotion()
+        {
+            var layer = new GameObject("Master performance");
+            layer.transform.SetParent(transform, false);
+            layer.transform.localPosition = new Vector3(KarmaGame.EndingMasterX, 0, 0);
+            masterMotion = layer.AddComponent<MeshRenderer>();
+            masterMotion.sharedMaterial = KarmaVisuals.DefaultMaterial;
+            masterMotion.sortingOrder = 10;
+            masterMotion.enabled = false;
+            masterProperties = new MaterialPropertyBlock();
+            masterProperties.SetTexture("_MainTex", KarmaArtwork.StageIdle("Master").texture);
+            masterMesh = new Mesh { name = "Ending master performance" };
+            masterMesh.MarkDynamic();
+            masterVertices = new Vector3[(MasterColumns + 1) * (MasterRows + 1)];
+            var uv = new Vector2[masterVertices.Length];
+            var indices = new int[MasterColumns * MasterRows * 6];
+            var colors = new Color32[masterVertices.Length];
+            int index = 0;
+            for (int y = 0; y <= MasterRows; y++)
+            for (int x = 0; x <= MasterColumns; x++)
+            {
+                int point = y * (MasterColumns + 1) + x;
+                uv[point] = new Vector2((float)x / MasterColumns, (float)y / MasterRows);
+                colors[point] = new Color32(255, 255, 255, 255);
+                if (x == MasterColumns || y == MasterRows) continue;
+                int top = point + MasterColumns + 1;
+                indices[index++] = point;
+                indices[index++] = top;
+                indices[index++] = point + 1;
+                indices[index++] = point + 1;
+                indices[index++] = top;
+                indices[index++] = top + 1;
+            }
+            masterMesh.vertices = masterVertices;
+            masterMesh.uv = uv;
+            masterMesh.colors32 = colors;
+            masterMesh.triangles = indices;
+            masterMesh.bounds = new Bounds(new Vector3(0, 2.4f, 0), new Vector3(7, 7, 1));
+            layer.AddComponent<MeshFilter>().sharedMesh = masterMesh;
         }
 
         SpriteRenderer Layer(string name, Sprite sprite, float size, int order)
@@ -144,7 +193,7 @@ namespace KarmaPrototype
         {
             if (game == null || game.Player == null || game.Phase != RunPhase.Ending) return;
             float t = game.EndingTime;
-            float poseTime = Mathf.Floor(t * KarmaBootstrap.FramesPerSecond + 0.001f) * KarmaBootstrap.Step;
+            float poseTime = Mathf.Floor(t * 24f + 0.001f) / 24f;
             game.Player.PresentEnding(t);
             DrawGuardian(t);
             DrawAtmosphere(t);
@@ -220,22 +269,45 @@ namespace KarmaPrototype
             lastMasterFrame = t;
             float presence = Ease(KarmaGame.EndingMasterAt, 11.8f, t) * (1 - Ease(KarmaGame.EndingDepartAt + 0.1f,
                 KarmaGame.EndingDepartAt + 2.7f, t));
-            master.enabled = presence > 0;
-            if (!master.enabled) return;
-            string motion = "Breath";
-            float start = KarmaGame.EndingMasterAt;
-            if (t >= KarmaGame.EndingFarewellAt) { motion = "Farewell"; start = KarmaGame.EndingFarewellAt; }
-            else if (t >= KarmaGame.EndingMasterReplyAt && t < KarmaGame.EndingApprenticeReplyAt)
-            { motion = "Reply"; start = KarmaGame.EndingMasterReplyAt; }
-            else if (t >= 11.55f && t < 12f || t >= 15.9f && t < 16.35f)
-            { motion = "MasterLift"; start = t < 12f ? 11.55f : 15.9f; }
-            else if (t >= 12f && t < 15.9f || t >= 18.38f && t < 20.35f)
-            { motion = "MasterTeach"; start = t < 15.9f ? 12f : 18.38f; }
-            master.sprite = motionArt.Sample("Master", motion, t - start, motion == "Breath");
+            masterMotion.enabled = presence > 0;
+            if (!masterMotion.enabled) return;
+
+            // The farewell uses the original idle pose throughout both lines.
+            float lesson = Gesture(11.3f, 12.0f, 12.38f, 13.55f, t) * 9f
+                + Gesture(14.95f, 15.64f, 16.08f, 17.3f, t) * 8f
+                + Gesture(18.38f, 18.96f, 19.38f, 20.35f, t) * 6f;
+            float reply = Gesture(27.24f, 27.78f, 28.06f, 28.85f, t) * 10f;
+            float angle = (lesson + reply) * Mathf.Deg2Rad;
+            float breath = t < KarmaGame.EndingFarewellAt ? Mathf.Sin(t * 2.15f) * 0.022f : 0;
+            // Keep both sandals and the cane tip planted. Bend around the waist,
+            // letting the head and shoulders travel farther than the hands.
+            float sine = Mathf.Sin(angle);
+            float cosine = Mathf.Cos(angle);
+            for (int y = 0; y <= MasterRows; y++)
+            {
+                float height = (float)y / MasterRows;
+                float weight = Ease(0.44f, 0.78f, height);
+                for (int x = 0; x <= MasterColumns; x++)
+                {
+                    float horizontal = (float)x / MasterColumns;
+                    float px = (horizontal - 0.5f) * 4.39f;
+                    float py = (height - 17f / 1312f) * MasterHeight;
+                    var rest = new Vector2(px, py - 2.45f);
+                    var bent = new Vector2(rest.x * cosine + rest.y * sine,
+                        rest.y * cosine - rest.x * sine + 2.45f + breath);
+                    masterVertices[y * (MasterColumns + 1) + x] = new Vector3(
+                        Mathf.Lerp(px, bent.x, weight), Mathf.Lerp(py, bent.y, weight), 0);
+                }
+            }
+            masterMesh.SetVertices(masterVertices, 0, masterVertices.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             var color = Color.Lerp(MasterMoonlight, MasterWarmLight, game.EndingAbsorbLight);
             color.a = presence * 0.98f;
-            master.color = color;
+            masterProperties.SetColor("_Color", color);
+            masterMotion.SetPropertyBlock(masterProperties);
         }
+
+        static float Gesture(float start, float peak, float hold, float finish, float t)
+            => Ease(start, peak, t) * (1 - Ease(hold, finish, t));
 
         void DrawAir(float t)
         {

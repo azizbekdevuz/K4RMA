@@ -303,7 +303,7 @@ public static class KarmaRisingBarrierChecks
             Call(enemy, "InterruptPattern");
             Check(Root.GetComponentsInChildren<KarmaBossAttack>().Length == 0, "Interruption removes all fragments");
             Reset(true); Force(EnemyAttack.UP05);
-            Check(Barrier != null && enemy.Invulnerable, "UP05 begins sphere and invulnerability");
+            Check(Barrier == null && enemy.Invulnerable, "UP05 starts invulnerable without the gold globe");
             Check(!((SpriteRenderer)Get(enemy, "shieldHalo")).gameObject.activeSelf,
                 "Old white halo remains disabled during UP05");
             float health = enemy.Health; enemy.TakeDamage(1000000);
@@ -313,15 +313,15 @@ public static class KarmaRisingBarrierChecks
             {
                 string state = Get(enemy, "state").ToString();
                 if (state == "Recover")
-                { sawRecovery = true; Check(Barrier == null && !enemy.Invulnerable, "Recovery clears sphere and immunity"); }
+                { sawRecovery = true; Check(Barrier == null && !enemy.Invulnerable, "Recovery clears immunity"); }
                 else if ((bool)Get(enemy, "running"))
                 {
-                    Check(Barrier != null && enemy.Invulnerable, "UP05 maintains sphere throughout motion");
-                    if (!capturedUltimate && Barrier.Opacity > 0.35f) { Capture("up05-sphere"); capturedUltimate = true; }
+                    Check(Barrier == null && enemy.Invulnerable, "UP05 maintains immunity throughout motion");
+                    if (!capturedUltimate && enemy.Position.x > KarmaStage.ArenaCenter) { Capture("up05-crossing"); capturedUltimate = true; }
                 }
                 return !(bool)Get(enemy, "running");
             });
-            Check(sawRecovery && capturedUltimate, "UP05 reaches visible sphere and recovery");
+            Check(sawRecovery && capturedUltimate, "UP05 crosses the arena and reaches recovery");
             enemy.TakeDamage(1); Check(enemy.Health < health, "Damage resumes after UP05");
             Reset(true); Force(EnemyAttack.UP02); enemy.CancelCombat();
             Check(Barrier == null, "Cancellation removes forming sphere");

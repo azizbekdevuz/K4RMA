@@ -21,6 +21,8 @@ namespace KarmaPrototype
             return motionArt.Sample(form, motion, motion == "Idle" ? 0 : 1);
         }
 
+        internal Sprite GrowthFrame(string motion, int frame) => motionArt.Frames(motionForm, motion)[frame];
+
         internal void GrowthRevive(float progress)
         {
             if (!growthActive || picture == null) return;
@@ -31,6 +33,7 @@ namespace KarmaPrototype
             picture.transform.localScale = pictureScale;
             picture.transform.localPosition = pictureHome;
             picture.transform.localRotation = Quaternion.identity;
+            if (frame == 0 && previousMotionForm == "Rise") ShowFallenRisingGrowth();
             picture.color = Color.Lerp(new Color(0.55f, 0.55f, 0.6f), pictureColor, progress);
             CurrentPose = "Growth/Revive/" + frame;
         }
@@ -116,7 +119,7 @@ namespace KarmaPrototype
             picture.transform.localRotation = Quaternion.Euler(0, 0,
                 -3 * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 1.5f, elapsed)));
             picture.color = pictureColor;
-            DrawMotion(motionForm, "Victory", elapsed);
+            DrawMotion(motionForm, motionForm == "Neutral" ? "Idle" : "Victory", elapsed);
             CurrentPose = "Victory/" + pose;
         }
 

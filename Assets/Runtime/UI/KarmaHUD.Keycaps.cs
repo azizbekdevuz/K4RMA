@@ -192,7 +192,7 @@ namespace KarmaPrototype
             bool clicked = GUI.Button(bounds, GUIContent.none, GUIStyle.none);
             if (Event.current.type == EventType.Repaint)
             {
-                GUI.Label(bounds, label, style);
+                Label(bounds, label, style);
                 KeycapStyles();
                 var cap = new Keycap(KarmaInput.BindingLabel(action));
                 var size = KeycapSize(cap, Mathf.Min(32, bounds.height - 8));
@@ -221,8 +221,7 @@ namespace KarmaPrototype
                 KeycapStyles();
                 var cap = new Keycap(KarmaInput.BindingLabel(action));
                 var size = KeycapSize(cap, bounds.height - 3);
-                bool hover = GUI.enabled && bounds.Contains(Event.current.mousePosition);
-                DrawKeycap(new Rect(bounds.center - size * 0.5f, size), cap, hover || KarmaInput.Held(action));
+                DrawKeycap(new Rect(bounds.center - size * 0.5f, size), cap, KarmaInput.Held(action));
             }
             return clicked;
         }
@@ -255,7 +254,7 @@ namespace KarmaPrototype
                 else
                 {
                     float width = PromptTextWidth(part.Text);
-                    GUI.Label(new Rect(x, bounds.y, width + 1, bounds.height), promptContent, promptText);
+                    Label(new Rect(x, bounds.y, width + 1, bounds.height), part.Text, promptText);
                     x += width;
                 }
             }

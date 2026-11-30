@@ -31,12 +31,6 @@ MonoBehaviour:
     - {fileID: 939713956, guid: 4cdc04f27802e4ff1a83a0c58f027b06, type: 3}
     - {fileID: -1833626027, guid: 4cdc04f27802e4ff1a83a0c58f027b06, type: 3}
     poses: []
-  - id: Crouch
-    source: Assets/Arts/Player/Crouch.png
-    sprites:
-    - {fileID: -1361924763, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
-    - {fileID: -1565865301, guid: 6b263422d9e5447e3990879bdd1ad999, type: 3}
-    poses: []
   - id: Death
     source: Assets/Arts/Player/Death.png
     sprites:

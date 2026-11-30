@@ -116,7 +116,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 896
         width: 1024
         height: 896
       alignment: 9
@@ -138,7 +138,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1024
-        y: 0
+        y: 896
         width: 1024
         height: 896
       alignment: 9
@@ -153,6 +153,50 @@ TextureImporter:
       internalID: 560612586
       vertices: []
       indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UP01_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1024
+        height: 896
+      alignment: 9
+      pivot: {x: 0.51562, y: 0.26302}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f80dfe19c2d65651a8639b4967abe153
+      internalID: 1827911507
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UP01_03
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 1024
+        height: 896
+      alignment: 9
+      pivot: {x: 0.51562, y: 0.26302}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c02f27f93e7854429a8542f636f074ba
+      internalID: 1467350714
+      vertices: []
+      indices:
       edges: []
       weights: []
     outline: []
@@ -171,6 +215,8 @@ TextureImporter:
     nameFileIdTable:
       UP01_00: 2121818078
       UP01_01: 560612586
+      UP01_02: 1827911507
+      UP01_03: 1467350714
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

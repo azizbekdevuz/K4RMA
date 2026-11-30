@@ -1,28 +1,7 @@
 fileFormatVersion: 2
-guid: 8bc65fc886f142429a53bdedaecc1e16
+guid: 447106b98d2c47e9a4bc4ad84cdf22d2
 TextureImporter:
-  internalIDToNameTable:
-  - first:
-      213: -9111046860271459987
-    second: Crouch_0
-  - first:
-      213: 4428235640955466993
-    second: Crouch_00
-  - first:
-      213: -5863955971378665060
-    second: Crouch_01
-  - first:
-      213: -6738046588895201835
-    second: Crouch_02
-  - first:
-      213: 1541350651884212895
-    second: Crouch_03
-  - first:
-      213: -7186096504287335016
-    second: Crouch_04
-  - first:
-      213: 8499232016044412851
-    second: Crouch_05
+  internalIDToNameTable: []
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -52,7 +31,7 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 1
-  maxTextureSize: 2048
+  maxTextureSize: 4096
   textureSettings:
     serializedVersion: 2
     filterMode: 1
@@ -66,10 +45,10 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 0
+  spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 130
+  spritePixelsToUnits: 223.817
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -86,16 +65,16 @@ TextureImporter:
   compressionQualitySet: 0
   textureFormatSet: 0
   ignorePngGamma: 0
-  applyGammaDecoding: 1
+  applyGammaDecoding: 0
   swizzle: 50462976
-  cookieLightType: 2
+  cookieLightType: 0
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 1024
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -105,10 +84,10 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: Standalone
-    maxTextureSize: 1024
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -118,10 +97,10 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: WebGL
-    maxTextureSize: 1024
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -133,67 +112,67 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Crouch_00
+      name: GrowthWaveAttempt_00
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 205
-        height: 285
+        width: 768
+        height: 768
       alignment: 9
-      pivot: {x: 0.526829, y: 0.035088}
+      pivot: {x: 0.45833, y: 0.14583}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1f4ffd88ad0447d30800000000000000
-      internalID: 4428235640955466993
+      spriteID: e8348a921d1c437d9b1348a7277db27d
+      internalID: -2292680
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Crouch_01
+      name: GrowthWaveAttempt_01
       rect:
         serializedVersion: 2
-        x: 205
+        x: 768
         y: 0
-        width: 205
-        height: 285
+        width: 768
+        height: 768
       alignment: 9
-      pivot: {x: 0.526829, y: 0.035088}
+      pivot: {x: 0.45833, y: 0.14583}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c99a173dc1b0f9ea0800000000000000
-      internalID: -5863955971378665060
+      spriteID: 9d1ffcefdb7b475e91e891165537a1a6
+      internalID: -5872849
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Crouch_02
+      name: GrowthWaveAttempt_02
       rect:
         serializedVersion: 2
-        x: 410
+        x: 1536
         y: 0
-        width: 205
-        height: 285
+        width: 768
+        height: 768
       alignment: 9
-      pivot: {x: 0.526829, y: 0.035088}
+      pivot: {x: 0.45833, y: 0.14583}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5d57edcb356ad72a0800000000000000
-      internalID: -6738046588895201835
+      spriteID: a583f9d2679c4f898c4ef6c116c852ac
+      internalID: -19326166
       vertices: []
       indices:
       edges: []
@@ -202,7 +181,7 @@ TextureImporter:
     customData:
     physicsShape: []
     bones: []
-    spriteID: 1be073388a0874262987732f6283c11f
+    spriteID: 24e75220339f489c87f0dc9ad220d988
     internalID: 0
     vertices: []
     indices:
@@ -212,9 +191,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Crouch_00: 4428235640955466993
-      Crouch_01: -5863955971378665060
-      Crouch_02: -6738046588895201835
+      GrowthWaveAttempt_00: -2292680
+      GrowthWaveAttempt_01: -5872849
+      GrowthWaveAttempt_02: -19326166
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

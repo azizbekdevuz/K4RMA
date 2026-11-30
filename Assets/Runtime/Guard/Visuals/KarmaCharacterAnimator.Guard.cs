@@ -14,6 +14,9 @@ namespace KarmaPrototype
         Sprite guardTrialIdle, guardTrialMove, guardTrialStun;
         const float GuardTrialStrideLength = 3.75f * KarmaSpace.Scale;
         float guardTrialTravel;
+        bool guardTrialEntering;
+        float guardTrialWalkAt = float.PositiveInfinity;
+        float guardTrialReleaseAt = float.NegativeInfinity;
         bool GuardTrialShieldAway { get { return guardTrialShield != null && guardTrialShield.gameObject.activeInHierarchy; } }
         Sprite guardThrownRelease, guardThrownHurt;
         string guardFlightPose;
@@ -28,8 +31,96 @@ namespace KarmaPrototype
         // Contact, passing knee, and heel lowering for each foot, sampled at 12 fps.
         static readonly int[] GuardWalkDrawings = { 0, 1, 1, 2, 2, 3, 4, 4, 5, 5 };
         bool wasGuardStunned;
-        float wardEndingPoseAt = -1f;
-        Color wardEndingFallColor;
+        bool? guardBasicRepeatSwing;
+        bool guardBasicDrawingOffset;
+        static readonly float[] WardBasicFloorOffsets = { 6f / 62f, 9f / 62f, -10f / 62f, -7f / 62f };
+        static readonly (string motion, int frame)[] GrowthRisingFromFailure = {
+            ("GrowthFalter", 2), ("RevivePush", 0), ("RevivePush", 1), ("ReviveKneel", 0),
+            ("ReviveKneel", 1), ("ReviveRise", 0), ("ReviveRise", 1)
+        };
+        static readonly (int reach, int falter)[] WaveAttemptTicks = { (5, 7), (4, 9), (3, 10) };
+        static readonly (string motion, int frame)[] GrowthRevival = {
+            ("Death", 3), ("Death", 3), ("Death", 3), ("RevivePush", 0), ("RevivePush", 1),
+            ("RevivePush", 1), ("ReviveKneel", 0), ("ReviveKneel", 1), ("ReviveKneel", 1),
+            ("ReviveRise", 0), ("ReviveRise", 1), ("ReviveRise", 1), ("ReviveStand", 0),
+            ("ReviveStand", 1), ("ReviveStand", 1)
+        };
+        static readonly (string motion, int frame)[] GrowthShieldBrace = {
+            ("Guard", 0), ("Guard", 1), ("GD01", 0), ("GD01", 0),
+            ("Guard", 2), ("Guard", 2), ("Guard", 2), ("Guard", 2),
+            ("Guard", 2), ("Guard", 1), ("Guard", 0), ("Idle", 0)
+        };
+        static readonly (string motion, int frame)[] GrowthShieldThrow = {
+            ("GD03", 0), ("GD03", 1), ("GD03", 2), ("GD03", 3),
+            ("GD03", 3), ("GD03", 3), ("GD03", 3), ("GD03", 3),
+            ("GD03", 2), ("GD03Catch", 1), ("GD03Catch", 2), ("Idle", 0)
+        };
+        static readonly (string motion, int frame)[] WardWaveInheritanceThrow = {
+            ("GD03", 0), ("GD03", 1), ("GD03Catch", 0), ("GD03Catch", 0),
+            ("GD03Catch", 0), ("GD03Catch", 0), ("GD03Catch", 0), ("GD03Catch", 0),
+            ("GD03Catch", 0), ("GD03Catch", 1), ("GD03Catch", 2), ("Guard", 0)
+        };
+        static readonly (string motion, int frame)[] GrowthShieldSlam = {
+            ("GD04", 0), ("GD04", 1), ("GD04", 2), ("GD04", 2),
+            ("GD04", 3), ("GD04", 4), ("GD04", 4), ("GD04", 5),
+            ("GD04", 5), ("Guard", 2), ("Guard", 1), ("Idle", 0)
+        };
+        static readonly (string motion, int frame)[] GrowthSealStance = {
+            ("Guard", 0), ("Guard", 1), ("Guard", 2), ("Guard", 2),
+            ("Guard", 2), ("Guard", 2), ("Guard", 1), ("Guard", 0),
+            ("Idle", 0)
+        };
+
+        internal void PresentGuardInheritance(KarmaGuardianGrowth.Beat beat, Essence skill, float progress, int attempt, Sprite fallen)
+        {
+            string form = motionForm;
+            (string motion, int frame)[] sequence = null;
+            switch (beat)
+            {
+                case KarmaGuardianGrowth.Beat.Revive:
+                    form = previousMotionForm;
+                    int tick = Mathf.Min(Mathf.FloorToInt(progress * KarmaGuardianGrowth.Revived * KarmaBootstrap.FramesPerSecond + 0.0001f), GrowthRevival.Length - 1);
+                    var revive = GrowthRevival[tick];
+                    picture.sprite = displaySprite = tick < 3 && fallen != null
+                        ? fallen : motionArt.Frames(form, revive.motion)[revive.frame];
+                    return;
+                case KarmaGuardianGrowth.Beat.Inspect:
+                    form = previousMotionForm;
+                    sequence = GrowthRisingFromFailure;
+                    break;
+                case KarmaGuardianGrowth.Beat.Imitate:
+                    // The rising technique already uses the original windup.
+                    if (skill != Essence.SwordWave) return;
+                    int attemptTick = Mathf.FloorToInt(progress * KarmaGuardianGrowth.AttemptReleaseEnd * KarmaBootstrap.FramesPerSecond + 0.0001f);
+                    if (attemptTick == 0) picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, "Windup")[0];
+                    else
+                    {
+                        var (reachTick, falterTick) = WaveAttemptTicks[attempt - 1];
+                        int frameIndex = attemptTick < reachTick ? 0 : attemptTick < falterTick ? 1 : 2;
+                        picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, "GrowthWaveAttempt")[frameIndex];
+                    }
+                    return;
+                case KarmaGuardianGrowth.Beat.TakeStance:
+                case KarmaGuardianGrowth.Beat.Foreshadow:
+                    if (progress >= 0f) sequence = GrowthSealStance;
+                    break;
+                case KarmaGuardianGrowth.Beat.Adapt:
+                case KarmaGuardianGrowth.Beat.Combine:
+                    sequence = skill == Essence.Guard ? GrowthShieldBrace
+                        : skill == Essence.SwordWave ? GrowthShieldThrow : GrowthShieldSlam;
+                    break;
+            }
+            if (beat == KarmaGuardianGrowth.Beat.Adapt && form == "WardWave" && skill == Essence.SwordWave)
+                sequence = WardWaveInheritanceThrow;
+            // Hold the outgoing drawing on an exact cue boundary at 12 fps.
+            var (motion, frame) = sequence == null ? ("Idle", 0)
+                : sequence[Mathf.Clamp(Mathf.FloorToInt(progress * sequence.Length - 0.0001f), 0, sequence.Length - 1)];
+            // The first demonstration starts on the official standing drawing.
+            if (beat == KarmaGuardianGrowth.Beat.Adapt && form == "Ward" && progress < 1f / GrowthShieldBrace.Length)
+                motion = "Idle";
+            picture.sprite = displaySprite = motionArt.Frames(form, motion)[frame];
+        }
+
         internal void ShowAutoShield(float seconds) { autoShieldArtUntil = Time.time + seconds; }
         internal void PrepareGuardThrow(float warning)
         {
@@ -38,6 +129,23 @@ namespace KarmaPrototype
         }
         internal void ReachForGuardShield() { guardThrowReaching = true; }
         internal void CatchGuardShield() { catchArtUntil = Time.time + 3 * KarmaBootstrap.Step; }
+        internal float GuardShieldDiameter => motionForm == "WardWave" ? 4.4f : 5f;
+
+        internal void PlaceGrowthShield(SpriteRenderer effect, float launch, float facing)
+        {
+            var pose = picture.sprite;
+            if (pose != GrowthFrame("GD03Catch", 0))
+            {
+                effect.enabled = false;
+                return;
+            }
+            // Left palm on WardWave GD03Catch_00, normalized from the bottom of its sprite rect.
+            Vector2 palm = (Vector2.Scale(pose.rect.size, new Vector2(0.83f, 0.60f)) - pose.pivot) / pose.pixelsPerUnit;
+            Vector2 hand = picture.transform.TransformPoint(palm);
+            effect.sortingOrder = picture.sortingOrder + 1;
+            effect.transform.position = hand + Vector2.right * (facing * Mathf.Sin(launch * Mathf.PI) * 4.5f);
+        }
+
         internal Vector2 GuardThrowHand
         {
             get
@@ -76,6 +184,15 @@ namespace KarmaPrototype
             // A late hit still flashes and uses its damage silhouette while the hand receives the shield.
             if (Time.time < hurtUntil && !guardThrowReaching && Time.time >= catchArtUntil)
                 return away && form == "WardWave" ? "GD03ShieldAwayHurt" : "Hurt";
+            if (guardTrialEntering && attack == EnemyAttack.GD05 && form == "WardFinal")
+            {
+                if (action == "Attack" && Time.time >= guardTrialWalkAt)
+                {
+                    int tick = Mathf.FloorToInt((Time.time - guardTrialWalkAt) * KarmaBootstrap.FramesPerSecond + 0.0001f);
+                    return GuardBodyDrawing(form, "Move", GuardWalkDrawings[tick % GuardWalkDrawings.Length]);
+                }
+                return GuardBodyDrawing(form, "GD05", 0);
+            }
             if (attack == EnemyAttack.GD03 && guardThrownShield != null && guardThrownShield.gameObject.activeInHierarchy)
             {
                 if (bare && !guardThrowReaching && Time.time >= guardThrowSettleAt)
@@ -93,6 +210,13 @@ namespace KarmaPrototype
                 }
                 if (attack == EnemyAttack.GD03) return "GD03Release";
                 if (action != "Approach" || attack != EnemyAttack.GD05) return moved ? "Move" : "Idle";
+                float releaseTime = Time.time - guardTrialReleaseAt;
+                if (releaseTime < 3 * KarmaBootstrap.Step)
+                {
+                    form = motionForm;
+                    int tick = Mathf.Min(2, Mathf.FloorToInt(releaseTime * KarmaBootstrap.FramesPerSecond + 0.0001f));
+                    return GuardBodyDrawing(form, "GD05", 1 + tick);
+                }
                 if (guardTrialTravel <= 0f) return "Idle";
 
                 // Six drawings cover one stride at the trial's normal speed (12 fps).
@@ -118,6 +242,8 @@ namespace KarmaPrototype
                 return null;
             }
             if (attack == EnemyAttack.GD04 && groundSlamFrame >= 0) return GroundSlamBodyDrawing();
+            if (attack == EnemyAttack.GroundStrike && guardBasicRepeatSwing is bool repeat && PresentGuardBasicDrawing(form, action, repeat))
+                return null;
             if (action == "Attack" || attack == EnemyAttack.GD02 && CurrentPose != null && CurrentPose.StartsWith("GD02/"))
                 return attack == EnemyAttack.GroundStrike ? "GDBasic" : attack.ToString();
             if (action == "Telegraph") return attack == EnemyAttack.GD05 ? "GD05" : "Windup";
@@ -148,6 +274,50 @@ namespace KarmaPrototype
                 PlayBody("Guard", form);
             return null;
         }
+        internal void PrepareGuardBasicSwing(bool repeat) => guardBasicRepeatSwing = repeat;
+        internal void EndGuardBasicSwing() => guardBasicRepeatSwing = null;
+
+        bool PresentGuardBasicDrawing(string form, string action, bool repeat)
+        {
+            if (action == "Telegraph" && (form == "Ward" || form == "WardWave"))
+            {
+                PlayBody("Windup", form);
+                var windup = motionArt.Frames(form, "Windup");
+                bool ward = form == "Ward";
+                if (displaySprite == windup[0] && !repeat)
+                    picture.sprite = displaySprite = motionArt.Frames(form, "Idle")[0];
+                else if (displaySprite == windup[2])
+                    SetGuardBasicDrawing(motionArt.Frames(form, "GD01")[ward ? 0 : 1], ward ? -0.0049f : 0f);
+                else
+                {
+                    // The first swing matches Idle's planted foot. In a combo, keep the previous follow-through.
+                    float floorOffset = ward ? (repeat ? WardBasicFloorOffsets[3] : -0.1094f) : (repeat ? 0f : -0.196f);
+                    SetGuardBasicDrawing(motionArt.Frames(form, "GDBasic")[3], floorOffset);
+                }
+                return true;
+            }
+            if (action != "Attack") return false;
+
+            PlayBody("GDBasic", form);
+            var drawings = motionArt.Frames(form, "GDBasic");
+            // Show 00, 02, 03, 03 on the original four ticks of each swing.
+            int frame = System.Array.IndexOf(drawings, displaySprite);
+            if (frame == 1 || frame == 2) frame++;
+            var drawing = drawings[frame];
+            if (frame == 0 && form == "WardWave") drawing = motionArt.Frames(form, "GD01")[1];
+            if (frame == 0 && form == "WardFinal") drawing = motionArt.Frames(form, "Windup")[2];
+            SetGuardBasicDrawing(drawing, form == "Ward" ? WardBasicFloorOffsets[frame] : 0f);
+            return true;
+        }
+
+        void SetGuardBasicDrawing(Sprite sprite, float floorOffset)
+        {
+            picture.sprite = displaySprite = sprite;
+            if (floorOffset == 0f) return;
+            guardBasicDrawingOffset = true;
+            picture.transform.localPosition = pictureHome + Vector3.up * (floorOffset * pictureScale.y);
+        }
+
         string GuardCatchDrawing(string form)
         {
             int frame = Mathf.Clamp(3 - Mathf.CeilToInt((catchArtUntil - Time.time) / KarmaBootstrap.Step), 0, 2);
@@ -170,7 +340,8 @@ namespace KarmaPrototype
             guardianPose = GuardGuardianPose;
             onActionEnded = EndHeavyStrike;
             heavyStrike = new KarmaHeavyStrikeMotion(picture, pictureHome, pictureScale, poses["Idle"], order);
-            presentGuardianEndingDefeat = heavyStrike.FormKey == "WardFinal" ? PresentWardFinalEndingDefeat : null;
+            if (heavyStrike.FormKey == "Ward" || heavyStrike.FormKey == "WardWave")
+                motionArt.Frames(heavyStrike.FormKey, "GD01");
             string shieldlessSheet = "GuardShieldless" + heavyStrike.FormKey;
             guardThrownRelease = KarmaArtwork.Sprite(shieldlessSheet, "ShieldBash");
             guardThrownHurt = KarmaArtwork.Sprite(shieldlessSheet, "Hurt");
@@ -198,6 +369,7 @@ namespace KarmaPrototype
         void GuardGuardianPose(string action, EnemyAttack attack, bool airborne, bool armored)
         {
             guardDamageOverride = false;
+            guardBasicDrawingOffset = false;
             picture.color = Time.time < hurtUntil ? new Color(1, 0.45f, 0.45f) : pictureColor;
             transform.localRotation = Quaternion.identity;
             if (action == "Stunned" && guardStagger != null)
@@ -286,8 +458,19 @@ namespace KarmaPrototype
             guardTrialTravel = deltaX == 0f ? 0f : guardTrialTravel + Mathf.Abs(deltaX);
             PresentCombatBody("Approach", EnemyAttack.GD05, deltaX != 0f);
         }
+        internal void BeginGuardTrialEntry()
+        {
+            guardTrialEntering = true;
+            guardTrialWalkAt = float.PositiveInfinity;
+        }
+        internal void PresentGuardTrialTravel(bool moving)
+        {
+            if (moving) guardTrialWalkAt = Time.time;
+        }
         public void SetGuardTrialShield(SpriteRenderer shield)
         {
+            guardTrialReleaseAt = guardTrialEntering && shield != null ? Time.time : float.NegativeInfinity;
+            guardTrialEntering = false;
             guardTrialTravel = 0f;
             guardTrialShield = shield;
             heavyStrike.ShieldAway = GuardTrialShieldAway;
@@ -321,8 +504,6 @@ namespace KarmaPrototype
         public void PrepareHeavyStrike(float chargeSeconds = 0.6f) { heavyStrike.Prepare(chargeSeconds); HeavyBody(0); }
         public void HeatHeavyStrike() { heavyStrike.Heat(); HeavyBody(0); }
         public void SwingHeavyStrike() { heavyStrike.Swing(); HeavyBody(2); }
-        internal void PrepareHeavyWaveBody(float warningSeconds) => heavyStrike.PrepareWave(warningSeconds);
-        internal void ReleaseHeavyWaveBody() => heavyStrike.ReleaseWave();
         void HeavyBody(int frame)
         {
             bool away = GuardTrialShieldAway;
@@ -340,37 +521,11 @@ namespace KarmaPrototype
             // for those bounds while displaying the drawing selected by the combat phase.
             var boundsDrawing = picture.sprite;
             int frame = heavyStrike.BodyFrame;
-            var alignmentDrawing = motionArt.Frames(displayForm, displayMotion)[frame];
-            picture.sprite = displaySprite = heavyStrike.WaveDrawing(frame) ?? alignmentDrawing;
-            heavyStrike.AlignBody(frame, alignmentDrawing, boundsDrawing, phaseChanged);
+            var drawings = motionArt.Frames(displayForm, displayMotion);
+            picture.sprite = displaySprite = drawings[frame];
+            heavyStrike.AlignBody(frame, drawings, boundsDrawing, phaseChanged);
         }
         public void EndHeavyStrike() { if (heavyStrike != null) heavyStrike.Stop(); }
-        void PresentWardFinalEndingDefeat(float elapsed)
-        {
-            var fall = motionArt.Frames(motionForm, "Death");
-            if (deathAt >= 0f)
-            {
-                // The ending can start immediately or after ceremony spacing. Finish the
-                // existing fall using its original clock and floor alignment in both cases.
-                Pose(0f, false);
-                if (Time.time - deathAt < fall.Length * KarmaBootstrap.Step) return;
-                wardEndingPoseAt = elapsed;
-                wardEndingFallColor = picture.color;
-            }
-
-            float poseElapsed = wardEndingPoseAt < 0f ? elapsed : elapsed - wardEndingPoseAt;
-            PresentEndingDefeatDrawing(elapsed, poseElapsed);
-            var grounded = fall[fall.Length - 1];
-            var drawing = picture.sprite;
-            // The ending artwork is laid out in Death_03 pixel space. Match its world scale
-            // and pivot without changing the original FinalDefeat slices or import settings.
-            picture.transform.localScale = pictureScale * (drawing.pixelsPerUnit / grounded.pixelsPerUnit);
-            var pivotOffset = (drawing.pivot - grounded.pivot) / grounded.pixelsPerUnit;
-            picture.transform.localPosition = pictureHome + Vector3.Scale(pivotOffset, pictureScale);
-            if (wardEndingPoseAt >= 0f)
-                picture.color = Color.Lerp(wardEndingFallColor, picture.color,
-                    KarmaGame.EndingEase(0f, 0.3f, poseElapsed));
-        }
         internal Bounds GuardDamageBounds(SpriteRenderer renderer)
         {
             var overlayDrawing = heavyStrike?.OverlayBoundsDrawing(renderer);
@@ -379,7 +534,13 @@ namespace KarmaPrototype
                 renderer.sprite == heavyStrike.RegisteredBody && renderer.sprite == displaySprite)
                 return GuardHomeBounds(displayDamage, pictureScale);
             if (renderer != picture || sheet != "Ward" || !guardDamageOverride || guardDamageSprite == null)
-                return DisplayDamageBounds(renderer);
+            {
+                var bounds = DisplayDamageBounds(renderer);
+                // Foot placement for the replacement drawing must not move the damage silhouette.
+                if (renderer == picture && guardBasicDrawingOffset && renderer.sprite == displaySprite)
+                    bounds.center -= renderer.transform.parent.TransformVector(renderer.transform.localPosition - pictureHome);
+                return bounds;
+            }
             // Both movement and attack recovery preserve the original unrotated damage silhouette.
             return GuardHomeBounds(KarmaBodyPoses.HitBounds(guardDamageSprite), guardDamageScale);
         }

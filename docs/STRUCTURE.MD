@@ -289,7 +289,6 @@ K4RMA/
 │   │   │   │   │   ├── AirSlash.anim
 │   │   │   │   │   ├── Apex.anim
 │   │   │   │   │   ├── Attack.anim
-│   │   │   │   │   ├── Crouch.anim
 │   │   │   │   │   ├── Death.anim
 │   │   │   │   │   ├── Fall.anim
 │   │   │   │   │   ├── Frames.asset
@@ -321,7 +320,6 @@ K4RMA/
 │   │   │   │   │   ├── AirUp.anim
 │   │   │   │   │   ├── Apex.anim
 │   │   │   │   │   ├── Attack.anim
-│   │   │   │   │   ├── Crouch.anim
 │   │   │   │   │   ├── Dash.anim
 │   │   │   │   │   ├── Death.anim
 │   │   │   │   │   ├── DownLoop.anim

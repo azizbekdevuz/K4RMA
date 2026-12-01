@@ -43,10 +43,11 @@ namespace KarmaPrototype
             if (game.EndingCompleted)
             {
                 DrawHudShade(0.23f);
-                Panel(new Rect(388, 208, 504, 241));
+                Panel(new Rect(388, 208, 504, 278));
                 Label(388, 224, 504, 62, "시련 완료", title);
                 if (ShortcutButton(new Rect(410, 313, 460, 42), "다시 수련하기", KarmaAction.Restart, true)) game.RestartSession();
                 if (ShortcutButton(new Rect(410, 367, 460, 40), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
+                if (ShortcutButton(new Rect(410, 421, 460, 40), "게임 종료", KarmaAction.Quit)) game.QuitGame();
             }
             else if (game.Paused) DrawPauseOverlay();
         }

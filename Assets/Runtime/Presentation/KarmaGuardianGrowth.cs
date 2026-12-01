@@ -199,7 +199,25 @@ namespace KarmaPrototype
             if (game.Paused || game.GameplayFrozen) return;
             age = Mathf.Min(Duration, age + Time.deltaTime);
             if (age >= Duration) { Finish(); return; }
-            if (recall) DrawRecall(); else Draw();
+            if (recall) { DrawRecall(); return; }
+            Beat previous = CurrentBeat;
+            Draw();
+            if (CurrentBeat != previous) PlayTransitionAccent();
+        }
+
+        void PlayTransitionAccent()
+        {
+            bool wave = order[0] == Essence.SwordWave;
+            bool rise = order[0] == Essence.RisingSlash;
+            KarmaSfxId cue;
+            switch (Stage, CurrentBeat)
+            {
+                case (1, Beat.Imitate): cue = wave ? KarmaSfxId.WaveCopy : rise ? KarmaSfxId.RiseCopy : KarmaSfxId.GuardCopy; break;
+                case (2, Beat.Falter): cue = wave ? KarmaSfxId.WaveFalter : rise ? KarmaSfxId.RiseFalter : KarmaSfxId.GuardFalter; break;
+                case (3, Beat.Foreshadow): cue = wave ? KarmaSfxId.WaveOmen : rise ? KarmaSfxId.RiseOmen : KarmaSfxId.GuardOmen; break;
+                default: return;
+            }
+            KarmaAudio.Play(cue, lifetimeOwner: this);
         }
         void DrawRecall()
         {

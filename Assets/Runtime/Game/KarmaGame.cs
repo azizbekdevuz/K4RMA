@@ -68,13 +68,13 @@ namespace KarmaPrototype
             gameObject.AddComponent<KarmaHUD>().Initialize(this);
             KarmaPreferences.ApplyAudio();
             InitializeDisplaySettings();
-            StartCoroutine(KarmaMotionArt.PreparePlayer());
-            StartCoroutine(KarmaTutorialStage.PreloadArtwork());
+            StartCoroutine(PrepareTitle());
             Time.timeScale = 1;
         }
         void Update()
         {
             UpdateDisplaySettings();
+            if (ShowingStartup) return;
             OpeningArrivalFade = Mathf.Max(0, OpeningArrivalFade - Time.unscaledDeltaTime * 1.5f);
             UpdateOpeningArrivalSpeech();
             UpdateHitFeedback();
@@ -89,6 +89,8 @@ namespace KarmaPrototype
                     && KarmaInput.Pressed(KarmaAction.Confirm)) KeepDisplaySettings();
                 return;
             }
+            if ((Phase == RunPhase.Title || Paused || Phase == RunPhase.Victory || Phase == RunPhase.Defeat)
+                && KarmaInput.Pressed(KarmaAction.Quit)) { QuitGame(); return; }
             if (KarmaInput.Pressed(KarmaAction.Settings) && (Phase == RunPhase.Title || Paused))
             { OpenSettings(); return; }
             if (Phase == RunPhase.Title)
@@ -136,7 +138,16 @@ namespace KarmaPrototype
             if (Phase == RunPhase.Defeat && KarmaInput.Pressed(KarmaAction.Restart)) RetryRoom();
         }
 
+        internal void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         void OnDisable() { CancelEnding(); RevertDisplaySettings(); Time.timeScale = 1; }
-        void OnDestroy() { if (ownsConfig && config != null) Destroy(config); }
+        void OnDestroy() { ReleaseStartup(); if (ownsConfig && config != null) Destroy(config); }
     }
 }

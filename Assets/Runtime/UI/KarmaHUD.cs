@@ -68,6 +68,11 @@ namespace KarmaPrototype
         {
             if (game == null) return;
             Styles();
+            if (game.ShowingStartup)
+            {
+                DrawStartup();
+                return;
+            }
             int view = game.SettingsOpen ? game.DisplayConfirmationPending ? 101 : 100
                 : game.Paused ? 102 : game.EndingCompleted ? 103 : (int)game.Phase;
             if (hudView != view)
@@ -129,6 +134,7 @@ namespace KarmaPrototype
             if (runtimeFont != null) Destroy(runtimeFont);
             if (hudShade != null) Destroy(hudShade);
             if (tutorialRouteArrow != null) Destroy(tutorialRouteArrow);
+            if (startupGleam != null) Destroy(startupGleam);
         }
 
         void Art(Rect bounds, string name, Rect? source = null)

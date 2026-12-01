@@ -646,6 +646,9 @@ K4RMA/
 │   │   ├── index.html
 │   │   ├── PROJECT_CONTEXT.md
 │   │   └── PROTOTYPE.md
+│   ├── screenshots/
+│   │   ├── startup-ready.jpg
+│   │   └── victory-stats.jpg
 │   ├── RULES.MD
 │   └── STRUCTURE.MD
 ├── Packages/

@@ -8,11 +8,13 @@ namespace KarmaPrototype
     public sealed partial class KarmaGame
     {
         internal Texture2D StartupArt { get; private set; }
-        internal bool ShowingStartup => StartupArt != null;
+        internal bool ShowingStartup { get; private set; }
+        internal float StartupProgress { get; private set; }
         internal float StartupOpacity { get; private set; }
         internal float StartupAge => Time.unscaledTime - startupAt;
         internal float PromptAge => readyAt < 0 ? -1 : Time.unscaledTime - readyAt;
         float startupAt, readyAt = -1;
+        float playerLoadProgress, openingLoadProgress;
         System.IDisposable startupPress;
         bool continued;
 
@@ -28,19 +30,21 @@ namespace KarmaPrototype
 
         IEnumerator PrepareTitle()
         {
-            if (!Application.isEditor && !Application.isBatchMode)
+            if (!Application.isBatchMode)
             {
                 StartupArt = Resources.Load<Texture2D>("UI/K4RMAStartup");
+                ShowingStartup = !Application.isEditor && StartupArt != null;
                 StartupOpacity = 1;
                 startupAt = Time.unscaledTime;
-                yield return null;
+                if (ShowingStartup) yield return null;
             }
-            var player = StartCoroutine(KarmaMotionArt.PreparePlayer());
-            var opening = StartCoroutine(KarmaTutorialStage.PreloadArtwork());
+            var player = StartCoroutine(KarmaMotionArt.PreparePlayer(value => playerLoadProgress = value));
+            var opening = StartCoroutine(KarmaTutorialStage.PreloadArtwork(value => openingLoadProgress = value));
             yield return player;
             yield return opening;
             if (!ShowingStartup) yield break;
-            while (StartupAge < 1.1f) yield return null;
+            playerLoadProgress = openingLoadProgress = 1;
+            while (StartupAge < 1.1f || StartupProgress < 1) yield return null;
             readyAt = Time.unscaledTime;
             // Only subscribe after loading. Held inputs and pointer movement cannot confirm.
             startupPress = InputSystem.onAnyButtonPress.Call(_ => {
@@ -61,7 +65,7 @@ namespace KarmaPrototype
                 StartupOpacity = 1 - Mathf.SmoothStep(0, 1, (Time.unscaledTime - fadeAt) / 0.45f);
                 yield return null;
             }
-            ReleaseStartup();
+            ShowingStartup = false;
         }
 
         void ReleaseStartup()

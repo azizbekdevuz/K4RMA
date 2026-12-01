@@ -68,11 +68,6 @@ namespace KarmaPrototype
         {
             if (game == null) return;
             Styles();
-            if (game.ShowingStartup)
-            {
-                DrawStartup();
-                return;
-            }
             int view = game.SettingsOpen ? game.DisplayConfirmationPending ? 101 : 100
                 : game.Paused ? 102 : game.EndingCompleted ? 103 : (int)game.Phase;
             if (hudView != view)
@@ -86,6 +81,12 @@ namespace KarmaPrototype
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280 * scale) / 2, (Screen.height - 720 * scale) / 2, 0),
                 Quaternion.identity, new Vector3(scale, scale, 1));
+            if (game.ShowingStartup)
+            {
+                DrawStartup();
+                GUI.matrix = saved;
+                return;
+            }
             if (game.Phase == RunPhase.Title)
                 Art(new Rect(0, 0, 1280, 720), "MenuBackground");
             if (game.SettingsOpen)

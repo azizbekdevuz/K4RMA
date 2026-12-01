@@ -74,7 +74,12 @@ namespace KarmaPrototype
         void Update()
         {
             UpdateDisplaySettings();
-            if (ShowingStartup) return;
+            if (ShowingStartup)
+            {
+                float loaded = playerLoadProgress * 0.75f + openingLoadProgress * 0.25f;
+                StartupProgress = Mathf.MoveTowards(StartupProgress, loaded, Time.unscaledDeltaTime * 1.8f);
+                return;
+            }
             OpeningArrivalFade = Mathf.Max(0, OpeningArrivalFade - Time.unscaledDeltaTime * 1.5f);
             UpdateOpeningArrivalSpeech();
             UpdateHitFeedback();

@@ -354,7 +354,7 @@ public static class KarmaGrowthChecks
     {
         int stage = growth.Stage;
         var attempts = new HashSet<int>(); var staggers = new HashSet<int>();
-        bool checkedRender = false, checkedFall = false, inspectedWeapon = false;
+        bool checkedRender = false, sawFailedPose = false, inspectedWeapon = false;
         var releases = new List<int>();
         var demos = (SpriteRenderer[])Get(growth, "demonstrations");
         bool hintedBeforeLine = false;
@@ -366,8 +366,10 @@ public static class KarmaGrowthChecks
         var guardianArt = game.Enemies[0].GetComponentInChildren<KarmaCharacterAnimator>();
         var body = guardianArt.GetComponentInChildren<SpriteRenderer>();
         var bodyMaterial = body.sharedMaterial;
+        Vector2? finalSwordStanding = null;
         var firstSword = stage == 1 && game.Enemies[0].PrimaryType == Essence.SwordWave
-            ? Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/Wave") : null;
+            ? KarmaArtResource.Frames("SwordWave/Growth/WaveStanding")[1] : null;
+        var firstSwordCast = firstSword != null ? KarmaArtResource.Frames("SwordWave/Volley/Wave") : null;
         var volleyFrames = firstSword != null ? new[] {
             KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_0"),
             KarmaArtwork.Sprite("SwordBossVFX", "SwordEnergy_SW01Flight_3") } : null;
@@ -398,11 +400,23 @@ public static class KarmaGrowthChecks
         if (stage == 1 && game.Enemies[0].PrimaryType == Essence.Guard)
             Check(halo != null && game.Enemies[0].AutoShieldActive, "The guard shield remains active during its visual introduction");
         var previousForm = (string)Get(guardianArt, "previousMotionForm");
+        bool swordGuard = stage == 2 && previousForm == "Wave" && game.LastPersonalizedEssence == Essence.Guard;
+        var guardRevival = swordGuard ? KarmaArtResource.Frames("SwordWave/Growth/WardRevival") : Array.Empty<Sprite>();
+        var openingDrawings = firstSword == null ? Array.Empty<Sprite>() : KarmaArtResource.Frames("SwordWave/Growth/Opening");
         bool PreviousBody(Sprite sprite) => sprite != null && (sprite == KarmaArtwork.StageIdle(previousForm)
+            || Array.IndexOf(openingDrawings, sprite) >= 0
             || AssetDatabase.GetAssetPath(sprite.texture) == KarmaPrototype.EditorTools.KarmaMotionSheetImport.SheetPath(previousForm, sprite.texture.name));
         while (growth != null)
         {
             Check(HudOpacity == 0, "Combat UI cannot reveal the new guardian's name before the entrance");
+            if (swordGuard && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Revive && growth.Age > KarmaBootstrap.Step)
+            {
+                int pose = Array.IndexOf(guardRevival, body.sprite);
+                Check(pose >= 1 && (pose & 1) == 1 && body.sprite.name == guardRevival[pose - 1].name,
+                    "Guard revival presents the calibrated learner on each authored frame");
+                Check(body.color == (Color)Get(guardianArt, "pictureColor"),
+                    "The seated guardian and its sword have the same tint as the standing learner");
+            }
             if (growth.Age > 0.6f)
             {
                 Check(Framed(body.bounds.min.x, 0.015f) && Framed(body.bounds.max.x, 0.015f),
@@ -444,15 +458,22 @@ public static class KarmaGrowthChecks
             if (halo != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
                 Check(halo.color == (Color)Get(growth, "haloColor"), "The normal shield is restored before the signature");
             if (firstSword != null && originalEffect.enabled)
-                Check(volleyFrames.Contains(originalEffect.sprite), "First rehearsal uses the current SW01 projectile");
+            {
+                if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Observe)
+                    Check(volleyFrames.Contains(originalEffect.sprite), "The player's memory retains the SW01 projectile");
+                if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Imitate)
+                    Check(originalEffect.sprite == KarmaArtwork.Sprite("PlayerVFX", "Wave")
+                        && originalEffect.sharedMaterial == demos[0].sharedMaterial, "Neutral copies the original wave before inheriting the basic shot");
+            }
             if (firstSword != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Adapt)
             {
-                Check(demos[0].sprite != null && volleyFrames.Contains(demos[0].sprite), "First sword inheritance fires the current SW01 projectile");
-                Check(body.sprite == firstSword.idle || body.sprite.texture == firstSword.poses[0].texture,
-                    "First sword demonstration uses the full-size basic attack body");
+                Check(demos[0].sprite != null && volleyFrames.Contains(demos[0].sprite), "First sword inheritance uses the basic ranged projectile");
+                if (demos[0].enabled) Check(demos[0].color == KarmaSwordAttackPolish.WaveTint, "Basic shot has its combat tint");
+                Check(body.sprite == firstSword || firstSwordCast.Contains(body.sprite),
+                    "First sword demonstration uses the combat SW01 cast and its planted recovery");
             }
             if (firstSword != null && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Ready)
-                Check(body.sprite == firstSword.idle && body.transform.localScale == (Vector3)Get(guardianArt, "pictureScale"),
+                Check(body.sprite == firstSword && body.transform.localScale == (Vector3)Get(guardianArt, "pictureScale"),
                     "First sword inheritance holds its combat-sized Idle after release");
             if (growth.CaptionAlpha > 0.9f && captions.LastOrDefault() != growth.Caption) captions.Add(growth.Caption);
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Hesitate)
@@ -465,6 +486,31 @@ public static class KarmaGrowthChecks
             if (stage == 3)
             {
                 Check(!source.enabled, "Mastery begins without a player demonstration");
+                if (game.Enemies[0].PrimaryType == Essence.SwordWave &&
+                    growth.CurrentBeat is KarmaGuardianGrowth.Beat.TakeStance or KarmaGuardianGrowth.Beat.Combine or KarmaGuardianGrowth.Beat.Foreshadow)
+                {
+                    var sprite = body.sprite;
+                    (float crown, float sole, float cell) = (sprite.texture.name, sprite.name) switch {
+                        ("Idle", "Idle") => (13, 1158, 1175),
+                        ("WaveFinal Sword Carry", "WaveFinal_Ready") => (33, 569.4f, 576),
+                        ("SW01Cast", "Windup_00") => (59, 449, 512),
+                        ("GroundPlunge", "GroundPlunge_00") => (48, 361, 391),
+                        ("ShieldRaise", "ShieldRaise_08") => (49, 414, 448),
+                        ("SW05", "SwordRain_01") => (71, 440, 512),
+                        _ => (0, 0, 0)
+                    };
+                    if (cell > 0)
+                    {
+                        float WorldY(float topPixel) => body.transform.TransformPoint(Vector3.up *
+                            ((sprite.rect.height * (1 - topPixel / cell) - sprite.pivot.y) / sprite.pixelsPerUnit)).y;
+                        var span = new Vector2(WorldY(crown), WorldY(sole));
+                        if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.TakeStance)
+                            finalSwordStanding = span;
+                        else if (finalSwordStanding.HasValue)
+                            Check(Vector2.Distance(span, finalSwordStanding.Value) < 0.015f,
+                                "Final inheritance keeps the standing helmet and boot heights in " + sprite.name);
+                    }
+                }
                 for (int i = 0; i < demos.Length; i++)
                     if (demos[i].enabled && demos[i].color.a > 0.2f && !releases.Contains(i)) releases.Add(i);
                 if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Foreshadow && growth.CaptionAlpha == 0)
@@ -497,20 +543,22 @@ public static class KarmaGrowthChecks
             }
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Imitate) attempts.Add(growth.CurrentAttempt);
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Stagger) staggers.Add(growth.CurrentAttempt);
-            if (stage == 2 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Falter && !checkedFall)
+            if (stage == 2 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Falter)
+                sawFailedPose |= body.sprite.name == "GrowthFalter_02";
+            if (swordGuard && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect)
             {
-                var animator = game.Enemies[0].GetComponentInChildren<KarmaCharacterAnimator>();
-                if (body.sprite.texture.name == "GrowthFalter" && body.sprite.name == "GrowthFalter_02") checkedFall = true;
+                Check(body.sprite.name is "GrowthFalter_02" or "GrowthFalter_01" or "GuardImitation_Observe",
+                    "Guard rises from the failed rehearsal into its planted stance");
+                inspectedWeapon |= body.sprite.name == "GuardImitation_Observe";
+                if (body.sprite.name == "GuardImitation_Observe")
+                    Check(Quaternion.Angle(body.transform.localRotation, Quaternion.identity) < 0.1f,
+                        "Standing guard keeps both boots planted before the form change");
             }
-            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
+            else if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
             {
                 string path = AssetDatabase.GetAssetPath(body.sprite);
                 string owner = previousForm == "Wave" ? "SwordWave" : previousForm == "Ward" ? "Guard" : "RisingSlash";
-                if (previousForm == "Wave" && game.LastPersonalizedEssence == Essence.Guard)
-                    Check(body.sprite == KarmaArtResource.First("Motions12/Wave/Guard"),
-                        "The sword guardian studies its blade in the same guard stance it rehearsed");
-                else
-                    Check(path == "Assets/Arts/" + owner + "/" + previousForm + "/InspectWeapon.png", "Original weapon inspection is displayed by the previous guardian");
+                Check(path == "Assets/Arts/" + owner + "/" + previousForm + "/InspectWeapon.png", "Original weapon inspection is displayed by the previous guardian");
                 inspectedWeapon = true;
             }
             if (beats.Add(growth.CurrentBeat))
@@ -525,8 +573,8 @@ public static class KarmaGrowthChecks
             Check(captions.SequenceEqual(new[] { "네가 한 대로 했는데…", realization }),
                 "The failed imitation is acknowledged once before the new technique is understood");
             Check(attempts.SetEquals(new[] { 1, 2, 3 }), "Second inheritance makes three visible attempts");
-            Check(staggers.SetEquals(new[] { 1, 2 }) && checkedFall && inspectedWeapon,
-                "First two attempts wobble; only the third falls before reflection");
+            Check(staggers.SetEquals(new[] { 1, 2 }) && sawFailedPose && inspectedWeapon,
+                "The third failed copy leads into inspection of the previous form's weapon");
         }
         else if (stage == 1) Check(attempts.SetEquals(new[] { 1 }) && staggers.Count == 0,
             "First inheritance attempts once and remembers without failure");

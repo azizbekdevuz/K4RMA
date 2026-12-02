@@ -7,7 +7,6 @@ namespace KarmaPrototype
     {
         public Sprite idle;
         public Sprite[] poses;
-        public Sprite[] rangedPoses;
         public Sprite blade;
         public Vector2[] sockets;
         public float[] angles;

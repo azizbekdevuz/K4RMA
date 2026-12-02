@@ -452,22 +452,9 @@ public static class KarmaSwordBasicDowncutChecks
                     {
                         if (volleyOnly && sprite.texture.name == "SW01Cast" && sprite.name.StartsWith("SW01_"))
                         {
-                            var positions = sprite.vertices;
-                            var uv = sprite.uv;
-                            bool left = false, right = false;
-                            for (int v = 0; v < uv.Length; v++)
-                            {
-                                Vector2 original = (Vector2.Scale(uv[v], new Vector2(sprite.texture.width, sprite.texture.height))
-                                    - sprite.rect.position - sprite.pivot) / sprite.pixelsPerUnit;
-                                var delta = positions[v] - original;
-                                if (original.y > 1.45f) Check(delta.sqrMagnitude < .000001f, "SW01 upper body or steel moved");
-                                if (Mathf.Abs(original.y) < .15f)
-                                {
-                                    Check(Mathf.Abs(delta.y) < .0001f, "SW01 sole moved vertically");
-                                    left |= delta.x > .27f; right |= delta.x < -.27f;
-                                }
-                            }
-                            Check(left && right, "SW01 should shorten both extended legs");
+                            Check(Array.IndexOf(KarmaArtResource.Frames("SwordWave/Volley/" + forms[i]),
+                                sprite) >= 0,
+                                "SW01 lost its authored wide stance in " + forms[i] + "/" + sprite.name);
                         }
                         object[] points = { picture, null, null, null };
                         float ratio = (bool)bladePoints.Invoke(null, points)
@@ -559,8 +546,8 @@ public static class KarmaSwordBasicDowncutChecks
         Check(enemy.Enraged == enraged, "Wrong basic enhancement state");
         await Seconds(.15f);
         string formName = new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" }[form];
-        var frames = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + formName).rangedPoses;
-        string sheet = "Assets/Arts/SwordWave/" + formName + "/RangedFootwork.png";
+        var frames = KarmaArtResource.Frames("SwordWave/Volley/" + formName);
+        string sheet = "Assets/Arts/SwordWave/" + formName + "/SW01Cast.png";
         Check(frames.Length == 6 && Array.TrueForAll(frames, sprite => sprite != null && AssetDatabase.GetAssetPath(sprite) == sheet),
             "Missing ranged basic footwork for " + formName);
         var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
@@ -584,9 +571,11 @@ public static class KarmaSwordBasicDowncutChecks
                 seen.Add(shot);
                 Check(((Vector2)Get(shot, "velocity")).sqrMagnitude > .01f, "Expected a ranged basic");
             }
-            Check(Vector3.Distance(picture.transform.localScale, scale) < .001f, "Ranged basic changed body scale");
+            var source = picture.sprite;
+            float fitted = (float)Call(animator, "VolleyBodyScale", source);
+            Check(Mathf.Abs(picture.transform.localScale.y / scale.y - fitted) < .001f, "Basic and SW01 scale disagree");
             Check(!basicBlade.enabled && !castBlade.enabled, "Separate steel overlaps the painted SW01 sword");
-            int drawing = Array.IndexOf(frames, picture.sprite);
+            int drawing = Array.IndexOf(frames, source);
             if (drawing >= 0)
             {
                 if (order.Count == 0 || order[order.Count - 1] != drawing) order.Add(drawing);
@@ -630,7 +619,9 @@ public static class KarmaSwordBasicDowncutChecks
                 var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
                 Check(!picture.transform.Find("Basic rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left a blade overlay");
                 Check(!picture.transform.Find("Cast rigid blade").GetComponent<SpriteRenderer>().enabled, ending + " left the cast blade visible");
-                if (ending == "interrupt") Check(AssetDatabase.GetAssetPath(picture.sprite).EndsWith("/Idle.png"), "Interrupted cast did not restore Idle");
+                if (ending == "interrupt")
+                    Check(picture.sprite == (Sprite)Get(animator, "swordReady"),
+                        "Interrupted cast did not restore the ready pose: " + picture.sprite.name);
             }
             results.Add("PASS form=" + form + " " + attack + " melee=" + melee + " " + ending);
         }

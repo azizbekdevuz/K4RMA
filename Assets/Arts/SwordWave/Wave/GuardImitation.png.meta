@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 5941efd41312421b9aa309fd45416659
+guid: d863741e967d4d06ae19050c184243fb
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -45,12 +45,12 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 137.46368231
+  spritePixelsToUnits: 161.2
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 1
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationMethod: 0
@@ -71,11 +71,11 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
-    compressionQuality: 100
+    textureCompression: 1
+    compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
     overridden: 0
@@ -86,17 +86,17 @@ TextureImporter:
     buildTarget: Standalone
     maxTextureSize: 2048
     resizeAlgorithm: 0
-    textureFormat: 25
-    textureCompression: 2
-    compressionQuality: 100
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
-    overridden: 1
+    overridden: 0
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: WebGL
+    buildTarget: Android
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
@@ -112,159 +112,136 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SW01_00
+      name: GuardImitation_Observe
       rect:
         serializedVersion: 2
         x: 0
-        y: 512
-        width: 680
-        height: 512
+        y: 672
+        width: 672
+        height: 672
       alignment: 9
-      pivot: {x: 0.655850959, y: 0.113071290}
+      pivot: {x: 0.555059524, y: 0.136904762}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 78b289efb7954df98dda2085da9daecf
-      internalID: -879860821
+      spriteID: f3a0baeaac665d149f4645b1e4cd5783
+      internalID: 21300100
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SW01_01
+      name: GuardImitation_Raise
       rect:
         serializedVersion: 2
-        x: 680
-        y: 512
-        width: 680
-        height: 512
+        x: 672
+        y: 672
+        width: 672
+        height: 672
       alignment: 9
-      pivot: {x: 0.428541223, y: 0.116015620}
+      pivot: {x: 0.453869048, y: 0.136904762}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2e56155a44424b7790a46b507a974ef4
-      internalID: -1193138118
+      spriteID: 4e0072eedee25eb8afd7eec44ea20072
+      internalID: 21300102
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SW01_02
+      name: GuardImitation_Upright
       rect:
         serializedVersion: 2
-        x: 1360
-        y: 512
-        width: 680
-        height: 512
+        x: 1344
+        y: 672
+        width: 672
+        height: 672
       alignment: 9
-      pivot: {x: 0.337348215, y: 0.120405270}
+      pivot: {x: 0.453869048, y: 0.136904762}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8fc68e8cfeb3408982fe9e7de3fc3342
-      internalID: -1242809282
+      spriteID: 3d3f8f5757fd5d2dbe3013d03821a451
+      internalID: 21300104
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: SW01_03
+      name: GuardImitation_Fail
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 680
-        height: 512
+        width: 672
+        height: 672
       alignment: 9
-      pivot: {x: 0.310285284, y: 0.128076170}
+      pivot: {x: 0.453869048, y: 0.136904762}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a40100ea7e044cf483e4b010425ab877
-      internalID: -1211354502
+      spriteID: 33b0e69b403951ad9f641ef13ccec520
+      internalID: 21300106
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Windup_00
+      name: GuardImitation_Inspect
       rect:
         serializedVersion: 2
-        x: 680
+        x: 672
         y: 0
-        width: 680
-        height: 512
+        width: 672
+        height: 672
       alignment: 9
-      pivot: {x: 0.641700616, y: 0.119328610}
+      pivot: {x: 0.453869048, y: 0.136904762}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: adda1c26d7454959b6156f0b8f61f84a
-      internalID: 1622135554
+      spriteID: e09beb0b06795686a630771c667cde6d
+      internalID: 21300108
       vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: FollowThrough_00
-      rect:
-        serializedVersion: 2
-        x: 1360
-        y: 0
-        width: 680
-        height: 512
-      alignment: 9
-      pivot: {x: 0.648802329, y: 0.124860840}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: c909fcd8634d4438b347047792594e2f
-      internalID: 1350374440
-      vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     outline: []
-    customData: 
+    customData:
     physicsShape: []
     bones: []
-    spriteID: ffcac440f5ea485a8ed80fc52c6b62ba
+    spriteID: bb8041e89db85cbb99101f82ebeb8046
     internalID: 0
     vertices: []
-    indices: 
+    indices:
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SW01_00: -879860821
-      SW01_01: -1193138118
-      SW01_02: -1242809282
-      SW01_03: -1211354502
-      Windup_00: 1622135554
-      FollowThrough_00: 1350374440
-  mipmapLimitGroupName: 
+      GuardImitation_Observe: 21300100
+      GuardImitation_Raise: 21300102
+      GuardImitation_Upright: 21300104
+      GuardImitation_Fail: 21300106
+      GuardImitation_Inspect: 21300108
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

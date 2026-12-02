@@ -78,6 +78,7 @@ namespace KarmaPrototype
 
         KarmaGuardianGrowth riseCeremony;
         Sprite risePreviousIdle;
+        Sprite[] riseImitation;
         KarmaGuardianGrowth.Beat riseBeat;
         int riseAttempt;
         float riseBeatStarted;
@@ -87,7 +88,7 @@ namespace KarmaPrototype
             if (!growthActive || growth.Stage < 2) return;
             var beat = growth.CurrentBeat;
             if (riseCeremony != growth)
-                risePreviousIdle = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + previousMotionForm).idle;
+                risePreviousIdle = KarmaArtResource.Frames("SwordWave/Growth/" + previousMotionForm + "Standing")[1];
             if (riseCeremony != growth || riseBeat != beat || riseAttempt != growth.CurrentAttempt)
             {
                 riseCeremony = growth;
@@ -99,12 +100,6 @@ namespace KarmaPrototype
             {
                 ShowSwordBasicDrawing(-1, 0);
                 picture.transform.localPosition = pictureHome;
-                return;
-            }
-            if (growth.Stage == 3)
-            {
-                if (picture.sprite != null && picture.sprite.texture.name == "GrowthMastery")
-                    picture.transform.localScale = pictureScale * (SwordStandingHeight(motionForm) / 2.58f);
                 return;
             }
             int tick = Mathf.FloorToInt((growth.Age - riseBeatStarted) * KarmaBootstrap.FramesPerSecond + 0.001f);
@@ -122,22 +117,21 @@ namespace KarmaPrototype
             }
             else if (beat == KarmaGuardianGrowth.Beat.Imitate)
             {
-                // These planted drawings share the learner's stance. Bring the wrist forward
-                // at waist height, open the elbow, then lift the hilt past the shoulder.
-                (string motion, int frame) = tick switch {
-                    < 2 => ("FollowThrough", 2), 2 => ("FollowThrough", 1), 3 => ("FollowThrough", 0),
-                    4 => ("SW02", 4), 5 => ("SW02", 2), 6 => ("SW02", 1),
-                    < 9 => ("Windup", 1), _ => ("Windup", 2)
-                };
-                picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, motion)[frame];
+                // The strip opens on the learner's combat idle and keeps its planted foot pivot.
+                riseImitation ??= KarmaArtResource.Frames("SwordWave/WaveRiseImitation");
+                picture.sprite = displaySprite = riseImitation[Mathf.Min(tick, riseImitation.Length - 1)];
                 RegisterSwordAppearance();
                 picture.transform.localPosition = pictureHome;
             }
             else if (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon")
             {
-                picture.sprite = displaySprite = motionArt.Frames(previousMotionForm, "Guard")[0];
+                // GrowthKeyPose selected the original Wave drawing with the hand above the blade.
+                // Both single sprites are foot-pivoted; use the learner's combat size for the hold.
+                displaySprite = picture.sprite;
                 RegisterSwordAppearance();
-                picture.transform.localPosition = pictureHome;
+                float bodyHeight = displaySprite.rect.height * (1230f / 1333) / displaySprite.pixelsPerUnit;
+                picture.transform.localScale = pictureScale * (SwordStandingHeight(previousMotionForm) / bodyHeight);
+                PlantSwordGrowthSole(1287f / 1333);
             }
             else if (beat == KarmaGuardianGrowth.Beat.Stagger || beat == KarmaGuardianGrowth.Beat.Falter)
                 RegisterSwordGrowthFall(beat);

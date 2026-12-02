@@ -357,7 +357,7 @@ namespace KarmaPrototype
         internal void RegisterSwordAppearance()
         {
             RegisterSwordBasicArt();
-            RegisterSwordCastArt();
+            float castScale = RegisterSwordCastArt();
             RegisterSwordGroundArt();
             RegisterSwordShieldRaise();
             if (picture == null) return;
@@ -370,7 +370,8 @@ namespace KarmaPrototype
                     or "Guard" or "Windup" or "FollowThrough") ? 1 / CombatSheetPacking : 1;
                 swordSheetScale *= SwordInheritedDrawingScale(texture);
             }
-            picture.transform.localScale = Vector3.Scale(pictureScale, new Vector3(swordSheetScale, swordSheetScale, 1));
+            float scale = swordSheetScale * VolleyBodyScale(picture.sprite) * castScale;
+            picture.transform.localScale = new Vector3(pictureScale.x * scale, pictureScale.y * scale, pictureScale.z);
         }
         void ApplySwordBodyColor(Color color)
         {

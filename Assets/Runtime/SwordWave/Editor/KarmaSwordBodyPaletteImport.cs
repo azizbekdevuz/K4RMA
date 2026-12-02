@@ -19,6 +19,68 @@ namespace KarmaPrototype.EditorTools
         const string WardCast = Root + "WaveWard/CastDowncut.png";
         const string BareCast = Root + "WaveRise/CastDowncut.png";
         const string ShieldInterior = Root + "WaveFinal/GroundShieldInside.png";
+        const string RainSheet = Root + "Resources/SwordWave/WaveFinal/SW05.png";
+
+        // Top-left cell coordinates. Register the tassets to the belt and both
+        // planted boots so each rain drawing keeps its own stance.
+        static readonly (string name, Vector2 belt, float floor, float left, float right)[] rainTassets = {
+            ("SwordRain_07", new(242,204), 420, 114,348),
+            ("SwordRain_08", new(264,202), 419, 136,349),
+            ("SwordRain_09", new(266,205), 419, 138,355),
+            ("SwordRain_10", new(275,205), 419, 148,374),
+            ("SwordRain_14", new(325,205), 412, 191,419)
+        };
+
+        // Lower edge of the raised-sword drawing's coat where it crosses the
+        // greaves. Elsewhere the source alpha already describes the edge.
+        static readonly Vector2[] rainHem = {
+            new(154,403),new(176,427),new(199,435),new(208,419),new(215,413),
+            new(223,412),new(238,415),new(249,424),new(259,435),new(271,447),
+            new(282,457),new(385,456),new(396,443),new(407,435),new(422,423),
+            new(434,418),new(441,425),new(454,416)
+        };
+
+        static void MatchRainTassets(Texture2D texture, TextureImporter importer)
+        {
+            var regions = FrameRegions(texture, importer, out var sprites);
+            RectInt Cell(string name)
+            {
+                int index = Array.FindIndex(sprites, sprite => sprite.name == name);
+                if (index < 0) throw new InvalidOperationException("Missing SW05 drawing: " + name);
+                return regions[index];
+            }
+            var source = Cell("SwordRain_06");
+            var pixels = texture.GetPixels32();
+            foreach (var pose in rainTassets)
+            {
+                var cell = Cell(pose.name);
+                float density = cell.width / 512f;
+                for (int y = 0; y < cell.height; y++)
+                {
+                    float leg = ((y + .5f) / density - pose.belt.y) / (pose.floor - pose.belt.y);
+                    float sy = 271 + leg * (482 - 271);
+                    if (sy < 357 || sy > 457) continue;
+                    float centre = Mathf.LerpUnclamped(pose.belt.x, (pose.left + pose.right) * .5f, leg);
+                    float referenceCentre = Mathf.LerpUnclamped(339,319,leg);
+                    for (int x = 0; x < cell.width; x++)
+                    {
+                        float sx = referenceCentre + ((x + .5f) / density - centre) * 231 / (pose.right - pose.left);
+                        if (sx < rainHem[0].x || sx > rainHem[rainHem.Length - 1].x) continue;
+                        int end = 1;
+                        while (rainHem[end].x < sx) end++;
+                        var a = rainHem[end - 1]; var b = rainHem[end];
+                        float edge = Mathf.Lerp(a.y, b.y, Mathf.InverseLerp(a.x, b.x, sx));
+                        if (sy >= edge) continue;
+                        Color plate = texture.GetPixelBilinear((source.xMin + sx * source.width / 512) / texture.width,
+                            (source.yMax - sy * source.height / 512) / texture.height);
+                        plate.a *= Mathf.SmoothStep(0, 1, Mathf.InverseLerp(357, 374, sy)) * Mathf.Clamp01(edge - sy);
+                        int index = (cell.yMax - 1 - y) * texture.width + cell.xMin + x;
+                        pixels[index] = Over(plate, pixels[index]);
+                    }
+                }
+            }
+            texture.SetPixels32(pixels);
+        }
 
         // Final SW02 cell coordinates, measured from the upper left. The oval locates
         // the baked shield. Elbow and wrist locate the strap on the far forearm.
@@ -50,6 +112,10 @@ namespace KarmaPrototype.EditorTools
             new(268,156,309,109), new(281,216,338,172), new(290,223,353,261), new(291,228,348,262),
             new(283,246,342,284), new(290,234,348,266), new(272,265,327,307), new(279,215,305,268)
         };
+
+        // Long axis of the buckler as seen from the side, from lift through recovery.
+        // Its face rolls outward on the arm while the hands turn the sword overhead.
+        static readonly float[] castShieldAngles = { 68, 62, 58, 65, 74, 84, 93, 87, 77, 71, 65, 62, 61, 62, 65, 68 };
 
         // The Ward drawings use the same joints at the same pixel scale. Register
         // their cell origins and their separately painted shield rims to the Final rig.
@@ -85,6 +151,73 @@ namespace KarmaPrototype.EditorTools
         static Color SampleDrawing(Texture2D image, Vector2 pixel)
             => image.GetPixelBilinear(pixel.x / image.width, 1f - pixel.y / image.height);
 
+        // Outline of the trailing shield arm on SW01_02, in its own cell.
+        // The adjacent release drawings carry the same arm behind the chest.
+        static readonly Vector2[] wardVolleyArm = {
+            new(194,161),new(212,170),new(207,194),new(189,221),new(187,249),new(184,257),
+            new(156,282),new(159,294),new(145,303),new(135,301),new(129,292),new(126,278),
+            new(135,261),new(139,238),new(141,211),new(150,198),new(161,192),new(168,198),new(176,195)
+        };
+        static readonly Vector2[] finalVolleyArm = {
+            new(207,170),new(232,176),new(227,200),new(214,222),new(214,250),new(217,263),
+            new(196,270),new(178,287),new(179,298),new(166,309),new(166,316),new(154,316),
+            new(150,307),new(151,293),new(148,281),new(151,248),new(154,228),new(161,213),
+            new(174,205),new(183,205),new(191,202)
+        };
+
+        static string VolleyUnderpainting(string form, string motion) =>
+            motion == "SW01Cast" && form is ("WaveWard" or "WaveFinal")
+                ? Root + (form == "WaveWard" ? "Wave" : "WaveRise") + "/SW01Cast.png" : null;
+
+        static void MountVolleyShield(Texture2D target, string barePath, bool ward)
+        {
+            var bare = ReadDrawing(barePath);
+            try
+            {
+                var pixels = target.GetPixels32();
+                float density = target.width / 2048f;
+                var outline = ward ? wardVolleyArm : finalVolleyArm;
+                for (int frame = 1; frame <= 3; frame += 2)
+                {
+                    // Register the matching unshielded sword arm by its shoulder and hilt.
+                    bool first = frame == 1;
+                    Vector2 offset = ward ? (first ? new(44.12f,10.12f) : new(45.48f,9.48f))
+                        : (first ? new(-8.36f,-8.2f) : new(-7.36f,-8.28f));
+                    float scale = ward ? (first ? .962f : .960f) : 1.002f;
+                    Vector2 shift = ward ? (first ? new(-2,-7) : new(8,7)) : (first ? new(10,-8) : new(4,4));
+                    Vector2 origin = first ? new(680,0) : new(0,512);
+                    Vector2 bareOrigin = first ? new(ward ? 640 : 680,0) : new(0,512);
+                    Rect oldShield = ward ? (first ? new(290,108,70,147) : new(301,147,67,133))
+                        : (first ? new(323,117,78,150) : new(314,151,78,138));
+                    for (int y = Mathf.FloorToInt((origin.y + 106) * density); y < (origin.y + 325) * density; y++)
+                    for (int x = Mathf.FloorToInt((origin.x + 118) * density); x < (origin.x + 405) * density; x++)
+                    {
+                        Vector2 cell = new Vector2(x + .5f, y + .5f) / density - origin;
+                        int index = (target.height - 1 - y) * target.width + x;
+                        if (oldShield.Contains(cell))
+                        {
+                            float edge = Mathf.Min(Mathf.Min(cell.x - oldShield.xMin, oldShield.xMax - cell.x),
+                                Mathf.Min(cell.y - oldShield.yMin, oldShield.yMax - cell.y));
+                            Color clean = SampleDrawing(bare, bareOrigin + (cell - offset) / scale);
+                            pixels[index] = Color.Lerp(pixels[index], clean, Mathf.Clamp01(edge / 3));
+                        }
+                        Vector2 arm = cell - shift;
+                        if (arm.x < 125 || arm.x > 233 || arm.y < 160 || arm.y > 317) continue;
+                        bool inside = false;
+                        for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
+                        {
+                            var a = outline[i]; var b = outline[j];
+                            if ((a.y > arm.y) != (b.y > arm.y) && arm.x < (b.x-a.x)*(arm.y-a.y)/(b.y-a.y)+a.x)
+                                inside = !inside;
+                        }
+                        if (inside) pixels[index] = Over(pixels[index], SampleDrawing(target, (new Vector2(1360,0) + arm) * density));
+                    }
+                }
+                target.SetPixels32(pixels);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(bare); }
+        }
+
         // Bake the equipment layers at import so the body, its mirrored copy and
         // any afterimage all sample the same mounted shield without a runtime rig.
         static void MountCastShield(Texture2D target, bool ward)
@@ -106,9 +239,12 @@ namespace KarmaPrototype.EditorTools
                     float angle = oval.z * Mathf.Deg2Rad;
                     var oldAxis = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                     var oldCross = new Vector2(-oldAxis.y, oldAxis.x);
-                    var axis = (wrist - elbow).normalized;
+                    float roll = castShieldAngles[i] * Mathf.Deg2Rad;
+                    var axis = new Vector2(Mathf.Cos(roll), Mathf.Sin(roll));
                     var cross = new Vector2(-axis.y, axis.x);
-                    var center = Vector2.Lerp(elbow, wrist, .48f);
+                    var center = Vector2.Lerp(elbow, wrist, .28f);
+                    var forearm = (wrist - elbow).normalized;
+                    var acrossArm = new Vector2(-forearm.y, forearm.x);
                     var swordArm = castSwordArms[i];
                     var nearElbow = new Vector2(swordArm.x, swordArm.y);
                     var nearArm = new Vector2(swordArm.z, swordArm.w) - nearElbow;
@@ -137,12 +273,13 @@ namespace KarmaPrototype.EditorTools
                         {
                             float bodyAlpha = body.a;
                             body = Over(body, SampleDrawing(shield, new Vector2(u, v)));
-                            float strapY = v - 171 + 23;
-                            if (strapY >= 0 && strapY < 44)
+                            float strapY = 23 + Vector2.Dot(arm, forearm) / shieldScale;
+                            float strapX = 70 + Vector2.Dot(arm, acrossArm) / shieldScale;
+                            if (strapY >= 0 && strapY < 44 && strapX >= 0 && strapX < 136)
                             {
                                 var along = Mathf.Clamp01(Vector2.Dot(point - nearElbow, nearArm) / nearArm.sqrMagnitude);
                                 float distance = Vector2.Distance(point, nearElbow + along * nearArm);
-                                var strap = SampleDrawing(shield, new Vector2(u, 340 + strapY));
+                                var strap = SampleDrawing(shield, new Vector2(strapX, 340 + strapY));
                                 strap.a *= Mathf.Lerp(1, Mathf.InverseLerp(8, 10, distance), bodyAlpha);
                                 body = Over(strap, body);
                             }
@@ -162,7 +299,7 @@ namespace KarmaPrototype.EditorTools
         string SwordForm()
         {
             // The final aerial cast is stored with its Resources binding.
-            if (assetPath == Root + "Resources/SwordWave/WaveFinal/SW05.png") return "WaveFinal";
+            if (assetPath == RainSheet) return "WaveFinal";
             if (!assetPath.StartsWith(Root, StringComparison.Ordinal)) return null;
             string directory = Path.GetDirectoryName(assetPath).Replace('\\', '/');
             if (directory.Length <= Root.Length || directory.IndexOf('/', Root.Length) >= 0) return null;
@@ -176,19 +313,27 @@ namespace KarmaPrototype.EditorTools
             return "Assets/Arts/Reference/" + form + "_Idle.png";
         }
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 8;
 
-        static bool IsAttackSheet(string motion) => motion is "BasicDowncut" or "RangedFootwork" or "SW01Cast"
+        static bool IsAttackSheet(string motion) => motion is "BasicDowncut" or "SW01Cast"
             or "CastDowncut" or "SW02Downcut" or "CastWindup" or "GroundLift" or "GroundReverse"
-            or "GroundPlunge" or "ShieldRaise" or "SW05";
+            or "GroundPlunge" or "ShieldRaise" or "SW05" or "RiseImitation" or "GuardImitation";
 
         void OnPreprocessTexture()
         {
             string form = SwordForm();
             if (form == null) return;
             string motion = Path.GetFileNameWithoutExtension(assetPath);
+            if (motion == "SW01Cast" || assetPath == RainSheet)
+                context.DependsOnSourceAsset("Assets/Runtime/SwordWave/Editor/KarmaSwordBodyPaletteImport.cs");
+            string bareVolley = VolleyUnderpainting(form, motion);
+            if (bareVolley != null) context.DependsOnSourceAsset(bareVolley);
+            foreach (string source in KarmaSwordWeaponPaint.Sources)
+                if (source != assetPath) context.DependsOnSourceAsset(source);
             string path = ReferencePath(form, motion);
             if (path != null) context.DependsOnSourceAsset(path);
+            if (form == "Wave" && motion is ("GuardImitation" or "RiseImitation" or "GrowthStumble" or "GrowthFalter" or "InspectWeapon"))
+                context.DependsOnSourceAsset("Assets/Runtime/SwordWave/Visuals/KarmaSwordGrowthSteel.cs");
             if (assetPath == FinalCast || assetPath == WardCast)
             {
                 context.DependsOnSourceAsset(BareCast);
@@ -208,51 +353,107 @@ namespace KarmaPrototype.EditorTools
             string form = SwordForm();
             string motion = Path.GetFileNameWithoutExtension(assetPath);
             string path = ReferencePath(form, motion);
-            if (path == null) return;
+            if (form == null) return;
+            string bareVolley = VolleyUnderpainting(form, motion);
+            if (bareVolley != null) MountVolleyShield(texture, bareVolley, form == "WaveWard");
             if (assetPath == FinalCast || assetPath == WardCast) MountCastShield(texture, assetPath == WardCast);
-            GradeTexture(texture, (TextureImporter)assetImporter, motion, path);
+            var importer = (TextureImporter)assetImporter;
+            if (path != null) GradeTexture(texture, importer, motion, path);
+            if (assetPath == RainSheet) MatchRainTassets(texture, importer);
+            string sheet = assetPath == RainSheet ? "Rain/SW05" : form + "/" + motion;
+            KarmaSwordWeaponPaint.Apply(texture, importer, sheet);
         }
 
         internal static void GradeTexture(Texture2D texture, TextureImporter importer, string motion, string referencePath)
         {
             var pixels = texture.GetPixels32();
             var target = ReferenceSwatches(referencePath);
+            bool mountSteel = referencePath.EndsWith("/Wave_Idle.png", StringComparison.Ordinal)
+                && motion is ("GuardImitation" or "RiseImitation" or "GrowthStumble" or "GrowthFalter" or "InspectWeapon");
             // These sheets carry a hilt only. Their steel is a separate sprite.
             bool paintedBlade = motion is not ("BasicDowncut" or "CastDowncut" or "SW02Downcut"
                 or "CastWindup" or "GroundLift" or "GroundReverse" or "GroundPlunge");
             if (importer.spriteImportMode == SpriteImportMode.Single)
-                GradeFrame(pixels, texture.width, new RectInt(0, 0, texture.width, texture.height), target, paintedBlade);
+            {
+                var rect = new RectInt(0, 0, texture.width, texture.height);
+                if (mountSteel) ClearPaintedSteel(pixels, texture.width, rect, motion);
+                GradeFrame(pixels, texture.width, rect, target, paintedBlade && !mountSteel);
+            }
             else
             {
-                var factory = new SpriteDataProviderFactories();
-                factory.Init();
-                var data = factory.GetSpriteEditorDataProviderFromObject(importer);
-                data.InitSpriteEditorDataProvider();
-                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
-                var sprites = data.GetSpriteRects();
-                var regions = new RectInt[sprites.Length];
+                var regions = FrameRegions(texture, importer, out var sprites);
                 var bodyRegions = new List<RectInt>(sprites.Length);
                 for (int i = 0; i < sprites.Length; i++)
                 {
-                    Rect rect = sprites[i].rect;
-                    int left = Mathf.RoundToInt(rect.xMin * texture.width / width);
-                    int bottom = Mathf.RoundToInt(rect.yMin * texture.height / height);
-                    int right = Mathf.RoundToInt(rect.xMax * texture.width / width);
-                    int top = Mathf.RoundToInt(rect.yMax * texture.height / height);
-                    regions[i] = new RectInt(left, bottom, right - left, top - bottom);
+                    if (mountSteel) ClearPaintedSteel(pixels, texture.width, regions[i], sprites[i].name);
                     if (sprites[i].name != "BasicBlade") bodyRegions.Add(regions[i]);
                 }
                 // A lifted shield, an exposed boot or a raised blade changes the visible area of each
                 // material. Identical paint on successive drawings must still map to identical RGB.
-                var sheet = IsAttackSheet(motion) ? new Swatches(pixels, texture.width, bodyRegions, paintedBlade, stabilizeGold: true) : null;
+                bool ceremony = motion.StartsWith("Revive", StringComparison.Ordinal) || motion is "GrowthStumble" or "GrowthFalter";
+                paintedBlade &= !mountSteel;
+                var sheet = IsAttackSheet(motion) || ceremony ? new Swatches(pixels, texture.width, bodyRegions, paintedBlade, stabilizeGold: true) : null;
                 for (int i = 0; i < sprites.Length; i++)
                 {
                     bool bladeOnly = sprites[i].name == "BasicBlade";
+                    if (bladeOnly && referencePath.EndsWith("/Wave_Idle.png", StringComparison.Ordinal)) continue;
                     GradeFrame(pixels, texture.width, regions[i], target, paintedBlade, bladeOnly, bladeOnly ? null : sheet);
                 }
             }
             texture.SetPixels32(pixels);
             texture.Apply(updateMipmaps: texture.mipmapCount > 1, makeNoLongerReadable: false);
+        }
+
+        static RectInt[] FrameRegions(Texture2D texture, TextureImporter importer, out SpriteRect[] sprites)
+        {
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            var data = factory.GetSpriteEditorDataProviderFromObject(importer);
+            data.InitSpriteEditorDataProvider();
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            sprites = data.GetSpriteRects();
+            var regions = new RectInt[sprites.Length];
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                Rect rect = sprites[i].rect;
+                int left = Mathf.RoundToInt(rect.xMin * texture.width / width);
+                int bottom = Mathf.RoundToInt(rect.yMin * texture.height / height);
+                int right = Mathf.RoundToInt(rect.xMax * texture.width / width);
+                int top = Mathf.RoundToInt(rect.yMax * texture.height / height);
+                regions[i] = new RectInt(left, bottom, right - left, top - bottom);
+            }
+            return regions;
+        }
+
+        static void ClearPaintedSteel(Color32[] pixels, int stride, RectInt rect, string pose)
+        {
+            if (!KarmaSwordGrowthSteel.TryMount(pose, out var steel, out var cell)) return;
+            Vector2 scale = new(rect.width / cell.x, rect.height / cell.y);
+            Vector2 At(Vector2 p) => new(rect.xMin + p.x * scale.x, rect.yMax - p.y * scale.y);
+            Vector2 grip = At(steel.Grip), middle = At(steel.Middle), tip = At(steel.Point);
+            Vector2 axis = (tip - grip).normalized;
+            Vector2 across = new(-axis.y, axis.x);
+            float width = steel.HalfWidth * scale.y;
+            int Sample(Vector2 p) => Mathf.Clamp(Mathf.FloorToInt(p.y), rect.yMin, rect.yMax - 1) * stride
+                + Mathf.Clamp(Mathf.FloorToInt(p.x), rect.xMin, rect.xMax - 1);
+            Vector2 lo = Vector2.Min(grip, Vector2.Min(middle, tip)) - Vector2.one * (width + 2);
+            Vector2 hi = Vector2.Max(grip, Vector2.Max(middle, tip)) + Vector2.one * (width + 2);
+            float half = Vector2.Dot(middle - grip, axis), length = Vector2.Dot(tip - grip, axis);
+            for (int y = Mathf.Max(rect.yMin, Mathf.FloorToInt(lo.y)); y < Mathf.Min(rect.yMax, Mathf.CeilToInt(hi.y)); y++)
+            for (int x = Mathf.Max(rect.xMin, Mathf.FloorToInt(lo.x)); x < Mathf.Min(rect.xMax, Mathf.CeilToInt(hi.x)); x++)
+            {
+                int index = y * stride + x;
+                if (pixels[index].a == 0) continue;
+                Vector2 p = new(x + 0.5f, y + 0.5f);
+                float along = Vector2.Dot(p - grip, axis);
+                if (along < 0 || along > length + 2) continue;
+                Vector2 center = along < half ? Vector2.Lerp(grip, middle, along / half)
+                    : Vector2.Lerp(middle, tip, (along - half) / (length - half));
+                float side = Vector2.Dot(p - center, across);
+                if (Mathf.Abs(side) > width) continue;
+                // Where the steel crosses the robe, extend the adjacent paint under the new blade.
+                pixels[index] = pixels[Sample(center + across * ((side < 0 ? -1 : 1) * (width + 2)))];
+            }
         }
 
         static Swatches ReferenceSwatches(string path)

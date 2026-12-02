@@ -84,12 +84,18 @@ namespace KarmaPrototype
             {
                 if (game != null && game.GuardianGrowth != null)
                 {
-                    if (game.LastPersonalizedEssence == Essence.Guard)
+                    if (game.GuardianGrowth.Stage == 3)
+                        animator.DrawSwordMastery(game.GuardianGrowth.CurrentBeat);
+                    else if (game.LastPersonalizedEssence == Essence.Guard)
                         animator.PresentSwordGuardInheritance(game.GuardianGrowth);
                     else if (game.LastPersonalizedEssence == Essence.RisingSlash)
                         animator.PresentSwordRiseInheritance(game.GuardianGrowth);
-                    else animator.PresentFirstSwordDemonstration(game.GuardianGrowth);
+                    else if (game.GuardianGrowth.CurrentBeat == KarmaGuardianGrowth.Beat.Ready ||
+                        game.GuardianGrowth.CurrentBeat == KarmaGuardianGrowth.Beat.Remember && animator.CurrentPose == "Growth/Idle")
+                        animator.HoldSwordGrowthIdle();
+                    animator.RegisterSwordInheritanceArt(game.GuardianGrowth);
                 }
+                else animator.EquipSwordStandingFrame();
                 ResetMotionState();
                 return;
             }
@@ -174,10 +180,8 @@ namespace KarmaPrototype
 
                 case "Idle":
                 case "Move":
-                    // One existing Move image: transfer weight without lifting
-                    // the feet. Actual travel advances the gait, so a blocked
-                    // root cannot walk in place. Idle also accepts this sample
-                    // because GuardianPose observes movement one Update earlier.
+                    // The distance-sampled foot cycle takes over below as soon as
+                    // the root moves. Keep a settling lean on the standing pose.
                     float movement = Mathf.Clamp(locomotionSpeed / nominalSpeed, -1f, 1f);
                     float gait = Mathf.Sin(gaitPhase) * movement;
                     delta.x = walkingSway * gait;
@@ -185,9 +189,6 @@ namespace KarmaPrototype
                     // gait smaller than that lean so retreat steps cannot tip
                     // the upper body against their measured travel direction.
                     angle = -walkingTilt * (0.8f * movement + 0.2f * gait) - 0.5f * accelerationLean;
-                    // A single approved locomotion pose cannot supply a genuine
-                    // alternating footfall cycle. Keep its soles down; distance
-                    // drives a small weight transfer, never a fabricated bounce.
                     if (pose == "Idle") angle += 0.22f * Mathf.Sin(visualClock * 1.2f) * (1 - Mathf.Abs(movement));
                     break;
 

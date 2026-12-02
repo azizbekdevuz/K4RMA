@@ -100,15 +100,18 @@ namespace KarmaPrototype
                         KarmaArtwork.Sprite("GuardBossVFX", "WholeHot"),
                         KarmaGuardianGrowth.Motion.Return, Vector2.one * (owner.animator.MotionForm == "WardWave" ? owner.animator.GuardShieldDiameter : 3.6f),
                         copy: "Thrust", realization: "방패를 날리면…")
-                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield };
+                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield,
+                            ReleaseSound = KarmaSfxId.GdShieldLaunch, ReleaseProgress = (owner.animator.MotionForm == "WardWave" ? 2f : 3f) / 12 };
                 if (essence == Essence.RisingSlash)
                     return new KarmaGuardianGrowth.Technique("Windup", "ShieldBash", "Guard",
                         KarmaArtwork.Sprite("GuardSlamFan", "Impact"),
-                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…") { RecallPose = ("GD04", 4) };
+                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…")
+                        { RecallPose = ("GD04", 4), ReleaseSound = KarmaSfxId.GdHeavySlam, ReleaseProgress = 5f / 12 };
                 return new KarmaGuardianGrowth.Technique("Guard", "ShieldBash", "Guard",
                     owner.game.Player.Essences.Count == 3 ? gd01Shield : null,
                     KarmaGuardianGrowth.Motion.Surround, shieldVisualSize * 0.4f)
-                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance };
+                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance,
+                        ReleaseSound = KarmaSfxId.GdShieldActivate, ReleaseProgress = 2f / 12 };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaArtwork.Sprite("GuardBossVFX", "Seal"),

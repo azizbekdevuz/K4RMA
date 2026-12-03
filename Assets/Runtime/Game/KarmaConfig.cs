@@ -12,18 +12,19 @@ namespace KarmaPrototype
             get { if (bossTuning == null) bossTuning = new KarmaBossTuning(); return bossTuning; }
         }
         [Header("플레이어")]
-        [Min(1)] [InspectorName("플레이어 최대 체력")] public float playerHealth = 160;
+        [Min(1)] [InspectorName("플레이어 최대 체력")] public float playerHealth = 320;
         // Match the full-arena camera: twice the travel, with the same jump airtime.
         [Min(1)] [InspectorName("이동 속도")] public float moveSpeed = 7 * KarmaSpace.Scale;
         [Min(1)] [InspectorName("점프 속도")] public float jumpSpeed = 13 * KarmaSpace.Scale;
         [Min(0.1f)] [InspectorName("중력 배율")] public float gravityScale = 3 * KarmaSpace.Scale;
         [Min(0)] [InspectorName("피격 후 무적 시간")] public float hitInvulnerability = 0.7f;
         [Header("검 공격")]
-        [Min(1)] [InspectorName("검 공격력")] public float swordDamage = 60;
+        [Min(1)] [InspectorName("검 공격력")] public float swordDamage = 30;
         [Min(0.1f)] [InspectorName("검 공격 간격")] public float swordCooldown = 0.32f;
         [Header("액티브 기술")]
         [Min(0.1f)] [InspectorName("검기 쿨타임")] public float swordWaveCooldown = 2.2f;
-        [Min(1)] [InspectorName("검기 피해")] public float swordWaveDamage = 72;
+        [Min(0)] [InspectorName("검기 피해 배율 (기본 공격 기준)")] public float swordWaveDamageMultiplier = 1.5f;
+        public float SwordWaveDamage => swordDamage * swordWaveDamageMultiplier;
         [Min(0.1f)] [InspectorName("검기 사정거리")] public float swordWaveRange = 8 * KarmaSpace.Scale;
         [Min(1)] [InspectorName("검기 속도")] public float swordWaveSpeed = 14 * KarmaSpace.Scale;
         [Min(0.1f)] [InspectorName("상승베기 쿨타임")] public float risingSlashCooldown = 1.6f;
@@ -32,6 +33,8 @@ namespace KarmaPrototype
         [Header("원형·고유화 기술 조정")]
         public KarmaTechniqueTuning techniques = new KarmaTechniqueTuning();
         public KarmaTechniqueTuning Techniques { get { if (techniques == null) techniques = new KarmaTechniqueTuning(); return techniques; } }
+        public float RisingSlashDamage => swordDamage * Techniques.risingDamageMultiplier;
+        public float PierceDamage => swordDamage * Techniques.pierceDamageMultiplier;
         [Header("적 기본 능력 — 난이도 프로필의 배율 적용")]
         [Min(1)] [InspectorName("적 공격력")] public float enemyDamage = 14;
         [Min(0.1f)] [InspectorName("적 이동 속도")] public float enemyMoveSpeed = 2.4f * KarmaSpace.Scale;

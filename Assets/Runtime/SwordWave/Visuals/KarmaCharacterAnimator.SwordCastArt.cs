@@ -7,36 +7,40 @@ namespace KarmaPrototype
         KarmaSwordBasicArt swordCastArt;
         SpriteRenderer swordCastBlade;
         KarmaSwordCastWeight swordCastWeight;
+        float volleyBodyScale = 1, downcutBodyScale = 1;
         const float WaveDowncutEnd = 6 * KarmaBootstrap.Step;
         int swordCastDrawing = -1;
         Sprite[] volleyDrawings;
+        const int VolleyWindup = 4, VolleyFollowThrough = 5;
         internal bool UsesVolleyBladeSockets(Sprite sprite) => sprite != null &&
-            ((volleyDrawings != null && sprite.texture == volleyDrawings[0].texture) ||
-             (swordBasicArt != null && sprite.texture == swordBasicArt.rangedPoses[0].texture));
+            volleyDrawings != null && sprite.texture == volleyDrawings[0].texture;
+
+        float VolleyBodyScale(Sprite sprite) => UsesVolleyBladeSockets(sprite) ? volleyBodyScale : 1;
 
         void DrawSwordVolley(string action)
         {
-            const int windup = 4, followThrough = 5;
             // The next lane starts tracking immediately, and recovery can start
             // before the third drawing. Finish the released swing on its own clock.
             float releaseAge = Time.time - (action == "Telegraph" ? swordPreviousRelease : swordBodyReleasedAt);
             int frame;
             if (releaseAge < 3 * KarmaBootstrap.Step)
-                frame = 1 + Mathf.FloorToInt(releaseAge * KarmaBootstrap.FramesPerSecond);
-            else if (action == "Recover") frame = followThrough;
+                frame = VolleyReleaseFrame(Mathf.FloorToInt(releaseAge * KarmaBootstrap.FramesPerSecond));
+            else if (action == "Recover") frame = VolleyFollowThrough;
             else if (action == "Telegraph")
-                frame = SwordBodyAge < SwordFrameTime(SwordBodyDuration - KarmaBootstrap.Step) ? windup : 0;
+                frame = VolleyPreparationFrame(SwordBodyAge);
             else frame = 3;
-            if (volleyDrawings == null)
-            {
-                volleyDrawings = KarmaArtResource.Frames("SwordWave/Volley/" + motionForm);
-                if (volleyDrawings.Length != 6)
-                    throw new System.InvalidOperationException("Missing SW01 cast drawings for " + motionForm);
-            }
-            var sprite = swordCastWeight.VolleyDrawing(volleyDrawings[frame], frame);
+            ShowSwordVolleyFrame(frame);
+        }
+
+        // Set the feet on the first beat, then hold the drawn-back sword until the shot.
+        static int VolleyPreparationFrame(float age) => age < KarmaBootstrap.Step ? VolleyWindup : 0;
+        static int VolleyReleaseFrame(int tick) => tick < 3 ? 1 + tick : tick == 3 ? VolleyFollowThrough : -1;
+
+        void ShowSwordVolleyFrame(int frame, string motion = "SW01")
+        {
             displayForm = motionForm;
-            displayMotion = "SW01";
-            picture.sprite = displaySprite = sprite;
+            displayMotion = motion;
+            picture.sprite = displaySprite = frame < 0 ? swordReady : volleyDrawings[frame];
             RegisterSwordAppearance();
         }
 
@@ -55,6 +59,22 @@ namespace KarmaPrototype
             if (swordCastArt == null || swordCastArt.idle == null || swordCastArt.blade == null
                 || swordCastArt.poses.Length != expectedDrawings || swordCastArt.sockets.Length != expectedDrawings || swordCastArt.angles.Length != expectedDrawings)
                 throw new System.InvalidOperationException("Missing SwordWave cast artwork: " + motionForm);
+            volleyDrawings = KarmaArtResource.Frames("SwordWave/Volley/" + motionForm);
+            if (volleyDrawings.Length != 6 || System.Array.Exists(volleyDrawings, sprite => sprite == null))
+                throw new System.InvalidOperationException("Missing SwordWave volley artwork: " + motionForm);
+
+            // Helmet crest to planted sole in the upright source cells. A single
+            // uniform scale per clip preserves crouches, lunges and the original pivots.
+            (float idle, float volley, float downcut) = motionForm switch {
+                "WaveRise" => (1106f / 1183, 381f / 512, 372f / 512),
+                "WaveWard" => (1211f / 1254, 381f / 512, 382f / 512),
+                "WaveFinal" => (1146f / 1175, 392f / 512, 382f / 512),
+                _ => (1144f / 1166, 398f / 512, 398f / 506)
+            };
+            static float Height(Sprite sprite, float fraction) => sprite.rect.height * fraction / sprite.pixelsPerUnit;
+            float standingHeight = Height(swordCastArt.idle, idle);
+            volleyBodyScale = standingHeight / Height(volleyDrawings[VolleyWindup], volley);
+            downcutBodyScale = standingHeight / Height(swordCastArt.poses[0], downcut);
             var node = new GameObject("Cast rigid blade");
             node.transform.SetParent(picture.transform, false);
             swordCastBlade = node.AddComponent<SpriteRenderer>();
@@ -145,33 +165,33 @@ namespace KarmaPrototype
             int frame = WaveDowncutFrame(Mathf.Max(0, Time.time - sw02PhaseAt));
             displayForm = motionForm; displayMotion = attack.ToString();
             swordCastDrawing = frame;
-            picture.sprite = displaySprite = frame < 0 ? swordCastArt.idle
-                : swordCastArt.poses[frame];
+            picture.sprite = displaySprite = frame < 0 ? swordCastArt.idle : swordCastArt.poses[frame];
             picture.transform.localScale = pictureScale;
             RegisterSwordAppearance();
             return true;
         }
 
-        void RegisterSwordCastArt()
+        float RegisterSwordCastArt()
         {
-            if (swordCastArt == null || picture == null || swordCastBlade == null) return;
+            if (swordCastArt == null || picture == null || swordCastBlade == null) return 1;
             bool visible = swordCastDrawing >= 0 && swordCastDrawing < swordCastArt.poses.Length
                 && picture.sprite == swordCastArt.poses[swordCastDrawing]
                 && deathAt < 0 && Time.time >= hurtUntil && sw02Owner != null && !sw02Owner.Stunned;
             swordCastBlade.enabled = visible && picture.enabled;
-            if (!visible) return;
+            if (!visible) return 1;
             var sprite = picture.sprite;
             Vector2 pixel = swordCastArt.sockets[swordCastDrawing];
             Vector2 grip = (new Vector2(pixel.x, sprite.rect.height - pixel.y) - sprite.pivot) / sprite.pixelsPerUnit;
             float angle = swordCastArt.angles[swordCastDrawing];
             swordCastBlade.transform.localPosition = grip;
             swordCastBlade.transform.localRotation = Quaternion.Euler(0, 0, angle);
-            swordCastBlade.transform.localScale = Vector3.one * (swordCastArt.bladeLength / swordCastArt.blade.bounds.size.x);
+            swordCastBlade.transform.localScale = Vector3.one * (swordCastArt.bladeLength / (downcutBodyScale * swordCastArt.blade.bounds.size.x));
             swordCastBlade.sharedMaterial = picture.sharedMaterial;
             swordCastBlade.color = picture.color;
             swordCastBlade.sortingLayerID = picture.sortingLayerID;
             // The hand brings the sword in front of the buckler and trailing ribbons throughout the cut.
             swordCastBlade.sortingOrder = picture.sortingOrder + 1;
+            return downcutBodyScale;
         }
 
         internal bool SwordCastBladePoints(out Vector2 heel, out Vector2 bend, out Vector2 tip)

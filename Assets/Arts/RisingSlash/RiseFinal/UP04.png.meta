@@ -117,10 +117,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 768
+        width: 840
         height: 768
       alignment: 9
-      pivot: {x: 0.47396, y: 0.20312}
+      pivot: {x: 0.433334857, y: 0.20312}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -137,12 +137,12 @@ TextureImporter:
       name: UP04_01
       rect:
         serializedVersion: 2
-        x: 768
+        x: 840
         y: 0
-        width: 768
+        width: 840
         height: 768
       alignment: 9
-      pivot: {x: 0.47396, y: 0.20312}
+      pivot: {x: 0.433334857, y: 0.20312}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -159,12 +159,12 @@ TextureImporter:
       name: UP04_02
       rect:
         serializedVersion: 2
-        x: 1536
+        x: 1680
         y: 0
-        width: 768
+        width: 840
         height: 768
       alignment: 9
-      pivot: {x: 0.47396, y: 0.20312}
+      pivot: {x: 0.433334857, y: 0.20312}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

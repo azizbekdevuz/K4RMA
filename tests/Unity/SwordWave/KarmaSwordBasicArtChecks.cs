@@ -92,10 +92,6 @@ public static class KarmaSwordBasicArtChecks
             var sprites = AssetDatabase.LoadAllAssetsAtPath(motionPath).OfType<Sprite>().ToArray();
             binding.idle = AssetDatabase.LoadAssetAtPath<Sprite>(CombatIdlePath(form));
             binding.poses = sprites.Where(s => s.name.StartsWith("BasicDowncut_")).OrderBy(s => s.name).ToArray();
-            var footwork = AssetDatabase.LoadAllAssetsAtPath(root + "RangedFootwork.png")
-                .OfType<Sprite>().ToDictionary(s => s.name);
-            binding.rangedPoses = new[] { "SW01_00", "SW01_01", "SW01_02", "SW01_03", "Windup_00", "FollowThrough_00" }
-                .Select(name => footwork[name]).ToArray();
             binding.blade = sprites.Single(s => s.name == "BasicBlade");
             binding.sockets = Sockets[form]; binding.angles = Angles[form];
             binding.bladeLength = Vector2.Distance(IdleHeel[form], IdleTip[form]) / binding.idle.pixelsPerUnit;

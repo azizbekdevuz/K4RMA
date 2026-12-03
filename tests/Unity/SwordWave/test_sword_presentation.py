@@ -67,13 +67,68 @@ def run_cs(code, entry, modern=False):
 
 
 class PresentationChecks(unittest.TestCase):
+    def test_final_walk_matches_each_inherited_step(self):
+        # Align the belt and floor before comparing both boots. A rigid sideways
+        # sway can move the body but cannot reproduce the six different contacts.
+        def boot_masks(form, belts, floor):
+            path = ROOT / "Assets/Arts/SwordWave" / form / "Move.png"
+            masks = []
+            with Image.open(path) as sheet:
+                for i, (belt_x, belt_y) in enumerate(belts):
+                    x, y = (i % 3) * 768, (i // 3) * 768
+                    cell = sheet.crop((x, y, x + 768, y + 768)).getchannel("A")
+                    leg = floor - belt_y
+                    box = (2 * (belt_x - leg * .68), 2 * (floor - leg * .28),
+                           2 * (belt_x + leg * .62), 2 * (floor + leg * .02))
+                    masks.append(np.asarray(cell.resize((256, 64), Image.Resampling.BILINEAR, box)) >= 128)
+            return masks
+
+        rise = boot_masks("WaveRise", [(269,159),(257,173),(254,173),(255,177),(257,178),(255,179)], 335)
+        final = boot_masks("WaveFinal", [(252,150),(249,150),(250,151),(252,159),(253,154),(251,152)], 337)
+        for i, step in enumerate(final):
+            matches = [np.count_nonzero(step & other) / np.count_nonzero(step | other) for other in rise]
+            self.assertGreater(matches[i], .94, f"Move_{i:02}: {matches}")
+            self.assertLess(max(matches[:i] + matches[i+1:]), .85, f"Indistinct contact on Move_{i:02}")
+
+    def test_every_sword_form_uses_the_same_steel_and_registered_fittings(self):
+        art = ROOT / "Assets/Arts/SwordWave"
+        library = art / "Resources/SwordWave"
+        def blade_ref(asset):
+            return re.search(r"^  blade: (.+)$", asset.read_text(encoding="utf-8"), re.M)[1]
+
+        master = blade_ref(library / "Basic/Wave.asset")
+        for group in ("Basic", "Cast", "Ground"):
+            for asset in (library / group).glob("*.asset"):
+                self.assertEqual(blade_ref(asset), master, asset)
+
+        sockets = {}
+        for line in (SWORD / "Editor/KarmaSwordWeaponSockets.txt").read_text(encoding="utf-8").splitlines():
+            if line.startswith("["):
+                poses = sockets.setdefault(line[1:-1], {})
+            elif line and not line.startswith("#"):
+                name, width, height, kind, *coords = line.split()
+                self.assertNotIn(name, poses)
+                self.assertEqual(len(coords), {"P": 11, "H": 4}[kind])
+                poses[name] = (int(width), int(height))
+        for form in ("Wave", "WaveRise", "WaveWard", "WaveFinal"):
+            for sheet in (art / form).glob("*.png"):
+                if sheet.stem == "GroundShieldInside":
+                    continue
+                meta = sheet.with_suffix(".png.meta").read_text(encoding="utf-8")
+                names = set(re.findall(r"^      name: (\w+)$", meta, re.M)) or {sheet.stem}
+                drawing_sizes = sockets[f"{form}/{sheet.stem}"]
+                self.assertEqual(names - {"BasicBlade"}, set(drawing_sizes), sheet)
+                if "  spriteMode: 1\n" in meta:
+                    with Image.open(sheet) as source:
+                        self.assertTrue(all(size == source.size for size in drawing_sizes.values()), sheet)
+
     def test_inherited_attack_paint_preserves_poses_and_matches_reference_armour(self):
         # Hash only alpha. Repainting can change every visible colour while the original
         # silhouettes, including the raised foot and the sword arc, must stay in place.
         silhouettes = {
-            "WaveRise": "ff599b827fe311e84470d164beb94bd019ba35e560fbc3782882836a19765138",
-            "WaveWard": "56f9e19e5ec9d7463622a016170b885fee9f5a1d6d09a1a2993f050e2d0dab80",
-            "WaveFinal": "95345c8c84f329a7161c3e4c9c80bf67659e55d3030595f7fed11cd2d03e5af1",
+            "WaveRise": "c5f084fefafff1cd4ee77c7fd6c261c9761059ce9cd82eefaa4d25cd65abe7a2",
+            "WaveWard": "26ecb2dc5aa1ff50432c71af126b2bc322863a2ccb09c64fc78761a2bebf3593",
+            "WaveFinal": "f090389bae76b410668daccdf5b7d33d071be73784a389a2bfe4fef223f0aea2",
         }
 
         def armour_swatches(image):
@@ -88,7 +143,7 @@ class PresentationChecks(unittest.TestCase):
             ref_ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", reference_meta)[1])
             digest = hashlib.sha256()
             with Image.open(reference) as idle:
-                for sheet in ("BasicDowncut", "RangedFootwork", "SW01Cast", "CastDowncut"):
+                for sheet in ("BasicDowncut", "SW01Cast", "CastDowncut"):
                     path = ROOT / "Assets/Arts/SwordWave" / form / (sheet + ".png")
                     meta = path.with_suffix(".png.meta").read_text()
                     ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
@@ -411,6 +466,8 @@ public class KarmaSwordWaveAnimation{
  INITIALIZE
  FLIGHT
  PAINT
+ FIT_DRAWING
+ LIGHT_FIT
  APPLY
  ANGLE
  public void Sample(float t){age=t;ApplyFlight();}
@@ -437,7 +494,9 @@ public class KarmaSwordWaveAnimation{
         code = code.replace("RANGED", method(source, "public static void Ranged("))
         code = code.replace("ANGLE", re.search(r'internal static float BasicFlightAngle\([^;]+;', wave)[0])
         for token, signature in [("FRAME", "static Sprite Frame("), ("INITIALIZE", "void Initialize("),
-                                 ("FLIGHT", "public static void Flight("), ("PAINT", "void Paint("), ("APPLY", "void ApplyFlight()")]:
+                                 ("FLIGHT", "public static void Flight("), ("PAINT", "void Paint("),
+                                 ("FIT_DRAWING", "static void FitDrawing("), ("LIGHT_FIT", "internal static void FitLightFlight("),
+                                 ("APPLY", "void ApplyFlight()")]:
             code = code.replace(token, method(wave, signature))
         self.assertIn("PASS Basic selected image preserves flight footprint", run_cs(code, "KarmaSwordWaveAnimation", modern=True))
         # Both production shots use the same persistent parent; no Basic mesh
@@ -474,7 +533,8 @@ public class KarmaSwordWaveAnimation{
         body = (SWORD / "Visuals/KarmaCharacterAnimator.SwordSW02.cs").read_text()
         register = method(body, "internal void RegisterSwordAppearance()")
         self.assertIn("1 / CombatSheetPacking : 1", register)
-        self.assertIn("Vector3.Scale(pictureScale, new Vector3(swordSheetScale, swordSheetScale, 1))", register)
+        self.assertIn("swordSheetScale * VolleyBodyScale(picture.sprite) * castScale", register)
+        self.assertIn("new Vector3(pictureScale.x * scale, pictureScale.y * scale, pictureScale.z)", register)
 
     def test_late_body_color_preserves_shared_damage_flash_and_restores_idle(self):
         local = (SWORD / "Visuals/KarmaCharacterAnimator.SwordSW02.cs").read_text(encoding="utf-8-sig")

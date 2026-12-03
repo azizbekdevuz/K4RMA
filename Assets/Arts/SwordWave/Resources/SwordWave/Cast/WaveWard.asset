@@ -30,7 +30,7 @@ MonoBehaviour:
   - {fileID: 21314013, guid: bbc2993649f4dba4ba34e9d163968194, type: 3}
   - {fileID: -758967114, guid: bbc2993649f4dba4ba34e9d163968194, type: 3}
   - {fileID: 570125499, guid: bbc2993649f4dba4ba34e9d163968194, type: 3}
-  blade: {fileID: 1429932785, guid: d1dd4f1b28bd29d43aadc82e069cb202, type: 3}
+  blade: {fileID: -2139218696, guid: 36a13b53e63db1245bd6874d8c078112, type: 3}
   sockets:
   - {x: 313.5744, y: 264.1744}
   - {x: 334.4752, y: 197.304}

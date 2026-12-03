@@ -161,8 +161,16 @@ namespace KarmaPrototype
         void Paint(int sequence, int frame, Vector2 footprint, Vector2 coreFraction)
         {
             picture.sprite = Frame(sequence, frame);
+            FitDrawing(picture, footprint, coreFraction);
+        }
+        static void FitDrawing(SpriteRenderer picture, Vector2 footprint, Vector2 coreFraction)
+        {
             var bounds = picture.sprite.bounds.size;
             picture.transform.localScale = new Vector3(footprint.x / (bounds.x * coreFraction.x), footprint.y / (bounds.y * coreFraction.y), 1);
+        }
+        internal static void FitLightFlight(SpriteRenderer picture, Vector2 size)
+        {
+            FitDrawing(picture, new Vector2(size.x * 1.12f, size.y), new Vector2(0.65f, 0.81f));
         }
         bool basicVisualOrigin;
         Vector2 basicFlightOrigin, basicBladeOffset;
@@ -220,8 +228,13 @@ namespace KarmaPrototype
         {
             // A fixed footprint and pivot keep the cutting edge legible at the
             // existing fast speed; only the authored energy shapes change.
-            Paint(clip, FlightDrawings[(int)(age * KarmaBootstrap.FramesPerSecond) % FlightDrawings.Length], heavy ? size : new Vector2(size.x * 1.12f, size.y),
-                heavy ? new Vector2(0.83f, 0.86f) : new Vector2(0.65f, 0.81f));
+            int frame = FlightDrawings[(int)(age * KarmaBootstrap.FramesPerSecond) % FlightDrawings.Length];
+            if (heavy) Paint(clip, frame, size, new Vector2(0.83f, 0.86f));
+            else
+            {
+                picture.sprite = Frame(clip, frame);
+                FitLightFlight(picture, size);
+            }
             picture.flipX = velocity.x < 0; picture.flipY = false;
             if (pattern == (int)EnemyAttack.SWBasic && velocity.sqrMagnitude > 0.000001f)
                 picture.transform.rotation = Quaternion.Euler(0, 0, BasicFlightAngle(velocity));
@@ -441,6 +454,7 @@ namespace KarmaPrototype
             var sprite = renderer.sprite;
             var animator = renderer.GetComponentInParent<KarmaCharacterAnimator>();
             if (animator == null) return false;
+            if (animator.SwordCarryPoints(renderer, out heel, out bend, out tip)) return true;
             if (animator.SwordGroundBladePoints(out heel, out bend, out tip)) return true;
             if (animator.SwordBasicBladePoints(out heel, out bend, out tip)) return true;
             if (animator.SwordCastBladePoints(out heel, out bend, out tip)) return true;
@@ -450,8 +464,8 @@ namespace KarmaPrototype
             if (drawings.TryGetValue(key, out var cut))
             {
                 heel = ChargeBladePoint(renderer, cut.heel);
-                bend = ChargeBladePoint(renderer, cut.bend);
                 tip = ChargeBladePoint(renderer, cut.tip);
+                bend = Vector2.Lerp(heel, tip, 0.5f);
                 return true;
             }
             if (!TryBladeEndpoints(key, out var ends)) return false;

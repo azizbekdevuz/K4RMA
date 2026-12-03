@@ -60,7 +60,7 @@ namespace KarmaPrototype
             {
                 if (enemy == null || !enemy.Alive) continue;
                 if (SwordAreaOverlaps(enemy))
-                    SwordHit(enemy, Vector2.right * Facing, basicMelee: true);
+                    SwordHit(enemy, Vector2.right * Facing, game.Config.swordDamage, basicMelee: true);
             }
         }
         void BeginDirectionalSlash(Vector2 direction, float distance, Essence essence)
@@ -93,14 +93,14 @@ namespace KarmaPrototype
             {
                 if (enemy == null || !enemy.Alive) continue;
                 if (enemy.IntersectsDamagePath(from, to, KarmaSpace.Units(1.3f)))
-                    SwordHit(enemy, direction);
+                    SwordHit(enemy, direction, game.Config.PierceDamage);
             }
         }
-        bool SwordHit(KarmaEnemy enemy, Vector2 direction, bool basicMelee = false)
+        bool SwordHit(KarmaEnemy enemy, Vector2 direction, float damage, bool basicMelee = false)
         {
             float before = enemy.Health;
             Vector2 point = enemy.ClosestDamagePoint(Position);
-            enemy.TakeDamage(game.Config.swordDamage, out bool reduced, basicMelee);
+            enemy.TakeDamage(damage, out bool reduced, basicMelee);
             if (enemy.Health >= before) return false;
             if (!reduced) KarmaAudio.Play(KarmaSfxId.CombatBladeHit);
             KarmaRemnantVFX.SwordImpact(game, point, direction);
@@ -148,7 +148,7 @@ namespace KarmaPrototype
             {
                 if (enemy == null || !enemy.Alive || !enemy.OverlapsDamageArea(Position + hitOffset, hitSize)) continue;
                 float before = enemy.Health;
-                enemy.TakeDamage(game.Config.Techniques.risingDamage, out bool reduced, basicMelee: true);
+                enemy.TakeDamage(game.Config.RisingSlashDamage, out bool reduced, basicMelee: true);
                 if (enemy.Health < before && !reduced) KarmaAudio.Play(KarmaSfxId.CombatBladeHit);
             }
         }

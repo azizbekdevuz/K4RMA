@@ -94,6 +94,8 @@ namespace KarmaPrototype
                     && KarmaInput.Pressed(KarmaAction.Confirm)) KeepDisplaySettings();
                 return;
             }
+            if ((Phase == RunPhase.Title || Paused || Phase == RunPhase.Victory || Phase == RunPhase.Defeat)
+                && KarmaInput.Pressed(KarmaAction.Quit)) { QuitGame(); return; }
             if (KarmaInput.Pressed(KarmaAction.Settings) && (Phase == RunPhase.Title || Paused))
             { OpenSettings(); return; }
             if (Phase == RunPhase.Title)
@@ -139,6 +141,15 @@ namespace KarmaPrototype
             if (Phase == RunPhase.Transition)
                 UpdatePersonalization();
             if (Phase == RunPhase.Defeat && KarmaInput.Pressed(KarmaAction.Restart)) RetryRoom();
+        }
+
+        internal void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void OnDisable() { CancelEnding(); RevertDisplaySettings(); Time.timeScale = 1; }

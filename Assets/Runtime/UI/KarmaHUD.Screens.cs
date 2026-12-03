@@ -97,6 +97,7 @@ namespace KarmaPrototype
             Fill(new Rect(122, 320, 326 * HudReveal, 1), HudBrass);
             if (ShortcutButton(new Rect(120, 351, 350, 52), "시작", KarmaAction.Confirm, true)) game.StartOpening();
             if (ShortcutButton(new Rect(120, 414, 350, 52), "환경설정", KarmaAction.Settings)) game.OpenSettings();
+            if (ShortcutButton(new Rect(120, 477, 350, 52), "게임 종료", KarmaAction.Quit)) game.QuitGame();
         }
 
         static readonly KarmaAction[] choiceKeys = {
@@ -302,13 +303,14 @@ namespace KarmaPrototype
         void DrawPauseOverlay()
         {
             DrawHudShade(0.74f);
-            Panel(new Rect(420, 212, 440, 449));
-            Label(280, 245, 720, 55, "일시정지", title);
-            SpriteArt(new Rect(460, 315, 360, 18), KarmaArtwork.Sprite("UI", "LongRule"));
-            if (ShortcutButton(new Rect(440, 350, 400, 55), "계속하기", KarmaAction.Pause, true)) game.TogglePause();
-            if (ShortcutButton(new Rect(440, 425, 400, 55), "처음부터", KarmaAction.Restart)) game.RestartSession();
-            if (ShortcutButton(new Rect(440, 500, 400, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
-            if (ShortcutButton(new Rect(440, 575, 400, 55), "환경설정", KarmaAction.Settings)) game.OpenSettings();
+            Panel(new Rect(420, 173, 440, 489));
+            Label(280, 197, 720, 55, "일시정지", title);
+            SpriteArt(new Rect(460, 263, 360, 18), KarmaArtwork.Sprite("UI", "LongRule"));
+            if (ShortcutButton(new Rect(440, 299, 400, 52), "계속하기", KarmaAction.Pause, true)) game.TogglePause();
+            if (ShortcutButton(new Rect(440, 367, 400, 52), "처음부터", KarmaAction.Restart)) game.RestartSession();
+            if (ShortcutButton(new Rect(440, 435, 400, 52), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
+            if (ShortcutButton(new Rect(440, 503, 400, 52), "환경설정", KarmaAction.Settings)) game.OpenSettings();
+            if (ShortcutButton(new Rect(440, 571, 400, 52), "게임 종료", KarmaAction.Quit)) game.QuitGame();
         }
         void PlayerDefeatScreen()
         {
@@ -325,27 +327,34 @@ namespace KarmaPrototype
         {
             DrawHudShade(0.76f);
             Panel(new Rect(250, 143, 780, 519));
+            Label(280, 180, 720, 60, victory ? "시련의 끝" : "시련 실패", title);
+            SpriteArt(new Rect(460, 255, 360, 18), KarmaArtwork.Sprite("UI", "LongRule"));
+            DrawRunSummary(295);
             if (victory)
             {
-                Label(280, 180, 720, 60, "시련의 끝", title);
-                SpriteArt(new Rect(460, 255, 360, 18), KarmaArtwork.Sprite("UI", "LongRule"));
-                Label(180, 295, 920, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
-                Label(180, 335, 920, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
                 DrawSpeakerNameplate(340, 401, "스승");
                 Label(443, 401, 610, 28, "그래, 이제 그 기술들은 누구의 것이냐?", text);
                 DrawSpeakerNameplate(340, 439, "제자");
                 Label(443, 439, 610, 28, "이제는 제 검술입니다.", text);
-                if (ShortcutButton(new Rect(420, 510, 440, 55), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
-                if (ShortcutButton(new Rect(420, 585, 440, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
+                if (ShortcutButton(new Rect(420, 492, 440, 46), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
+                ResultExitButtons();
                 return;
             }
-            Label(280, 180, 720, 60, "시련 실패", title);
-            SpriteArt(new Rect(460, 255, 360, 18), KarmaArtwork.Sprite("UI", "LongRule"));
-            Label(180, 295, 920, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
-            Label(180, 335, 920, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
             Label(180, 405, 920, 55, "원형과 고유화 순서를 초기화하고\n첫 번째 시련부터 다시 도전합니다.", centered);
-            if (ShortcutButton(new Rect(420, 510, 440, 55), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
-            if (ShortcutButton(new Rect(420, 585, 440, 55), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
+            if (ShortcutButton(new Rect(420, 492, 440, 46), "처음부터 다시 도전", KarmaAction.Restart, true)) game.RestartSession();
+            ResultExitButtons();
+        }
+
+        void DrawRunSummary(float top)
+        {
+            Label(280, top, 720, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
+            Label(280, top + 40, 720, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
+        }
+
+        void ResultExitButtons()
+        {
+            if (ShortcutButton(new Rect(420, 547, 440, 46), "타이틀", KarmaAction.Title)) game.ReturnToTitle();
+            if (ShortcutButton(new Rect(420, 602, 440, 46), "게임 종료", KarmaAction.Quit)) game.QuitGame();
         }
     }
 }

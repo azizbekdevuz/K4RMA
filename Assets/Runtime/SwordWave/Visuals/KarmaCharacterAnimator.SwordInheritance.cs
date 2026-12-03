@@ -357,7 +357,7 @@ namespace KarmaPrototype
             return KarmaSfxId.SwWaveLaunch;
         }
 
-        internal void PresentInheritedGroundStrike(SpriteRenderer cue, float seconds, float facing, float windup, float active)
+        internal KarmaSfxId? PresentInheritedGroundStrike(SpriteRenderer cue, float seconds, float facing, float windup, float active)
         {
             bool final = motionForm == "WaveFinal";
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);
@@ -374,7 +374,7 @@ namespace KarmaPrototype
             if (final) FitSwordMasteryStance(swordGroundArt.poses[0], 313f / 391, MasteryGroundSoles[frame] / 391f);
             // The first visible energy belongs to the planted drawing, in either inheritance.
             cue.enabled = final ? releaseAge >= 0 && releaseAge < active + KarmaSwordScarRise.BladeFadeSeconds : tick >= 9;
-            if (!cue.enabled) { plantedPreviewX = null; return; }
+            if (!cue.enabled) { plantedPreviewX = null; return null; }
             // Give the rising blade its own footprint in front of the planted steel.
             const float height = 6;
             float visible = final ? KarmaSwordScarRise.VisualRiseHeight(releaseAge, height)
@@ -389,9 +389,10 @@ namespace KarmaPrototype
             plantedPreviewX ??= SwordGroundTipX + facing * (size.x + .65f);
             cue.transform.position = new Vector2(plantedPreviewX.Value, visible - height) - floorOffset;
             cue.color = final ? Color.white : new Color(1, 1, 1, Mathf.Clamp01((1.55f - seconds) / KarmaBootstrap.Step));
+            return KarmaSfxId.SwScarRise;
         }
 
-        internal void PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing, float windup, float duration)
+        internal KarmaSfxId? PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing, float windup, float duration)
         {
             GrowthPose("Guard", false, Vector2.zero);
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);

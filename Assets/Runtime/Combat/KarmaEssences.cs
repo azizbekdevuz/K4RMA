@@ -61,7 +61,7 @@ namespace KarmaPrototype
                     readyAt[0] = Time.time + c.swordWaveCooldown;
                     player.BeginSwordWave();
                     KarmaProjectile.Spawn(game, player.Position + Vector2.right * player.Facing * SwordWaveSpawnOffset,
-                        Vector2.right * player.Facing * c.swordWaveSpeed, c.swordWaveDamage, c.swordWaveColor, SwordWaveRadius, c.swordWaveRange);
+                        Vector2.right * player.Facing * c.swordWaveSpeed, c.SwordWaveDamage, c.swordWaveColor, SwordWaveRadius, c.swordWaveRange);
                     break;
                 case Essence.RisingSlash:
                     readyAt[1] = Time.time + c.risingSlashCooldown;

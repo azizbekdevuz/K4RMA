@@ -50,7 +50,7 @@ namespace KarmaPrototype
                 if (enemy == null || !enemy.Alive || airSlashHits.Contains(enemy)) continue;
                 if (!enemy.IntersectsDamagePath(from, to, KarmaSpace.Units(0.75f))) continue;
                 airSlashHits.Add(enemy);
-                if (SwordHit(enemy, airSlashDirection) && airSlashDownward && !airSlashRebounded)
+                if (SwordHit(enemy, airSlashDirection, game.Config.Techniques.airSlashDamage) && airSlashDownward && !airSlashRebounded)
                 {
                     airSlashRebounded = true;
                     body.linearVelocity = new Vector2(body.linearVelocity.x,

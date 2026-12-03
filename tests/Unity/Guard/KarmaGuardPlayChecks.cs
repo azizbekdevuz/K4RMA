@@ -1306,8 +1306,10 @@ public static partial class KarmaGuardPlayChecks
         var settings = game.Config.BossTuning.guard;
         float baseDamage = game.Config.enemyDamage * game.Config.BossTuning.damageMultiplier * settings.damageScale;
         Check(settings.trialDuration == 9 && settings.trialFailureHits == 3
-            && settings.trialExplosionDamageMultiplier == 1 && settings.trialSuccessStunSeconds == 4,
-            "GD05 uses the approved saved nine-second, three-hit, one-hit blast and four-second opening settings");
+            && settings.trialExplosionDamageMultiplier == 2 && settings.trialSuccessStunSeconds == 4,
+            "GD05 uses the saved nine-second trial, three-hit failure, double-damage blast and four-second opening");
+        Check(settings.heavyStrikeDamageMultiplier == 1.5f && settings.trialHeavyStrikeDamageMultiplier == 1.15f
+            && settings.trialDamageMultiplier == 0.45f, "GD05 has separate heavy strike and ricochet damage");
         settings.trialDuration = 2;
         try
         {

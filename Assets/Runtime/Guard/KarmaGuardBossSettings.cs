@@ -8,6 +8,8 @@ namespace KarmaPrototype
     {
         [NonSerialized] KarmaGuardPatternWeights.GuardPatternWeightValues patternWeights;
         public KarmaGuardPatternWeights.GuardPatternWeightValues Weights => patternWeights ?? (patternWeights = KarmaGuardPatternWeights.LoadCopy());
+        [Header("방어형 · 스테이지 체력")]
+        [Min(1)] public float stageTwoHealth = 1650, stageThreeHealth = 2150;
         [Header("방어형 · 이동 및 사거리")]
         [Min(0.1f)] public float preferredDistance = 3 * KarmaSpace.Scale;
         [Min(0.1f)] public float heavyStrikeReach = 4 * KarmaSpace.Scale;
@@ -26,8 +28,9 @@ namespace KarmaPrototype
         [Header("GD05 결계")]
         [Range(2, 25)] public float trialDuration = 9;
         [Min(1)] public float trialShieldSpeed = 10, trialChaseSpeed = 7.5f;
-        [Min(0.1f)] public float trialDamageMultiplier = 0.65f, trialParryStunSeconds = 1.1f;
+        [Min(0.1f)] public float trialHeavyStrikeDamageMultiplier = 1.15f;
+        [Min(0.1f)] public float trialDamageMultiplier = 0.45f, trialParryStunSeconds = 1.1f;
         [Min(1)] public int trialFailureHits = 3;
-        [Min(0.1f)] public float trialExplosionDamageMultiplier = 1, trialSuccessStunSeconds = 4;
+        [Min(0.1f)] public float trialExplosionDamageMultiplier = 2, trialSuccessStunSeconds = 4;
     }
 }

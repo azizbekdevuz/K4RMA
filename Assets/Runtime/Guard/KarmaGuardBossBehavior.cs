@@ -39,6 +39,13 @@ namespace KarmaPrototype
             }
             public override void Initialize()
             {
+                int stage = owner.game.StageIndex;
+                if (stage == 1 || stage == 2)
+                {
+                    float baseHealth = stage == 1 ? Settings.stageTwoHealth : Settings.stageThreeHealth;
+                    owner.MaxHealth = Mathf.Max(1, baseHealth * Mathf.Max(0.05f, owner.Tuning.healthMultiplier));
+                    owner.Health = owner.MaxHealth;
+                }
                 owner.nextShield = Settings.autoShieldPeriod;
                 if (!KarmaCombatVFX.ApplySprite(owner.shieldHalo, "GuardBossVFX", "Shield",
                     KarmaSpace.Units(new Vector2(4.4f, 3.8f)) * KarmaSpace.GuardianSizeBoost))

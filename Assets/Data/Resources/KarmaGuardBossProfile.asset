@@ -13,11 +13,14 @@ MonoBehaviour:
   m_Name: KarmaGuardBossProfile
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaGuardBossProfile
   settings:
+    stageTwoHealth: 1650
+    stageThreeHealth: 2150
     preferredDistance: 6
     heavyStrikeReach: 8
     heavyStrikeDamageMultiplier: 1.5
     shieldThrowDamageMultiplier: 0.8
-    trialDamageMultiplier: 0.65
+    trialHeavyStrikeDamageMultiplier: 1.15
+    trialDamageMultiplier: 0.45
     autoShieldPeriod: 8
     autoShieldWarning: 0.8
     parryStunSeconds: 2
@@ -34,7 +37,7 @@ MonoBehaviour:
     trialChaseSpeed: 7.5
     trialParryStunSeconds: 1.1
     trialFailureHits: 3
-    trialExplosionDamageMultiplier: 1
+    trialExplosionDamageMultiplier: 2
     trialSuccessStunSeconds: 4
     slamRange: 24
     slamHeight: 2.88

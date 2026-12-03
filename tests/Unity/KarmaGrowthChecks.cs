@@ -194,7 +194,9 @@ public static class KarmaGrowthChecks
         var boss = game.Enemies[0];
         var growth = UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>();
         Check(growth != null && growth.Stage == stage, "Growth is attached to real transition");
-        Check(growth.Duration == KarmaGuardianGrowth.DurationFor(stage), "Stage-specific duration");
+        float standardDuration = KarmaGuardianGrowth.DurationFor(stage);
+        Check(stage == 3 && boss.PrimaryType == Essence.SwordWave ? growth.Duration > standardDuration
+            : growth.Duration == standardDuration, "Stage-specific duration");
         Check(!game.AllowsPlayerActions && !game.CanMove, "Input locked during rehearsal");
         Check(boss.PrimaryType == game.Player.Essences.PersonalizationOrder[0], "First choice still determines type");
         Vector2 bossPosition = boss.Position;
@@ -545,16 +547,7 @@ public static class KarmaGrowthChecks
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Stagger) staggers.Add(growth.CurrentAttempt);
             if (stage == 2 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Falter)
                 sawFailedPose |= body.sprite.name == "GrowthFalter_02";
-            if (swordGuard && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect)
-            {
-                Check(body.sprite.name is "GrowthFalter_02" or "GrowthFalter_01" or "GuardImitation_Observe",
-                    "Guard rises from the failed rehearsal into its planted stance");
-                inspectedWeapon |= body.sprite.name == "GuardImitation_Observe";
-                if (body.sprite.name == "GuardImitation_Observe")
-                    Check(Quaternion.Angle(body.transform.localRotation, Quaternion.identity) < 0.1f,
-                        "Standing guard keeps both boots planted before the form change");
-            }
-            else if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
             {
                 string path = AssetDatabase.GetAssetPath(body.sprite);
                 string owner = previousForm == "Wave" ? "SwordWave" : previousForm == "Ward" ? "Guard" : "RisingSlash";

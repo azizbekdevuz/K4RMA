@@ -32,7 +32,7 @@ namespace KarmaPrototype
                 // Recovery clears ordinary pattern objects. Let this released
                 // wave finish at the real boundary under existing sword ownership.
                 var shot = owner.Attack(origin, velocity, sword.BasicSwordSize, flightLife,
-                    Settings.basicDamageMultiplier, parent: sword.PersistentRoot);
+                    sword.BasicDamageMultiplier, parent: sword.PersistentRoot);
                 KarmaSwordBasicPresentation.Ranged(owner.game, owner, shot, velocity,
                     sword.BasicSwordSize, sword.SwordSize(EnemyAttack.SW01));
                 KarmaSwordWaveAnimation.AlignBasicVisual(shot);
@@ -61,7 +61,7 @@ namespace KarmaPrototype
                 owner.animator.BeginBasicRelease(contactSeconds, 0);
                 var contact = new KarmaAttackContact();
                 var shot = owner.Attack(center, Vector2.zero, size, contactSeconds,
-                    Settings.basicDamageMultiplier, contact);
+                    sword.BasicDamageMultiplier, contact);
                 KarmaSwordAttackPolish.Projectile(owner.game, owner, shot, Vector2.zero, size);
                 shot.Visual.flipX = owner.direction < 0;
                 yield return owner.Wait(contactSeconds);
@@ -76,8 +76,11 @@ namespace KarmaPrototype
                 float facing = target.x < from.x ? -1 : 1;
                 Vector2 origin = KarmaSwordWaveAnimation.BasicLaunchOrigin(owner, from, facing);
                 Vector2 aim = SwordBossBehavior.SwordAim(origin, target + (Vector2)sword.SwordPlayerBounds.center - owner.game.Player.Position, facing);
-                return Vector2.Distance(from, target) <= sword.BasicWaveRange
-                    && sword.SwordShotCanReach(origin, aim * sword.BasicSwordSpeed, sword.BasicSwordSize, sword.BasicSwordLife, target);
+                // A base guardian's backstep can carry it past the usual spacing band.
+                // Use the same arena-bounded flight as the actual shot at its new position.
+                if (!sword.BaseForm && Vector2.Distance(from, target) > sword.BasicWaveRange) return false;
+                float life = sword.BaseForm ? float.MaxValue : sword.BasicSwordLife;
+                return sword.SwordShotCanReach(origin, aim * sword.BasicSwordSpeed, sword.BasicSwordSize, life, target);
             }
 
         }

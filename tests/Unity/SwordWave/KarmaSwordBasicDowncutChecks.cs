@@ -46,7 +46,7 @@ public static class KarmaSwordBasicDowncutChecks
     {
         if (!File.Exists(Output + "/run.flag")) return;
         string request = File.ReadAllText(Output + "/run.flag").Trim();
-        if (request != "run" && request != "import" && request != "cleanup" && request != "ranged-volley" && request != "basic-practice" && request != "attack-appearance" && request != "unshielded-casts") return;
+        if (request != "run" && request != "import" && request != "cleanup" && request != "ranged-volley" && request != "base-balance" && request != "route-pace" && request != "route-pace-ward" && request != "basic-practice" && request != "attack-appearance" && request != "unshielded-casts") return;
         Application.runInBackground = true;
         EditorApplication.QueuePlayerLoopUpdate();
         if (!EditorApplication.isPlaying)
@@ -156,6 +156,21 @@ public static class KarmaSwordBasicDowncutChecks
             Application.logMessageReceived += Error;
             game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             Check(game != null, "Missing game");
+            string request = File.ReadAllText(Output + "/run.flag").Trim();
+            if (request is "route-pace" or "route-pace-ward")
+            {
+                await MeasureRoutePace(request == "route-pace-ward");
+                Check(runtimeError == null, runtimeError);
+                Finish("PASS: measured " + request);
+                return;
+            }
+            if (File.ReadAllText(Output + "/run.flag").Trim() == "base-balance")
+            {
+                await CheckBaseBalance();
+                Check(runtimeError == null, runtimeError);
+                Finish("PASS: base SwordWave attack mix, melee, retreat shot and damage per hit.");
+                return;
+            }
             if (File.ReadAllText(Output + "/run.flag").Trim() == "unshielded-casts")
             {
                 KarmaSwordBodyFrameChecks.CheckUnshieldedCastArmour();
@@ -547,6 +562,124 @@ public static class KarmaSwordBasicDowncutChecks
             }
         }
         finally { KarmaBossPractice.Stop(); KarmaBossPractice.Register(definition); }
+    }
+
+    // A repeatable first-pass pace reference: approach on foot, two basic swings
+    // per opening, then back off. Ignore player deaths; keep boss AI and hit tests live.
+    static async Task MeasureRoutePace(bool wardFirst)
+    {
+        var order = wardFirst ? new[] { Essence.SwordWave, Essence.Guard, Essence.RisingSlash }
+            : new[] { Essence.SwordWave, Essence.RisingSlash, Essence.Guard };
+        var swing = typeof(KarmaPlayer).GetMethod("Attack", Flags);
+        Time.captureDeltaTime = 1f / 12;
+        float total = 0;
+        // The alternate route has exactly the same first two rooms.
+        for (int stage = wardFirst ? 2 : 0; stage <= order.Length; stage++)
+        {
+            UnityEngine.Random.InitState(714 + stage);
+            game.StartRun();
+            for (int i = 0; i < stage; i++)
+            { game.Player.Essences.Preview(order[i]); game.Player.Essences.Confirm(out _); }
+            typeof(KarmaGame).GetProperty("StageIndex").SetValue(game, stage);
+            Call(game, "LoadRoom", true);
+            enemy = game.Enemies[0];
+            var player = game.Player;
+            var body = player.GetComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            Set(player, "invulnerableUntil", float.MaxValue);
+            float hp = enemy.MaxHealth, start = Time.time, nextSwing = start;
+            int swings = 0, launches = 0, otherSkills = 0;
+            float lastStart = -1;
+            while (game.IsCombat && enemy && enemy.Alive)
+            {
+                Check(Time.time - start < 550, "No clear within the reference window at stage " + stage);
+                if (stage >= 2 && (bool)Get(enemy, "running"))
+                {
+                    float castAt = (float)Get(enemy, "patternStarted");
+                    if (castAt != lastStart)
+                    {
+                        lastStart = castAt;
+                        var pattern = (EnemyAttack)Get(enemy, "selected");
+                        if (pattern == EnemyAttack.SW03)
+                        {
+                            Check(otherSkills >= 3, "Early SW03 after " + otherSkills + " other skills");
+                            launches++; otherSkills = 0;
+                        }
+                        else if (pattern != EnemyAttack.SWBasic) otherSkills++;
+                    }
+                }
+                float dx = enemy.Position.x - player.Position.x;
+                float gap = nextSwing - Time.time > 1.4f ? 12 : 3.5f;
+                float step = Mathf.Clamp(Mathf.Abs(dx) - gap, -game.Config.moveSpeed * Time.deltaTime, game.Config.moveSpeed * Time.deltaTime);
+                body.position = new Vector2(Mathf.Clamp(player.Position.x + Mathf.Sign(dx) * step,
+                    KarmaStage.ArenaLeft + 1, KarmaStage.ArenaRight - 1), KarmaSpace.PlayerHalfHeight);
+                player.transform.position = body.position;
+                player.FaceGuardian(enemy.Position.x);
+                if (Time.time >= nextSwing && Mathf.Abs(dx) <= game.Config.Techniques.longSlashReach)
+                {
+                    swing.Invoke(player, null);
+                    nextSwing = Time.time + (++swings % 2 == 1 ? .45f : 2.4f);
+                }
+                await Frame();
+            }
+            Check(game.Phase == RunPhase.GuardianFallen || stage == 3 && game.Phase == RunPhase.Ending,
+                "Unexpected combat exit at stage " + stage);
+            float elapsed = Time.time - start;
+            total += elapsed;
+            string split = $"Stage {stage + 1}: {hp:F0} HP, {elapsed:F1}s, {swings} swings, {launches} SW03 casts";
+            results.Add(split);
+            Debug.Log(split);
+        }
+        results.Add($"Active combat and approach: {total:F1}s");
+    }
+
+    static async Task CheckBaseBalance()
+    {
+        Reset(0, 1, false);
+        var behavior = Get(enemy, "behavior");
+        var settings = game.Config.BossTuning.sword;
+        float damage = game.Config.enemyDamage * game.Config.BossTuning.damageMultiplier * settings.damageScale;
+        var seen = new HashSet<KarmaBossAttack>();
+        var counts = new Dictionary<EnemyAttack, int>();
+        var playerBody = game.Player.GetComponent<Rigidbody2D>();
+        for (int turn = 1; turn <= 10; turn++)
+        {
+            bool close = turn % 5 == 0;
+            enemy.transform.position = new Vector2(20, KarmaSpace.GuardianGroundY);
+            playerBody.position = new Vector2(close ? 23.2f : 38, KarmaSpace.PlayerHalfHeight);
+            game.Player.transform.position = playerBody.position;
+            Physics2D.SyncTransforms();
+            // Offer an unobstructed, cooled-down backstep when the player closes again.
+            if (turn == 10) Set(Get(behavior, "movement"), "nextSwordRetreat", 0f);
+            Set(enemy, "running", false);
+            Set(enemy, "timer", 0f);
+            float deadline = Time.time + 8;
+            while (!(bool)Get(enemy, "running")) { Check(Time.time < deadline, "AI did not choose an attack"); await Frame(); }
+            var attack = (EnemyAttack)Get(enemy, "selected");
+            counts.TryGetValue(attack, out int count);
+            counts[attack] = count + 1;
+            Check((attack == EnemyAttack.SWBasic) == close, "Unexpected attack on turn " + turn + ": " + attack);
+            bool melee = (bool)behavior.GetType().GetProperty("BasicMeleeSelected").GetValue(behavior);
+            if (turn == 5) Check(melee, "Expected close melee on the first basic");
+            if (turn == 10) Check(!melee && enemy.Position.x < 16, "Expected a backstep followed by a ranged basic");
+            float multiplier = attack == EnemyAttack.SW01 ? .8f : attack == EnemyAttack.SW02 ? 1.2f : .45f;
+            int releases = 0;
+            while ((bool)Get(enemy, "running"))
+            {
+                Check(Time.time < deadline + 8, "Cast did not finish");
+                foreach (var shot in game.World.GetComponentsInChildren<KarmaBossAttack>())
+                {
+                    if (Get(shot, "owner") != (object)enemy || !seen.Add(shot)) continue;
+                    Check((EnemyAttack)Get(shot, "sourcePattern") == attack && Mathf.Approximately((float)Get(shot, "damage"), damage * multiplier), "Incorrect contact damage for " + attack);
+                    if (close) Check((((Vector2)Get(shot, "velocity")).sqrMagnitude < .01f) == melee, "Incorrect basic contact");
+                    releases++;
+                }
+                await Frame();
+            }
+            Check(releases == (attack == EnemyAttack.SW01 ? 2 : 1), "Missing release for " + attack);
+            results.Add($"Turn {turn}: {attack}, {releases} release(s), damage {damage * multiplier:F2}");
+        }
+        Check(counts[EnemyAttack.SWBasic] == 2 && counts[EnemyAttack.SW01] + counts[EnemyAttack.SW02] == 8, "Base attack mix");
     }
 
     static async Task CheckRangedVolley(int form, int side, bool enraged)

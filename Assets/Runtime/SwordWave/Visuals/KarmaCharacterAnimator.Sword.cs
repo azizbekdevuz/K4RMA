@@ -47,6 +47,11 @@ namespace KarmaPrototype
 
         internal bool PresentSwordCeremony()
         {
+            if (!growthActive)
+            {
+                swordMasteryCasts = null;
+                if (rehearsalBlade != null) rehearsalBlade.enabled = false;
+            }
             bool empowering = Time.time < empowermentUntil;
             if (!growthActive && !empowering) return false;
             bool startingRevival = growthActive ? CurrentPose == "Growth/Revive/0" : CurrentPose == "Death";

@@ -7,6 +7,9 @@ namespace KarmaPrototype
         internal const string ShieldRaiseAction = "ShieldRaise";
         const int ShieldSnapFrame = 7;
         Sprite[] shieldRaiseFrames;
+        Sprite[] guardImitation;
+        int guardDrawing, guardAttempt;
+        float guardAttemptStarted, guardLastFalter;
         LineRenderer shieldRim;
         SpriteRenderer shieldMantlePlate, shieldMantleCloth;
         int shieldRaiseFrame, shieldCounterStart, rimDrawing = -1;
@@ -43,12 +46,21 @@ namespace KarmaPrototype
         internal bool SwordShieldBladePoints(SpriteRenderer renderer, out Vector2 heel, out Vector2 bend, out Vector2 tip)
         {
             heel = bend = tip = default;
-            if (renderer != picture || shieldRaiseFrames == null || renderer.sprite != shieldRaiseFrames[shieldRaiseFrame])
-                return false;
-            var steel = ShieldBladePixels[shieldRaiseFrame];
+            if (renderer != picture) return false;
+            (Vector2 heel, Vector2 bend, Vector2 tip) steel;
+            if (rehearsalBlade != null && rehearsalBlade.enabled && renderer.sprite == mountedPose)
+            {
+                heel = rehearsalBlade.transform.position;
+                tip = rehearsalBlade.transform.TransformPoint(Vector3.right * rehearsalBlade.sprite.bounds.size.x);
+                bend = (heel + tip) * 0.5f;
+                return true;
+            }
+            if (shieldRaiseFrames != null && renderer.sprite == shieldRaiseFrames[shieldRaiseFrame])
+                steel = ShieldBladePixels[shieldRaiseFrame];
+            else return false;
             heel = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.heel));
-            bend = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.bend));
             tip = renderer.transform.TransformPoint(ShieldLocalPoint(renderer.sprite, steel.tip));
+            bend = Vector2.Lerp(heel, tip, 0.5f);
             return true;
         }
 
@@ -121,7 +133,7 @@ namespace KarmaPrototype
             {
                 // Settle the standing brace during the existing recovery.
                 int beat = Mathf.RoundToInt(SwordReleaseAge * KarmaBootstrap.FramesPerSecond);
-                shieldRaiseFrame = beat switch { 0 => ShieldSnapFrame, 1 => 8, 2 => 4, 3 => 3, 4 => 1, _ => 0 };
+                shieldRaiseFrame = ShieldRecoveryFrame(beat);
             }
             else
             {
@@ -134,6 +146,14 @@ namespace KarmaPrototype
                 int beat = Mathf.RoundToInt(sampleTime * KarmaBootstrap.FramesPerSecond);
                 shieldRaiseFrame = Mathf.RoundToInt((ShieldSnapFrame - 1) * Mathf.Clamp01((float)beat / lastBeat));
             }
+            ShowSwordShieldFrame(shieldRaiseFrame);
+        }
+
+        static int ShieldRecoveryFrame(int beat) => beat switch { 0 => ShieldSnapFrame, 1 => 8, 2 => 4, 3 => 3, 4 => 1, _ => 0 };
+
+        void ShowSwordShieldFrame(int frame)
+        {
+            shieldRaiseFrame = frame;
             displayForm = motionForm;
             displayMotion = "SW04";
             picture.sprite = displaySprite = shieldRaiseFrames[shieldRaiseFrame];
@@ -149,6 +169,31 @@ namespace KarmaPrototype
             new(325, 710, 620, 711), new(281, 709, 590, 708), new(265, 707, 405, 710)
         };
 
+        Sprite[] GuardImitation => guardImitation ??= KarmaArtResource.Frames("SwordWave/WaveGuardImitation");
+        static readonly Vector2[] FalterBladePixels = { new(186, 563), new(156, 572), new(164, 648) };
+        int GuardRecoveryFrame(KarmaGuardianGrowth growth)
+        {
+            int tick = Mathf.FloorToInt((growth.Age - guardLastFalter) * KarmaBootstrap.FramesPerSecond);
+            return tick < 8 ? 2 : tick < 15 ? 1 : -1;
+        }
+
+        internal Vector2 SwordGuardRecoveryAnchor(KarmaGuardianGrowth growth)
+        {
+            int frame = GuardRecoveryFrame(growth);
+            if (frame < 0)
+            {
+                var standing = GuardImitation[0];
+                KarmaSwordGrowthSteel.TryMount(standing.name, out var steel, out var cell);
+                var grip = ShieldLocalPoint(standing, Vector2.Scale(steel.Grip, standing.rect.size / cell));
+                return ((Vector2)pictureHome + Vector2.Scale(grip, pictureScale)) * KarmaSpace.GuardianArtScale;
+            }
+            var sprite = motionArt.Frames(previousMotionForm, "GrowthFalter")[frame];
+            var contacts = FalterContacts[frame];
+            Vector2 blade = ShieldLocalPoint(sprite, FalterBladePixels[frame]);
+            blade.y = (Mathf.Max(contacts.y, contacts.w) - FalterBladePixels[frame].y) / sprite.pixelsPerUnit;
+            return ((Vector2)pictureHome + Vector2.Scale(blade, pictureScale)) * KarmaSpace.GuardianArtScale;
+        }
+
         internal void PresentSwordGuardInheritance(KarmaGuardianGrowth growth)
         {
             if (!growthActive || !SwordCarriesShield) return;
@@ -159,34 +204,48 @@ namespace KarmaPrototype
                 picture.transform.localPosition = pictureHome;
                 return;
             }
-            if (growth.Stage == 3)
+            if (growth.Stage != 2) return;
+            switch (beat)
             {
-                if (beat != KarmaGuardianGrowth.Beat.Revive)
-                {
-                    // The last standing mastery drawing measures 2.58 units from helmet to sole.
-                    picture.transform.localScale = pictureScale * (SwordStandingHeight(motionForm) / 2.58f);
-                }
-                return;
+                case KarmaGuardianGrowth.Beat.Observe:
+                    guardAttempt = 0;
+                    guardDrawing = 0;
+                    break;
+                case KarmaGuardianGrowth.Beat.Imitate:
+                    if (guardAttempt != growth.CurrentAttempt)
+                    {
+                        guardAttempt = growth.CurrentAttempt;
+                        guardAttemptStarted = growth.Age;
+                    }
+                    guardDrawing = growth.Age - guardAttemptStarted < 3 * KarmaBootstrap.Step ? 1 : 2;
+                    break;
+                case KarmaGuardianGrowth.Beat.Stagger:
+                case KarmaGuardianGrowth.Beat.Falter:
+                    guardLastFalter = growth.Age;
+                    RegisterSwordGrowthFall(beat);
+                    return;
+                case KarmaGuardianGrowth.Beat.Inspect:
+                    // Rise from the same collapsed drawing as the failed rising-slash rehearsal.
+                    int recovery = GuardRecoveryFrame(growth);
+                    GrowthPose("Idle", true, Vector2.zero);
+                    if (recovery >= 0)
+                    {
+                        ShowGrowthMotion("GrowthFalter", true, recovery * KarmaBootstrap.Step);
+                        RegisterSwordGrowthFall(KarmaGuardianGrowth.Beat.Falter);
+                        return;
+                    }
+                    // The learner has stood back up. Both boots share this pose's
+                    // ground pivot, with the lowered sword clear of the floor.
+                    guardDrawing = 0;
+                    break;
+                default:
+                    return;
             }
-            if (beat == KarmaGuardianGrowth.Beat.Imitate ||
-                (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon"))
-            {
-                // The rehearsal and the inspection use the previous Wave form's combat guard.
-                RegisterSwordAppearance();
-            }
-            else if (beat == KarmaGuardianGrowth.Beat.Stagger || beat == KarmaGuardianGrowth.Beat.Falter)
-                RegisterSwordGrowthFall(beat);
-            else if (beat == KarmaGuardianGrowth.Beat.Adapt)
-            {
-                // GrowthPose starts the guard motion when the new form takes over.
-                // Raise, hold, and lower the combat buckler on that same 12 FPS clock.
-                int tick = Mathf.FloorToInt((Time.time - motionStarted) * KarmaBootstrap.FramesPerSecond + 0.001f);
-                int last = shieldRaiseFrames.Length - 1;
-                int frame = Mathf.Clamp(Mathf.Min(tick, 2 * last + 2 - tick), 0, last);
-                picture.sprite = displaySprite = shieldRaiseFrames[frame];
-                picture.transform.localScale = pictureScale;
-                picture.transform.localPosition = pictureHome;
-            }
+            picture.sprite = displaySprite = GuardImitation[guardDrawing];
+            RegisterSwordAppearance();
+            picture.transform.localPosition = pictureHome;
+            picture.transform.localRotation = Quaternion.identity;
+            picture.color = pictureColor;
         }
 
         static Vector2 ShieldLocalPoint(Sprite sprite, Vector2 pixel)
@@ -226,7 +285,7 @@ namespace KarmaPrototype
         void RegisterSwordShieldRaise()
         {
             if (shieldRim == null) return;
-            bool visible = (SwordBodyAction == ShieldRaiseAction || SwordBodyAction == "Counter") && picture.enabled && deathAt < 0
+            bool visible = (growthActive || SwordBodyAction == ShieldRaiseAction || SwordBodyAction == "Counter") && picture.enabled && deathAt < 0
                 && Time.time >= hurtUntil && picture.sprite == shieldRaiseFrames[shieldRaiseFrame];
             if (shieldMantlePlate != null)
             {
@@ -242,7 +301,7 @@ namespace KarmaPrototype
                     shieldMantleCloth.sortingOrder = picture.sortingOrder - 1;
                 }
             }
-            shieldRim.enabled = visible && SwordBodyAction == ShieldRaiseAction && shieldRaiseFrame >= 3
+            shieldRim.enabled = visible && (growthActive || SwordBodyAction == ShieldRaiseAction) && shieldRaiseFrame >= 3
                 && shieldRaiseFrame <= ShieldSnapFrame && (!SwordBodyReleased || shieldRaiseFrame == ShieldSnapFrame);
             if (!shieldRim.enabled || rimDrawing == shieldRaiseFrame) return;
             rimDrawing = shieldRaiseFrame;

@@ -437,6 +437,7 @@ namespace KarmaPrototype
                 bool visible = previewCue.enabled && previewCue.gameObject.activeInHierarchy;
                 back.enabled = front.enabled = visible;
                 if (!visible) { age = 0; return; }
+                if (age == 0) formationOrigin = previewCue.transform.position;
                 if (!game.Paused) age += Time.deltaTime;
                 Paint();
                 return;

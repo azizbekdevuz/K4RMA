@@ -19,7 +19,7 @@ public static class KarmaSwordBodyFrameChecks
 
     public static void CheckInheritedAttackPalette()
         => CheckArmourPalette(new[] { "WaveRise", "WaveWard", "WaveFinal" },
-            new[] { "BasicDowncut", "RangedFootwork", "SW01Cast", "CastDowncut" });
+            new[] { "BasicDowncut", "SW01Cast", "CastDowncut" });
 
     static void CheckArmourPalette(string[] forms, string[] selectedMotions)
     {
@@ -32,7 +32,7 @@ public static class KarmaSwordBodyFrameChecks
             var target = MaterialMedian(referencePixels, reference.texture.width, reference.rect, true);
             string folder = "Assets/Arts/SwordWave/" + form + "/";
             IEnumerable<string> motions = selectedMotions ?? new[] { "Idle", "Move", "Backstep", "Guard", "Windup", "FollowThrough",
-                "BasicDowncut", "RangedFootwork", "CastWindup", "CastDowncut", "SW02Downcut", "SW01Cast", "GroundLift", "GroundReverse", "GroundPlunge", "ShieldRaise",
+                "BasicDowncut", "CastWindup", "CastDowncut", "SW02Downcut", "SW01Cast", "GroundLift", "GroundReverse", "GroundPlunge", "ShieldRaise",
                 "SWBasic", "SWBasicRanged", "SW01", "SW02", "SW03", "SW04", "SW05" };
             if (selectedMotions == null && form == "WaveRise")
             {
@@ -69,9 +69,11 @@ public static class KarmaSwordBodyFrameChecks
     {
         // Probe the new inner face and the vacated outer rim at each form's own atlas coordinates.
         (int, Vector2Int, Vector2Int)[] probes = form == "WaveWard" ? new (int, Vector2Int, Vector2Int)[] {
-            (1, new(288,168), new(359,181)), (7, new(261,174), new(214,54)), (13, new(323,285), new(372,292))
+            (1, new(281,167), new(342,178)), (2, new(279,167), new(337,172)),
+            (6, new(238,75), new(260,155)), (13, new(316,286), new(367,284))
         } : new (int, Vector2Int, Vector2Int)[] {
-            (0, new(311,185), new(342,287)), (6, new(232,70), new(324,136)), (15, new(335,195), new(388,276))
+            (1, new(323,151), new(370,170)), (2, new(316,150), new(362,154)),
+            (6, new(284,75), new(321,146)), (15, new(335,186), new(382,224))
         };
         foreach (var (cell, inside, outside) in probes)
         {
@@ -84,6 +86,173 @@ public static class KarmaSwordBodyFrameChecks
             if (Alpha(inside) < 200 || Alpha(outside) > 45)
                 throw new InvalidOperationException(form + " SW02 shield mount at cell " + cell);
         }
+    }
+
+    public static void CheckCastShield(Texture2D texture, string form)
+        => CheckCastShield(ReadPixels(texture), texture.width, form);
+
+    public static void CheckRainAppearance(Sprite[] frames)
+    {
+        var pixels = ReadPixels(frames[0].texture);
+        CheckRainArmourPaint(frames, pixels);
+        foreach (string name in new[] { "SwordRain_03", "SwordRain_04" })
+        {
+            var sprite = frames.Single(f => f.name == name);
+            var (heel, tip) = KarmaPrototype.EditorTools.KarmaSwordWeaponPaint.PaintedBlade("Rain/SW05", name);
+            Rect cell = sprite.rect;
+            float scale = cell.width / 512f;
+            // The exposed pommel, blade root and point share the same centre line.
+            foreach (float fraction in new[] { -.23f, .08f, .2f, .8f, .87f, .94f })
+            {
+                int x = Mathf.FloorToInt(Mathf.LerpUnclamped(heel.x, tip.x, fraction) * scale);
+                float u = ((x + .5f) / scale - heel.x) / (tip.x - heel.x);
+                float centre = Mathf.LerpUnclamped(heel.y, tip.y, u) * scale;
+                int top = int.MaxValue, bottom = -1;
+                for (int y = Mathf.Max(0, Mathf.FloorToInt(centre - 9 * scale));
+                     y < Mathf.Min(cell.height, centre + 9 * scale); y++)
+                {
+                    int row = ((int)cell.yMax - 1 - y) * sprite.texture.width + (int)cell.xMin;
+                    if (pixels[row + x].a < 128) continue;
+                    top = Mathf.Min(top, y);
+                    bottom = y;
+                }
+                if (bottom < 0 || Mathf.Abs((top + bottom + 1) * .5f - centre) > 1.25f)
+                    throw new InvalidOperationException($"{sprite.name} at {fraction:P0}: edges {top}..{bottom}, expected centre {centre:F1}");
+            }
+        }
+        // Measure the exposed dark hem between the boots, relative to the
+        // belt and floor of each pose. A short coat changes this by ~0.12.
+        float Hem(Sprite sprite, int centre, int belt)
+        {
+            var cell = sprite.rect;
+            float density = cell.height / 512;
+            int start = (int)cell.xMin, bottom = (int)cell.yMin, floor = -1, hem = -1;
+            for (int y = 0; y < (int)cell.height && hem < 0; y++)
+            {
+                int row = (bottom + y) * sprite.texture.width + start;
+                for (int x = 0; x < (int)cell.width; x++)
+                {
+                    if (pixels[row + x].a < 128) continue;
+                    if (floor < 0) floor = y;
+                    if (Mathf.Abs((x + .5f) / density - centre) <= 2.5f) { hem = y; break; }
+                }
+            }
+            if (floor < 0 || hem < 0) throw new InvalidOperationException("Missing armour on " + sprite.name);
+            float beltHeight = (512 - belt) * density;
+            return (beltHeight - hem) / (beltHeight - floor);
+        }
+        float raised = Hem(frames[5], 323, 271);
+        foreach (var (frame, centre, belt) in new[] { (4,288,200), (6,233,204), (7,245,202),
+                     (8,249,205), (12,264,205), (9,309,205) })
+        {
+            float ratio = Hem(frames[frame], centre, belt);
+            if (Mathf.Abs(ratio - raised) > .035f)
+                throw new InvalidOperationException($"{frames[frame].name} coat covers {ratio:P1} of the leg; raised pose {raised:P1}");
+        }
+    }
+
+    // Compare the painted shield and ankle joint at equivalent points on the
+    // overhead drawing. A palette median alone cannot detect a swapped armour plate.
+    static void CheckRainArmourPaint(Sprite[] frames, Color32[] pixels)
+    {
+        Sprite raised = frames.Single(f => f.name == "SwordRain_06");
+        Color32 Sample(Sprite frame, Vector2 point)
+        {
+            var rect = frame.rect;
+            int x = (int)rect.xMin + Mathf.FloorToInt(point.x * rect.width / 512);
+            int y = (int)rect.yMax - 1 - Mathf.FloorToInt(point.y * rect.height / 512);
+            return pixels[y * frame.texture.width + x];
+        }
+        int Difference(Color32 a, Color32 b) =>
+            Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b);
+
+        var poses = new (string name, Vector2 shield, Vector2 across, Vector2 along, Rect shin)[] {
+            ("SwordRain_05", new(359,218), new(-27,12), new(-26,-64), default),
+            ("SwordRain_07", new(290,192), new(-27,10), new(-22,-64), new(119,365,26,24)),
+            ("SwordRain_08", new(312,199), new(-28,15), new(-28,-62), new(144,363,23,24)),
+            ("SwordRain_09", new(312,201), new(-27,14), new(-32,-63), new(145,364,23,23)),
+            ("SwordRain_10", new(330,208), new(-29,12), new(-22,-58), new(154,364,25,23)),
+            ("SwordRain_14", new(369,204), new(-25,11), new(-28,-64), new(198,359,25,23))
+        };
+        var gold = MaterialMedian(pixels, raised.texture.width, raised.rect, true);
+        foreach (var pose in poses)
+        {
+            Sprite frame = frames.Single(f => f.name == pose.name);
+            float shield = 0, shin = 0;
+            for (int y = 0; y < 12; y++)
+            for (int x = 0; x < 12; x++)
+            {
+                Vector2 t = new((x + .5f) / 12, (y + .5f) / 12);
+                float u = Mathf.Lerp(-.6f, .6f, t.x), v = Mathf.Lerp(-.7f, -.05f, t.y);
+                shield += Difference(Sample(raised, new Vector2(403,283) + u * new Vector2(-30,12) + v * new Vector2(-28,-70)),
+                    Sample(frame, pose.shield + u * pose.across + v * pose.along));
+                if (pose.shin.width > 0)
+                    shin += Difference(Sample(raised, Rect.NormalizedToPoint(new Rect(211,428,25,23), t)),
+                        Sample(frame, Rect.NormalizedToPoint(pose.shin, t)));
+            }
+            var colour = MaterialMedian(pixels, frame.texture.width, frame.rect, true);
+            if (shield / 432 > 11 || shin / 432 > 20 || Difference(colour, gold) > 12)
+                throw new InvalidOperationException($"{frame.name} armour mismatch. Shield {shield/432:F1}, greave {shin/432:F1}, brass {colour} vs {gold}");
+        }
+    }
+
+    // Measure the imported silhouette in two separate bands. A helmet-only fix can
+    // otherwise pass while the breastplate still expands on the same drawing.
+    [MenuItem("K4RMA/검기형/검사/기본형·상승 계승형 발사 상체")]
+    public static void CheckUnshieldedCastArmour()
+    {
+        foreach (string form in new[] { "Wave", "WaveRise" })
+        {
+            bool rise = form == "WaveRise";
+            var volley = KarmaArtResource.Frames("SwordWave/Volley/" + form).Single(s => s.name == "SW01_00");
+            var cast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + form).poses
+                .Single(s => s.name == (rise ? "SW02Downcut_05" : "SW02Downcut_01"));
+            Check(volley, rise ? new(433,131) : new(417,125), rise ? 680 : 640,
+                rise ? 2703 : 2863, rise ? 6277 : 5610);
+            Check(cast, rise ? new(258,125) : new(123,139), rise ? 512 : 440,
+                rise ? 2333 : 2649, rise ? 7106 : 5451);
+        }
+        Debug.Log("PASS: Wave and WaveRise imported helmet and breastplate silhouettes");
+
+        static void Check(Sprite sprite, Vector2 centre, int sourceWidth, int helmet, int chest)
+        {
+            var rect = sprite.rect;
+            float density = rect.width / sourceWidth;
+            var pixels = ReadPixels(sprite.texture);
+            void Band(int radius, int top, int bottom, int expected)
+            {
+                int count = 0;
+                for (int y = Mathf.RoundToInt((centre.y + top) * density); y < Mathf.RoundToInt((centre.y + bottom) * density); y++)
+                for (int x = Mathf.RoundToInt((centre.x - radius) * density); x < Mathf.RoundToInt((centre.x + radius) * density); x++)
+                    if (pixels[((int)rect.yMax - 1 - y) * sprite.texture.width + (int)rect.x + x].a >= 128) count++;
+                float coverage = count / (density * density);
+                if (Mathf.Abs(coverage / expected - 1) > .03f)
+                    throw new InvalidOperationException($"{sprite.name}: armour band {top}..{bottom} covers {coverage:F0} pixels, expected {expected}");
+            }
+            Band(40, -55, 14, helmet);
+            Band(95, 34, 92, chest);
+        }
+    }
+
+    public static float HelmetToSole(Sprite sprite, float helmetX)
+    {
+        var area = sprite.rect;
+        var rect = new RectInt((int)area.x, (int)area.y, (int)area.width, (int)area.height);
+        var texture = sprite.texture;
+        int stride = texture.width;
+        var pixels = ReadPixels(texture);
+        int left = Mathf.RoundToInt((helmetX - .035f) * rect.width);
+        int right = Mathf.RoundToInt((helmetX + .035f) * rect.width);
+        int sole = rect.height, crest = -1;
+        for (int y = 0; y < rect.height; y++)
+        for (int x = 0; x < rect.width; x++)
+        {
+            if (pixels[(rect.y + y) * stride + rect.x + x].a < 96) continue;
+            sole = Mathf.Min(sole, y);
+            if (x >= left && x <= right) crest = Mathf.Max(crest, y);
+        }
+        if (crest <= sole) throw new InvalidOperationException("Missing helmet or sole on " + sprite.name);
+        return (crest - sole + 1) / sprite.pixelsPerUnit;
     }
 
     static Color32[] ReadPixels(Texture2D texture)
@@ -107,6 +276,147 @@ public static class KarmaSwordBodyFrameChecks
             UnityEngine.Object.DestroyImmediate(image);
             RenderTexture.ReleaseTemporary(target);
         }
+    }
+
+    public static void CheckOriginalWalk(string form, Sprite[] poses)
+    {
+        var originals = KarmaArtResource.Frames("Motions12/" + form + "/Move");
+        var carry = KarmaCharacterAnimator.SwordCarry(form);
+        var idle = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/"+form).idle;
+        var ready = poses[1];
+        var readyPixels = ReadPixels(ready.texture);
+        Vector2 Local(Vector2 point)
+        {
+            var pixel = Vector2.Scale(point / carry.cell, idle.rect.size);
+            return (new Vector2(pixel.x,idle.rect.height-pixel.y)-idle.pivot)/idle.pixelsPerUnit;
+        }
+        Color32 ReadyPixel(Vector2 local)
+        {
+            var pixel = ready.rect.min + ready.pivot + local * ready.pixelsPerUnit;
+            return readyPixels[Mathf.FloorToInt(pixel.y)*ready.texture.width+Mathf.FloorToInt(pixel.x)];
+        }
+        Vector2 direction = (carry.heel-carry.pommel).normalized;
+        var tip = ReadyPixel(Local(carry.heel)+new Vector2(direction.x,-direction.y)*carry.length*.92f);
+        if (tip.a<160 || Mathf.Max(tip.r,tip.g,tip.b)<70 ||
+            form=="WaveWard" && ReadyPixel(Local(new Vector2(1018,902))).a>32)
+            throw new InvalidOperationException(form+" standing blade painting changed");
+        var atlas = poses[2].texture;
+        var pixels = ReadPixels(atlas);
+        var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            string path = AssetDatabase.GetAssetPath(originals[0].texture);
+            if (!ImageConversion.LoadImage(source, System.IO.File.ReadAllBytes(path))) throw new InvalidOperationException(path);
+            var raw = source.GetPixels32();
+            for (int i = 0; i < originals.Length; i++)
+            {
+                var pose = poses[i + 2];
+                var reference = originals[i];
+                if ((pose.pivot / pose.pixelsPerUnit - reference.pivot / reference.pixelsPerUnit).magnitude > .001f ||
+                    Mathf.Abs(pose.rect.height / pose.pixelsPerUnit - reference.rect.height / reference.pixelsPerUnit) > .001f)
+                    throw new InvalidOperationException(pose.name + " changed the walking drawing scale or pivot");
+                int left = (int)pose.rect.x, top = (int)pose.rect.yMax - 1;
+                Color32 Pixel(int x, int y) => pixels[(top-y)*atlas.width+left+x];
+                int count = 0, errors = 0;
+                // Trace the original upper silhouette and both boots on every frame.
+                for (int y=20; y<760; y+=2)
+                {
+                    if (y>=290 && y<654) continue;
+                    for (int x=0; x<768; x+=2)
+                    {
+                        if (y >= 654 && x < 128) continue; // The original Rise blade also trails into this corner.
+                        byte before = raw[(source.height-1-(i/3*768+y))*source.width+i%3*768+x].a;
+                        byte after = Pixel(x,y).a;
+                        if (before>128 || after>128) count++;
+                        if (Mathf.Abs(before-after)>90) errors++;
+                    }
+                }
+                if (count < 900 || errors > count*.006f) throw new InvalidOperationException(pose.name+" original silhouette changed: "+errors+"/"+count);
+                // The backward-pointing part of the old blade was isolated from the
+                // character here. A forward tip alone would not catch a second blade.
+                if (form != "WaveWard")
+                {
+                    int remaining = 0;
+                    for (int y=560; y<=644; y++)
+                    for (int x=10; x<=115; x++)
+                        if (Pixel(x,y).a >= 128) remaining++;
+                    if (remaining > 5) throw new InvalidOperationException(pose.name+" retained backwards steel: "+remaining);
+                }
+                var target = KarmaCharacterAnimator.SwordWalkHeel(form,i) + (carry.heel-carry.pommel).normalized * (carry.length*pose.pixelsPerUnit*.92f);
+                var steel = Pixel(Mathf.FloorToInt(target.x),Mathf.FloorToInt(target.y));
+                if (steel.a<160 || Mathf.Max(steel.r,steel.g,steel.b)<70)
+                    throw new InvalidOperationException(pose.name+" missing forward blade");
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(source); }
+    }
+
+    // Measure across both toes just above the ground, at the same height in every pose.
+    static (float stance, float frontBoot) VolleyFeet(Sprite sprite, Color32[] pixels, float scale)
+    {
+        var rect = sprite.rect;
+        int stride = sprite.texture.width;
+        float units = scale / sprite.pixelsPerUnit;
+        for (int y = (int)rect.yMin; y < rect.center.y; y++)
+        {
+            int first = (int)rect.xMax, last = -1;
+            for (int x = (int)rect.xMin; x < rect.xMax; x++)
+                if (pixels[y * stride + x].a > 96) { first = x; break; }
+            if (first == (int)rect.xMax) continue;
+            int sample = (y + Mathf.RoundToInt(.065f / units)) * stride;
+            first = (int)rect.xMax;
+            for (int x = (int)rect.xMin; x < rect.xMax; x++)
+                if (pixels[sample + x].a > 96) { first = Math.Min(x, first); last = x; }
+            int toe = (first + last) / 2;
+            while (toe <= last && pixels[sample + toe].a <= 96) toe++;
+            if (toe >= last) break;
+            return ((last - first + 1) * units, (last - toe + 1) * units);
+        }
+        throw new InvalidOperationException("Missing planted boots on " + sprite.name);
+    }
+
+    public static void CheckVolleyArmour(string form, KarmaCharacterAnimator actor)
+    {
+        CheckArmourPalette(new[] { form }, new[] { "SW01Cast" });
+        var frames = KarmaArtResource.Frames("SwordWave/Volley/" + form);
+        var texture = frames[0].texture;
+        var imported = ReadPixels(texture);
+        var ready = KarmaArtResource.Frames("SwordWave/Growth/" + form + "Standing")[1];
+        var standing = VolleyFeet(ready, ReadPixels(ready.texture), 1);
+        var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        try
+        {
+            if (!ImageConversion.LoadImage(raw, System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(texture))))
+                throw new InvalidOperationException("Missing source SW01 sheet for " + form);
+            var source = raw.GetPixels32();
+            foreach (var sprite in frames.Take(4))
+            {
+                float scale = (float)Call(actor, "VolleyBodyScale", sprite);
+                var feet = VolleyFeet(sprite, imported, scale);
+                float extraReach = feet.stance - standing.stance;
+                float bootRatio = feet.frontBoot / standing.frontBoot;
+                // Stance width follows the source lunge. The source-alpha check
+                // below also covers the gap between the boots and the hem.
+                if (extraReach < .12f || bootRatio < .70f || bootRatio > 1.18f)
+                    throw new InvalidOperationException($"{form}/{sprite.name}: stance {feet.stance:F2} vs Ready {standing.stance:F2}, boot ratio {bootRatio:F2}");
+                Debug.Log($"{form}/{sprite.name} stance {feet.stance:F2} vs Ready {standing.stance:F2}, boot ratio {bootRatio:F2}");
+                var rect = sprite.rect;
+                int changed = 0, painted = 0;
+                for (int y = (int)rect.yMin; y < rect.yMin + rect.height / 3; y++)
+                for (int x = (int)rect.xMin; x < rect.xMax; x++)
+                {
+                    int sx = (int)((x + .5f) * raw.width / texture.width);
+                    int sy = (int)((y + .5f) * raw.height / texture.height);
+                    byte before = source[sy * raw.width + sx].a;
+                    byte after = imported[y * texture.width + x].a;
+                    if (before >= 128) painted++;
+                    if (Math.Abs(before - after) > 96) changed++;
+                }
+                if (painted == 0 || changed > painted * .01f)
+                    throw new InvalidOperationException($"{form}/{sprite.name}: lower armour differs from source at {changed} pixels");
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(raw); }
     }
 
     static void CheckWaveRiseEquipment(Sprite reference, Color32[] referencePixels)
@@ -135,7 +445,7 @@ public static class KarmaSwordBodyFrameChecks
         int count = 0, largestDifference = 0;
         foreach (string form in new[] { "Wave", "WaveRise", "WaveWard", "WaveFinal" })
         {
-            foreach (string sheet in new[] { "BasicDowncut", "RangedFootwork", "SW01Cast" })
+            foreach (string sheet in new[] { "BasicDowncut", "SW01Cast" })
             {
                 string path = $"Assets/Arts/SwordWave/{form}/{sheet}.png";
                 var raw = new Texture2D(2, 2, TextureFormat.RGBA32, false);

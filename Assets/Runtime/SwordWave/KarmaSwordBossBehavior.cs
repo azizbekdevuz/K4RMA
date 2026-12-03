@@ -353,25 +353,45 @@ namespace KarmaPrototype
             public override KarmaGuardianGrowth.Technique GrowthTechnique(Essence essence)
             {
                 int stage = owner.game.Player.Essences.Count;
+                KarmaGuardianGrowth.Technique technique;
                 if (essence == Essence.Guard)
-                    return new KarmaGuardianGrowth.Technique("Guard", "Guard", "Windup",
+                    technique = new KarmaGuardianGrowth.Technique("Guard", "Guard", "Windup",
                         KarmaArtwork.Sprite("SwordBossVFX", "SW04_OrbitingSwordGuard_Base"),
                         KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "검으로도 막을 수 있겠군.")
-                        { StyleEffect = stage == 3 ? cue => KarmaSwordWardVfx.Preview(cue, owner.game, owner) : null };
-                if (essence == Essence.RisingSlash)
-                    return new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
+                        { StyleEffect = cue => KarmaSwordWardVfx.Preview(cue, owner.game, owner),
+                          PresentCast = owner.animator.PresentInheritedSwordWard };
+                else if (essence == Essence.RisingSlash)
+                    technique = new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaSwordScarRise.BladeDrawing,
                         KarmaGuardianGrowth.Motion.Rise, new Vector2(3.5f, 6), copy: "Rising", realization: "내 검을 솟구치게 한다면…")
-                        { StyleEffect = stage == 3 ? KarmaSwordScarRise.StyleBladePreview : null };
-                bool previewVolley = stage is 1 or 3;
-                return new KarmaGuardianGrowth.Technique("Windup", "Wave", "Windup",
-                    previewVolley ? KarmaSwordWaveAnimation.BasicFlightDrawing : KarmaWaveArtwork.Sprite("SW01_CrescentWave_v4"),
+                        { StyleEffect = stage == 3 ? KarmaSwordScarRise.StyleBladePreview : null,
+                          PresentCast = stage == 3 ? owner.animator.PresentMasteryGroundStrike : null };
+                else
+                {
+                    bool showBasicShot = stage is 1 or 3;
+                    Vector2 footprint = SwordSize(EnemyAttack.SW01); // The combat basic shares this flight size.
+                    float shotSpeed = BasicSwordSpeed;
+                    technique = new KarmaGuardianGrowth.Technique("Windup", "Wave", "Windup",
+                    showBasicShot ? KarmaSwordWaveAnimation.BasicFlightDrawing : KarmaWaveArtwork.Sprite("SW01_CrescentWave_v4"),
                     KarmaGuardianGrowth.Motion.Sweep, new Vector2(3.5f, 4.5f), copy: "Wave")
                     {
                         FaceInIdle = new Vector2(0.623f, 0.886f),
-                        StyleEffect = previewVolley ? KarmaSwordSkillSurface.StyleVolleyPreview : null,
-                        StyleRehearsal = stage == 1 ? KarmaSwordSkillSurface.StyleVolleyPreview : null
+                        StyleRehearsal = stage == 1 ? KarmaSwordSkillSurface.StyleFirstWaveMemory : null,
+                        PresentCast = showBasicShot ? (cue, seconds, facing) => owner.animator.PresentInheritedSwordShot(
+                            cue, seconds, facing, footprint, shotSpeed, SwordPlayerBounds.center) : null
                     };
+                }
+                if (stage == 3)
+                {
+                    var style = technique.StyleEffect;
+                    var cast = technique.PresentCast;
+                    technique.StyleEffect = cue => {
+                        style?.Invoke(cue);
+                        owner.animator.BindSwordMasteryCast(essence, cue, cast);
+                    };
+                    if (essence == Essence.SwordWave) technique.PresentBody = owner.animator.SampleSwordMastery;
+                }
+                return technique;
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Windup", "Guard", "Windup", KarmaSW05VFX.SwordDrawing, KarmaGuardianGrowth.Motion.Rise, new Vector2(2.8f, 6))
@@ -379,11 +399,10 @@ namespace KarmaPrototype
             public override string VictoryPose => "Recovery";
             public override string VictoryLine(int stage) => stage == 1 ? "그 움직임… 이제는 보인다."
                 : stage == 2 ? "네게 배운 힘, 내 검에 익었다." : "내 검이… 너를 넘어섰구나.";
-            public override Sprite GrowthReflection => KarmaArtResource.First(owner.game.LastPersonalizedEssence == Essence.Guard
-                ? "Motions12/Wave/Guard" : "SwordWave/Growth/Reflection");
-            // The guard drawing holds the blade diagonally across the chest.
+            public override Sprite GrowthReflection => owner.game.LastPersonalizedEssence == Essence.Guard
+                ? null : KarmaArtResource.First("SwordWave/Growth/Reflection");
             public override Vector2 GrowthInspectionAnchor => owner.game.LastPersonalizedEssence == Essence.Guard
-                ? new Vector2(0.85f, 4.95f) : new Vector2(1.4f, 2.8f);
+                ? owner.animator.SwordGuardRecoveryAnchor(owner.game.GuardianGrowth) : new Vector2(1.4f, 2.8f);
             protected override bool Eligible(EnemyAttack attack, float distance, bool sight, bool escape)
             {
                 if (ground.Running) return false;

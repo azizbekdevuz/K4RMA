@@ -20,7 +20,7 @@ MonoBehaviour:
   - {fileID: 649121615, guid: d3c351ecb4575c84881817824f6c28a7, type: 3}
   - {fileID: 2072544086, guid: d3c351ecb4575c84881817824f6c28a7, type: 3}
   - {fileID: -865352036, guid: d3c351ecb4575c84881817824f6c28a7, type: 3}
-  blade: {fileID: -468652396, guid: d3c351ecb4575c84881817824f6c28a7, type: 3}
+  blade: {fileID: -2139218696, guid: 36a13b53e63db1245bd6874d8c078112, type: 3}
   sockets:
   - {x: 320, y: 86}
   - {x: 319, y: 31}
@@ -36,10 +36,3 @@ MonoBehaviour:
   - -33
   - -24
   bladeLength: 1.6947806
-  rangedPoses:
-  - {fileID: -879860821, guid: 5941efd41312421b9aa309fd45416659, type: 3}
-  - {fileID: -1193138118, guid: 5941efd41312421b9aa309fd45416659, type: 3}
-  - {fileID: -1242809282, guid: 5941efd41312421b9aa309fd45416659, type: 3}
-  - {fileID: -1211354502, guid: 5941efd41312421b9aa309fd45416659, type: 3}
-  - {fileID: 1622135554, guid: 5941efd41312421b9aa309fd45416659, type: 3}
-  - {fileID: 1350374440, guid: 5941efd41312421b9aa309fd45416659, type: 3}

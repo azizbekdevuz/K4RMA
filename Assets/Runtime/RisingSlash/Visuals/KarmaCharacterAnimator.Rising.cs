@@ -13,6 +13,7 @@ namespace KarmaPrototype
         const int LandingFrames = 2;
         Sprite[] risingBasicStrike, risingDescent, risingPursuit, risingWave, risingCrossing;
         Sprite[] risingMotion;
+        Sprite[] firstLeapContact;
         double risingMotionAt;
         double risingWaveWindupAt = double.PositiveInfinity;
         double risingDescentAt = -1, risingLandingAt = -1;
@@ -78,7 +79,14 @@ namespace KarmaPrototype
             float height = tick < descent ? Mathf.InverseLerp(takeoff - 1, descent - 1, tick)
                 : 1 - Mathf.InverseLerp(descent - 1, contact, tick);
             Vector2 offset = new Vector2(1.1f, 2.2f) * height;
-            if (tick < takeoff) DrawRisingCastFrame("Windup", tick, offset);
+            if (!ward && motionForm == "Rise" && tick >= contact && tick <= contact + 4)
+            {
+                // These three meshes keep the steel at idle length and plant the tip ahead of the boot.
+                firstLeapContact ??= KarmaArtResource.Frames("RisingSlash/FirstLeapContact");
+                GrowthPose(tick == contact ? "UP01" : "UP01Landing", false, offset);
+                picture.sprite = displaySprite = firstLeapContact[Mathf.Min(tick - contact, 2)];
+            }
+            else if (tick < takeoff) DrawRisingCastFrame("Windup", tick, offset);
             else if (tick < descent) DrawRisingCastFrame("UP02", tick - takeoff, offset);
             else if (tick < landing)
                 DrawRisingCastFrame(ward ? "UP04" : "UP01", tick - descent, offset);

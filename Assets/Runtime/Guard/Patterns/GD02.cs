@@ -48,14 +48,16 @@ namespace KarmaPrototype
 
                 int parries = owner.game.Player.ParryCount;
                 var contact = new KarmaAttackContact(breaksShieldOnParry: !inDome, parryWithoutRiposte: inDome);
+                float multiplier = inDome ? Settings.trialHeavyStrikeDamageMultiplier : Settings.heavyStrikeDamageMultiplier;
+                float damage = owner.Damage * multiplier;
                 var hitbox = inDome
                     ? KarmaBossAttack.Spawn(owner.game, owner, owner.effectsRoot, center, Vector2.zero, size, 0.18f,
-                        owner.Damage * Settings.heavyStrikeDamageMultiplier, new Color(1, 0.7f, 0.12f),
+                        damage, new Color(1, 0.7f, 0.12f),
                         contact, Settings.heavyHitStunSeconds, "Bash", visualSheet: "GuardBossVFX",
                         renderArtwork: false, sourcePattern: EnemyAttack.GD02)
-                    : owner.Attack(center, Vector2.zero, size, 0.18f, Settings.heavyStrikeDamageMultiplier,
+                    : owner.Attack(center, Vector2.zero, size, 0.18f, multiplier,
                         contact, Settings.heavyHitStunSeconds, pattern: EnemyAttack.GD02);
-                owner.TryAttackHit(center, center, size, owner.Damage * Settings.heavyStrikeDamageMultiplier, contact, Settings.heavyHitStunSeconds, sourcePattern: EnemyAttack.GD02);
+                owner.TryAttackHit(center, center, size, damage, contact, Settings.heavyHitStunSeconds, sourcePattern: EnemyAttack.GD02);
                 if (owner.game.Player.ParryCount != parries)
                 {
                     if (inDome && hitbox != null) { hitbox.gameObject.SetActive(false); Destroy(hitbox.gameObject); }

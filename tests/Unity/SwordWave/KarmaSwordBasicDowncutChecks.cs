@@ -46,7 +46,7 @@ public static class KarmaSwordBasicDowncutChecks
     {
         if (!File.Exists(Output + "/run.flag")) return;
         string request = File.ReadAllText(Output + "/run.flag").Trim();
-        if (request != "run" && request != "import" && request != "cleanup" && request != "ranged-volley" && request != "basic-practice" && request != "attack-appearance") return;
+        if (request != "run" && request != "import" && request != "cleanup" && request != "ranged-volley" && request != "basic-practice" && request != "attack-appearance" && request != "unshielded-casts") return;
         Application.runInBackground = true;
         EditorApplication.QueuePlayerLoopUpdate();
         if (!EditorApplication.isPlaying)
@@ -156,6 +156,14 @@ public static class KarmaSwordBasicDowncutChecks
             Application.logMessageReceived += Error;
             game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             Check(game != null, "Missing game");
+            if (File.ReadAllText(Output + "/run.flag").Trim() == "unshielded-casts")
+            {
+                KarmaSwordBodyFrameChecks.CheckUnshieldedCastArmour();
+                await CheckAttackAppearance(new[] { 0, 1 }, true, false, rangedOnly: true);
+                Check(runtimeError == null, runtimeError);
+                Finish("PASS: Wave and WaveRise ranged basic, SW01 and SW02 in both rage states.");
+                return;
+            }
             if (File.ReadAllText(Output + "/run.flag").Trim() == "attack-appearance")
             {
                 var args = Environment.GetCommandLineArgs();
@@ -392,7 +400,7 @@ public static class KarmaSwordBasicDowncutChecks
             EditorApplication.delayCall += () => EditorApplication.Exit(message.StartsWith("PASS") ? 0 : 1);
     }
 
-    static async Task CheckAttackAppearance(int[] selectedForms, bool coreAttacksOnly, bool volleyOnly)
+    static async Task CheckAttackAppearance(int[] selectedForms, bool coreAttacksOnly, bool volleyOnly, bool rangedOnly = false)
     {
         Time.captureDeltaTime = 1f / 30;
         string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../output/attack-appearance"));
@@ -414,6 +422,7 @@ public static class KarmaSwordBasicDowncutChecks
             }
             for (int j = 0; j < attacks.Count; j++)
             {
+                if (rangedOnly && j == 0) continue;
                 var attack = attacks[j];
                 if (volleyOnly && attack != EnemyAttack.SW01) continue;
                 string label = j == 0 ? "BasicMelee" : j == 1 ? "BasicRanged" : attack.ToString();
@@ -425,7 +434,8 @@ public static class KarmaSwordBasicDowncutChecks
                 await Seconds(.15f);
                 var picture = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
                 var art = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + forms[i]);
-                Check(picture.sprite == art.idle, "Wrong combat idle for " + forms[i]);
+                var ready = KarmaArtResource.Frames("SwordWave/Growth/" + forms[i] + "Standing")[1];
+                Check(picture.sprite == ready, "Wrong combat idle for " + forms[i]);
                 float idleScale = Mathf.Abs(picture.transform.lossyScale.x);
                 var drawings = new HashSet<Sprite>();
                 int first = capture;
@@ -460,7 +470,7 @@ public static class KarmaSwordBasicDowncutChecks
                         float ratio = (bool)bladePoints.Invoke(null, points)
                             ? Vector2.Distance((Vector2)points[1], (Vector2)points[3]) / (art.bladeLength * idleScale) : -1;
                         samples.WriteLine(FormattableString.Invariant($"{forms[i]}\t{label}\t{capture}\t{AssetDatabase.GetAssetPath(sprite.texture)}\t{sprite.name}\t{Mathf.Abs(picture.transform.lossyScale.x) / idleScale:F4}\t{ratio:F4}\t{enraged}"));
-                        if (ratio >= 0 && sprite != art.idle)
+                        if (ratio >= 0 && sprite != ready)
                             Check(Mathf.Abs(ratio - 1) < .035f, forms[i] + " " + label + " changed sword length on " + sprite.name + ": " + ratio);
                     }
                     if (!enraged && Time.time >= nextCapture) { Capture(folder); nextCapture += KarmaBootstrap.Step; }
@@ -470,8 +480,8 @@ public static class KarmaSwordBasicDowncutChecks
                 Set(enemy, "timer", float.MaxValue);
                 Check(drawings.Count >= 3, forms[i] + " " + label + " only drew " + drawings.Count + " poses");
                 float settleBy = Time.time + 1.5f;
-                while (picture.sprite != art.idle && Time.time < settleBy) await Frame();
-                Check(picture.sprite == art.idle, forms[i] + " " + label + " ended on " + picture.sprite.name);
+                while (picture.sprite != ready && Time.time < settleBy) await Frame();
+                Check(picture.sprite == ready, forms[i] + " " + label + " ended on " + picture.sprite.name);
                 if (!enraged) Capture(folder);
                 results.Add("PASS " + forms[i] + " " + label + " enraged=" + enraged + " poses=" + drawings.Count + " captures=" + first + ".." + capture);
                 samples.Flush();

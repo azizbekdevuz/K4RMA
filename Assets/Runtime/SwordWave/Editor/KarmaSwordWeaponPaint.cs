@@ -57,7 +57,7 @@ namespace KarmaPrototype.EditorTools
             return drawings.TryGetValue(key, out var result) ? result : null;
         }
 
-        static Color32[] steel, guard, terminal, wrap;
+        static Color32[] steel, straightSteel, guard, terminal, wrap;
         static long brushStamp;
         const int SteelWidth = 394, SteelHeight = 20;
         internal const float SteelAspect = (float)SteelHeight / SteelWidth;
@@ -87,7 +87,11 @@ namespace KarmaPrototype.EditorTools
                 return output;
             }
             var source = Read(BladeSheet);
-            try { steel = Crop(source, 1356, source.height - 232, SteelWidth, SteelHeight); }
+            try
+            {
+                steel = Crop(source, 1356, source.height - 232, SteelWidth, SteelHeight);
+                straightSteel = CentreSteelPoint(steel);
+            }
             finally { UnityEngine.Object.DestroyImmediate(source); }
             source = Read(FittingsSheet);
             try
@@ -116,6 +120,34 @@ namespace KarmaPrototype.EditorTools
             try { wrap = Crop(source, 351, 390, 36, 37); }
             finally { UnityEngine.Object.DestroyImmediate(source); }
             brushStamp = stamp;
+        }
+
+        // Recenter each column of the upswept point, retaining its painted width and bevel.
+        static Color32[] CentreSteelPoint(Color32[] brush)
+        {
+            var result = (Color32[])brush.Clone();
+            for (int x = (int)(SteelWidth * .68f); x < SteelWidth; x++)
+            {
+                float weight = 0, moment = 0;
+                for (int y = 0; y < SteelHeight; y++)
+                {
+                    byte alpha = brush[y * SteelWidth + x].a;
+                    if (alpha < 16) continue;
+                    moment += y * alpha;
+                    weight += alpha;
+                }
+                if (weight == 0) continue;
+                float offset = moment / weight - (SteelHeight - 1) * .5f;
+                for (int y = 0; y < SteelHeight; y++)
+                {
+                    float row = y + offset;
+                    var color = Sample(brush, SteelWidth, SteelHeight, (x + .5f) / SteelWidth, (row + .5f) / SteelHeight);
+                    float coverage = Mathf.Clamp01(1 + Mathf.Min(row, SteelHeight - 1 - row));
+                    color.a = (byte)Mathf.RoundToInt(color.a * coverage);
+                    result[y * SteelWidth + x] = color;
+                }
+            }
+            return result;
         }
 
         static Color32 Sample(Color32[] brush, int w, int h, float u, float v)
@@ -157,6 +189,39 @@ namespace KarmaPrototype.EditorTools
         internal static Color32 SteelOver(Color32 background, float along, float across) =>
             Over(Sample(steel, SteelWidth, SteelHeight, along, across), background);
 
+        static bool IsRainAscent(string key, string name) =>
+            key == "Rain/SW05" && name is ("SwordRain_03" or "SwordRain_04");
+
+        // The raised glove and pommel in these two drawings point below the steel.
+        // Pivot the grip at the collar, easing the rotation out across the wrist.
+        static void AlignRainGrip(Texture2D texture, Color32[] pixels, RectInt cell, Drawing pose, string name)
+        {
+            Vector2 heel = pose.path[0], tip = pose.path[pose.path.Length - 1];
+            Vector2 pommel = name == "SwordRain_03" ? new(187, 150) : new(198, 139);
+            Vector2 back = (heel - tip).normalized;
+            float angle = Vector2.SignedAngle(back, pommel - heel) * Mathf.Deg2Rad;
+            float gripLength = Vector2.Distance(pommel, heel);
+            float radius = gripLength + 11;
+            float density = cell.width / 512f;
+            for (int y = Mathf.Max(0, Mathf.FloorToInt((heel.y - radius) * density));
+                 y < Mathf.Min(cell.height, (heel.y + radius) * density); y++)
+            for (int x = Mathf.Max(0, Mathf.FloorToInt((heel.x - radius) * density));
+                 x < Mathf.Min(cell.width, (heel.x + radius) * density); x++)
+            {
+                Vector2 offset = new Vector2(x + .5f, y + .5f) / density - heel;
+                float along = Vector2.Dot(offset, back);
+                float side = Mathf.Abs(offset.x * back.y - offset.y * back.x);
+                float weight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-2, 6, along))
+                    * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(34, 13, side))
+                    * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(radius, gripLength + 6, offset.magnitude));
+                if (weight <= 0) continue;
+                float sin = Mathf.Sin(angle * weight), cos = Mathf.Cos(angle * weight);
+                Vector2 source = heel + new Vector2(cos * offset.x - sin * offset.y, sin * offset.x + cos * offset.y);
+                pixels[(cell.yMax - 1 - y) * texture.width + cell.xMin + x] = texture.GetPixelBilinear(
+                    (cell.xMin + source.x * density) / texture.width, (cell.yMax - source.y * density) / texture.height);
+            }
+        }
+
         internal static void Apply(Texture2D texture, TextureImporter importer, string key, bool includeSteel = true)
         {
             var sheet = Sheet(key);
@@ -178,6 +243,7 @@ namespace KarmaPrototype.EditorTools
                     var r = sprite.rect;
                     int x = Mathf.RoundToInt(r.xMin * texture.width / w), y = Mathf.RoundToInt(r.yMin * texture.height / h);
                     var area = new RectInt(x, y, Mathf.RoundToInt(r.xMax * texture.width / w) - x, Mathf.RoundToInt(r.yMax * texture.height / h) - y);
+                    if (IsRainAscent(key, sprite.name)) AlignRainGrip(texture, pixels, area, pose, sprite.name);
                     Paint(pixels, texture.width, area, key, sprite.name, pose, includeSteel);
                 }
             }
@@ -193,6 +259,7 @@ namespace KarmaPrototype.EditorTools
             var path = Array.ConvertAll(pose.path, p => Vector2.Scale(p, scale));
             Vector2 heel = path[0], tip = path[path.Length - 1];
             bool baked = pose.halfWidth > 0;
+            var blade = IsRainAscent(key, name) ? straightSteel : steel;
             // The rehearsal renderer already carries a rigid blade which must follow
             // the pommel as the actor falls. Stamp its fittings on that same axis.
             string motion = key.Substring(key.IndexOf('/') + 1);
@@ -241,7 +308,7 @@ namespace KarmaPrototype.EditorTools
                             color = Original(center + across * ((delta < 0 ? -1 : 1) * (clear + 1.6f)));
                         float width = length * SteelHeight / SteelWidth;
                         if (includeSteel && along < length && Mathf.Abs(side) < width * .5f)
-                            color = SteelOver(color, along / length, side / width + .5f);
+                            color = Over(Sample(blade, SteelWidth, SteelHeight, along / length, side / width + .5f), color);
                     }
                     // A few of the painted hilts have a much larger brass disk. Restore
                     // its outer lip from the adjacent background or garment before seating

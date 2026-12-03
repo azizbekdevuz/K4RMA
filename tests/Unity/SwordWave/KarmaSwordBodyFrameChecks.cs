@@ -91,10 +91,35 @@ public static class KarmaSwordBodyFrameChecks
     public static void CheckCastShield(Texture2D texture, string form)
         => CheckCastShield(ReadPixels(texture), texture.width, form);
 
-    // Restrict the top edge to the helmet so tall feathers and hand equipment are excluded.
-    public static void CheckRainCoat(Sprite[] frames)
+    public static void CheckRainAppearance(Sprite[] frames)
     {
         var pixels = ReadPixels(frames[0].texture);
+        CheckRainArmourPaint(frames, pixels);
+        foreach (string name in new[] { "SwordRain_03", "SwordRain_04" })
+        {
+            var sprite = frames.Single(f => f.name == name);
+            var (heel, tip) = KarmaPrototype.EditorTools.KarmaSwordWeaponPaint.PaintedBlade("Rain/SW05", name);
+            Rect cell = sprite.rect;
+            float scale = cell.width / 512f;
+            // The exposed pommel, blade root and point share the same centre line.
+            foreach (float fraction in new[] { -.23f, .08f, .2f, .8f, .87f, .94f })
+            {
+                int x = Mathf.FloorToInt(Mathf.LerpUnclamped(heel.x, tip.x, fraction) * scale);
+                float u = ((x + .5f) / scale - heel.x) / (tip.x - heel.x);
+                float centre = Mathf.LerpUnclamped(heel.y, tip.y, u) * scale;
+                int top = int.MaxValue, bottom = -1;
+                for (int y = Mathf.Max(0, Mathf.FloorToInt(centre - 9 * scale));
+                     y < Mathf.Min(cell.height, centre + 9 * scale); y++)
+                {
+                    int row = ((int)cell.yMax - 1 - y) * sprite.texture.width + (int)cell.xMin;
+                    if (pixels[row + x].a < 128) continue;
+                    top = Mathf.Min(top, y);
+                    bottom = y;
+                }
+                if (bottom < 0 || Mathf.Abs((top + bottom + 1) * .5f - centre) > 1.25f)
+                    throw new InvalidOperationException($"{sprite.name} at {fraction:P0}: edges {top}..{bottom}, expected centre {centre:F1}");
+            }
+        }
         // Measure the exposed dark hem between the boots, relative to the
         // belt and floor of each pose. A short coat changes this by ~0.12.
         float Hem(Sprite sprite, int centre, int belt)
@@ -123,6 +148,89 @@ public static class KarmaSwordBodyFrameChecks
             float ratio = Hem(frames[frame], centre, belt);
             if (Mathf.Abs(ratio - raised) > .035f)
                 throw new InvalidOperationException($"{frames[frame].name} coat covers {ratio:P1} of the leg; raised pose {raised:P1}");
+        }
+    }
+
+    // Compare the painted shield and ankle joint at equivalent points on the
+    // overhead drawing. A palette median alone cannot detect a swapped armour plate.
+    static void CheckRainArmourPaint(Sprite[] frames, Color32[] pixels)
+    {
+        Sprite raised = frames.Single(f => f.name == "SwordRain_06");
+        Color32 Sample(Sprite frame, Vector2 point)
+        {
+            var rect = frame.rect;
+            int x = (int)rect.xMin + Mathf.FloorToInt(point.x * rect.width / 512);
+            int y = (int)rect.yMax - 1 - Mathf.FloorToInt(point.y * rect.height / 512);
+            return pixels[y * frame.texture.width + x];
+        }
+        int Difference(Color32 a, Color32 b) =>
+            Math.Abs(a.r - b.r) + Math.Abs(a.g - b.g) + Math.Abs(a.b - b.b);
+
+        var poses = new (string name, Vector2 shield, Vector2 across, Vector2 along, Rect shin)[] {
+            ("SwordRain_05", new(359,218), new(-27,12), new(-26,-64), default),
+            ("SwordRain_07", new(290,192), new(-27,10), new(-22,-64), new(119,365,26,24)),
+            ("SwordRain_08", new(312,199), new(-28,15), new(-28,-62), new(144,363,23,24)),
+            ("SwordRain_09", new(312,201), new(-27,14), new(-32,-63), new(145,364,23,23)),
+            ("SwordRain_10", new(330,208), new(-29,12), new(-22,-58), new(154,364,25,23)),
+            ("SwordRain_14", new(369,204), new(-25,11), new(-28,-64), new(198,359,25,23))
+        };
+        var gold = MaterialMedian(pixels, raised.texture.width, raised.rect, true);
+        foreach (var pose in poses)
+        {
+            Sprite frame = frames.Single(f => f.name == pose.name);
+            float shield = 0, shin = 0;
+            for (int y = 0; y < 12; y++)
+            for (int x = 0; x < 12; x++)
+            {
+                Vector2 t = new((x + .5f) / 12, (y + .5f) / 12);
+                float u = Mathf.Lerp(-.6f, .6f, t.x), v = Mathf.Lerp(-.7f, -.05f, t.y);
+                shield += Difference(Sample(raised, new Vector2(403,283) + u * new Vector2(-30,12) + v * new Vector2(-28,-70)),
+                    Sample(frame, pose.shield + u * pose.across + v * pose.along));
+                if (pose.shin.width > 0)
+                    shin += Difference(Sample(raised, Rect.NormalizedToPoint(new Rect(211,428,25,23), t)),
+                        Sample(frame, Rect.NormalizedToPoint(pose.shin, t)));
+            }
+            var colour = MaterialMedian(pixels, frame.texture.width, frame.rect, true);
+            if (shield / 432 > 11 || shin / 432 > 20 || Difference(colour, gold) > 12)
+                throw new InvalidOperationException($"{frame.name} armour mismatch. Shield {shield/432:F1}, greave {shin/432:F1}, brass {colour} vs {gold}");
+        }
+    }
+
+    // Measure the imported silhouette in two separate bands. A helmet-only fix can
+    // otherwise pass while the breastplate still expands on the same drawing.
+    [MenuItem("K4RMA/검기형/검사/기본형·상승 계승형 발사 상체")]
+    public static void CheckUnshieldedCastArmour()
+    {
+        foreach (string form in new[] { "Wave", "WaveRise" })
+        {
+            bool rise = form == "WaveRise";
+            var volley = KarmaArtResource.Frames("SwordWave/Volley/" + form).Single(s => s.name == "SW01_00");
+            var cast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + form).poses
+                .Single(s => s.name == (rise ? "SW02Downcut_05" : "SW02Downcut_01"));
+            Check(volley, rise ? new(433,131) : new(417,125), rise ? 680 : 640,
+                rise ? 2703 : 2863, rise ? 6277 : 5610);
+            Check(cast, rise ? new(258,125) : new(123,139), rise ? 512 : 440,
+                rise ? 2333 : 2649, rise ? 7106 : 5451);
+        }
+        Debug.Log("PASS: Wave and WaveRise imported helmet and breastplate silhouettes");
+
+        static void Check(Sprite sprite, Vector2 centre, int sourceWidth, int helmet, int chest)
+        {
+            var rect = sprite.rect;
+            float density = rect.width / sourceWidth;
+            var pixels = ReadPixels(sprite.texture);
+            void Band(int radius, int top, int bottom, int expected)
+            {
+                int count = 0;
+                for (int y = Mathf.RoundToInt((centre.y + top) * density); y < Mathf.RoundToInt((centre.y + bottom) * density); y++)
+                for (int x = Mathf.RoundToInt((centre.x - radius) * density); x < Mathf.RoundToInt((centre.x + radius) * density); x++)
+                    if (pixels[((int)rect.yMax - 1 - y) * sprite.texture.width + (int)rect.x + x].a >= 128) count++;
+                float coverage = count / (density * density);
+                if (Mathf.Abs(coverage / expected - 1) > .03f)
+                    throw new InvalidOperationException($"{sprite.name}: armour band {top}..{bottom} covers {coverage:F0} pixels, expected {expected}");
+            }
+            Band(40, -55, 14, helmet);
+            Band(95, 34, 92, chest);
         }
     }
 

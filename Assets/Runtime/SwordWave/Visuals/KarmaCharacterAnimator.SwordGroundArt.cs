@@ -108,13 +108,6 @@ namespace KarmaPrototype
                 picture.sprite = displaySprite = risePreviousIdle;
                 RegisterSwordAppearance();
             }
-            else if (beat == KarmaGuardianGrowth.Beat.Adapt)
-            {
-                // Demonstrate the acquired technique with its actual body, hand sockets and rigid blade.
-                int frame = tick < 2 ? tick : tick < 5 ? tick + 4 : tick < 8 ? 2 : tick == 8 ? 3 : tick < 15 ? 4 : 5;
-                ShowSwordGroundDrawing(frame);
-                picture.transform.localPosition = pictureHome;
-            }
             else if (beat == KarmaGuardianGrowth.Beat.Imitate)
             {
                 // The strip opens on the learner's combat idle and keeps its planted foot pivot.
@@ -122,16 +115,6 @@ namespace KarmaPrototype
                 picture.sprite = displaySprite = riseImitation[Mathf.Min(tick, riseImitation.Length - 1)];
                 RegisterSwordAppearance();
                 picture.transform.localPosition = pictureHome;
-            }
-            else if (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon")
-            {
-                // GrowthKeyPose selected the original Wave drawing with the hand above the blade.
-                // Both single sprites are foot-pivoted; use the learner's combat size for the hold.
-                displaySprite = picture.sprite;
-                RegisterSwordAppearance();
-                float bodyHeight = displaySprite.rect.height * (1230f / 1333) / displaySprite.pixelsPerUnit;
-                picture.transform.localScale = pictureScale * (SwordStandingHeight(previousMotionForm) / bodyHeight);
-                PlantSwordGrowthSole(1287f / 1333);
             }
             else if (beat == KarmaGuardianGrowth.Beat.Stagger || beat == KarmaGuardianGrowth.Beat.Falter)
                 RegisterSwordGrowthFall(beat);

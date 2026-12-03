@@ -545,16 +545,7 @@ public static class KarmaGrowthChecks
             if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Stagger) staggers.Add(growth.CurrentAttempt);
             if (stage == 2 && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Falter)
                 sawFailedPose |= body.sprite.name == "GrowthFalter_02";
-            if (swordGuard && growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect)
-            {
-                Check(body.sprite.name is "GrowthFalter_02" or "GrowthFalter_01" or "GuardImitation_Observe",
-                    "Guard rises from the failed rehearsal into its planted stance");
-                inspectedWeapon |= body.sprite.name == "GuardImitation_Observe";
-                if (body.sprite.name == "GuardImitation_Observe")
-                    Check(Quaternion.Angle(body.transform.localRotation, Quaternion.identity) < 0.1f,
-                        "Standing guard keeps both boots planted before the form change");
-            }
-            else if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
+            if (growth.CurrentBeat == KarmaGuardianGrowth.Beat.Inspect && guardianArt.CurrentPose == "Growth/InspectWeapon")
             {
                 string path = AssetDatabase.GetAssetPath(body.sprite);
                 string owner = previousForm == "Wave" ? "SwordWave" : previousForm == "Ward" ? "Guard" : "RisingSlash";

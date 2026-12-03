@@ -9,7 +9,7 @@ namespace KarmaPrototype
         Sprite[] shieldRaiseFrames;
         Sprite[] guardImitation;
         int guardDrawing, guardAttempt;
-        float guardAttemptStarted, guardLastFalter;
+        float guardAttemptStarted;
         LineRenderer shieldRim;
         SpriteRenderer shieldMantlePlate, shieldMantleCloth;
         int shieldRaiseFrame, shieldCounterStart, rimDrawing = -1;
@@ -170,30 +170,6 @@ namespace KarmaPrototype
         };
 
         Sprite[] GuardImitation => guardImitation ??= KarmaArtResource.Frames("SwordWave/WaveGuardImitation");
-        static readonly Vector2[] FalterBladePixels = { new(186, 563), new(156, 572), new(164, 648) };
-        int GuardRecoveryFrame(KarmaGuardianGrowth growth)
-        {
-            int tick = Mathf.FloorToInt((growth.Age - guardLastFalter) * KarmaBootstrap.FramesPerSecond);
-            return tick < 8 ? 2 : tick < 15 ? 1 : -1;
-        }
-
-        internal Vector2 SwordGuardRecoveryAnchor(KarmaGuardianGrowth growth)
-        {
-            int frame = GuardRecoveryFrame(growth);
-            if (frame < 0)
-            {
-                var standing = GuardImitation[0];
-                KarmaSwordGrowthSteel.TryMount(standing.name, out var steel, out var cell);
-                var grip = ShieldLocalPoint(standing, Vector2.Scale(steel.Grip, standing.rect.size / cell));
-                return ((Vector2)pictureHome + Vector2.Scale(grip, pictureScale)) * KarmaSpace.GuardianArtScale;
-            }
-            var sprite = motionArt.Frames(previousMotionForm, "GrowthFalter")[frame];
-            var contacts = FalterContacts[frame];
-            Vector2 blade = ShieldLocalPoint(sprite, FalterBladePixels[frame]);
-            blade.y = (Mathf.Max(contacts.y, contacts.w) - FalterBladePixels[frame].y) / sprite.pixelsPerUnit;
-            return ((Vector2)pictureHome + Vector2.Scale(blade, pictureScale)) * KarmaSpace.GuardianArtScale;
-        }
-
         internal void PresentSwordGuardInheritance(KarmaGuardianGrowth growth)
         {
             if (!growthActive || !SwordCarriesShield) return;
@@ -221,23 +197,8 @@ namespace KarmaPrototype
                     break;
                 case KarmaGuardianGrowth.Beat.Stagger:
                 case KarmaGuardianGrowth.Beat.Falter:
-                    guardLastFalter = growth.Age;
                     RegisterSwordGrowthFall(beat);
                     return;
-                case KarmaGuardianGrowth.Beat.Inspect:
-                    // Rise from the same collapsed drawing as the failed rising-slash rehearsal.
-                    int recovery = GuardRecoveryFrame(growth);
-                    GrowthPose("Idle", true, Vector2.zero);
-                    if (recovery >= 0)
-                    {
-                        ShowGrowthMotion("GrowthFalter", true, recovery * KarmaBootstrap.Step);
-                        RegisterSwordGrowthFall(KarmaGuardianGrowth.Beat.Falter);
-                        return;
-                    }
-                    // The learner has stood back up. Both boots share this pose's
-                    // ground pivot, with the lowered sword clear of the floor.
-                    guardDrawing = 0;
-                    break;
                 default:
                     return;
             }

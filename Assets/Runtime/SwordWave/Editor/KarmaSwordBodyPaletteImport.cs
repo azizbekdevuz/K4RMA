@@ -165,6 +165,64 @@ namespace KarmaPrototype.EditorTools
             new(174,205),new(183,205),new(191,202)
         };
 
+        // Cheek-plate centres in the source cells. Both forms use the same pose names
+        // but the shoulder feathers put their helmets at different positions.
+        static readonly Dictionary<string, (Vector2 wave, Vector2 rise)> castHelmets = new()
+        {
+            ["SW01_00"] = (new(417,125), new(433,131)), ["SW01_01"] = (new(194,112), new(287,139)),
+            ["SW01_02"] = (new(185,114), new(259,139)), ["SW01_03"] = (new(211,115), new(282,137)),
+            ["SW02Downcut_01"] = (new(123,139), new(274,124)), ["SW02Downcut_01b"] = (new(117,145), new(295,123)),
+            ["SW02Downcut_02"] = (new(109,165), new(293,130)), ["SW02Downcut_03"] = (new(110,156), new(300,128)),
+            ["SW02Downcut_03b"] = (new(107,154), new(239,117)), ["SW02Downcut_03c"] = (new(85,160), new(284,156)),
+            ["SW02Downcut_04"] = (new(123,154), new(282,170)), ["SW02Downcut_04b"] = (new(112,155), new(285,157)),
+            ["SW02Downcut_05"] = (new(162,153), new(258,125)), ["SW02Downcut_05b"] = (new(189,155), new(305,138)),
+            ["SW02Downcut_05c"] = (new(208,177), new(307,152)), ["SW02Downcut_06"] = (new(238,177), new(318,154)),
+            ["SW02Downcut_07"] = (new(267,192), new(327,167)), ["SW02Downcut_07b"] = (new(229,178), new(316,155)),
+            ["SW02Downcut_08"] = (new(157,174), new(284,167)), ["SW02Downcut_09"] = (new(137,139), new(308,126))
+        };
+
+        static void FitCastArmour(Texture2D texture, TextureImporter importer, string form, string motion)
+        {
+            var regions = FrameRegions(texture, importer, out var sprites);
+            var pixels = texture.GetPixels32();
+            bool volley = motion == "SW01Cast";
+            // Match the cheek plate and breastplate to Ready at the registered standing height.
+            // The base downcut has a particularly broad faceplate. Keep the vertical crouch.
+            Vector2 fit = volley ? new(.90f, .92f) : form == "Wave" ? new(.84f, .95f) : new(.89f, .94f);
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                string pose = sprites[i].name;
+                if (!castHelmets.TryGetValue(pose, out var helmets)) continue;
+                var cell = regions[i];
+                Vector2 centre = (form == "Wave" ? helmets.wave : helmets.rise) + new Vector2(0, 12);
+                Vector2 density = new(cell.width / sprites[i].rect.width, cell.height / sprites[i].rect.height);
+                var (heel, tip) = KarmaSwordWeaponPaint.PaintedBlade(form + "/" + motion, pose);
+                Vector2 axis = (tip - heel).normalized;
+                // Hold the glove, collar and painted steel fixed to their combat sockets.
+                Vector2 pommel = heel - 54 * axis;
+                float weaponLength = 54 + (volley ? Vector2.Distance(heel, tip) : 4);
+                for (int y = Mathf.Max(0, Mathf.FloorToInt((centre.y - 104) * density.y));
+                     y < Mathf.Min(cell.height, (centre.y + 164) * density.y); y++)
+                for (int x = Mathf.Max(0, Mathf.FloorToInt((centre.x - 154) * density.x));
+                     x < Mathf.Min(cell.width, (centre.x + 154) * density.x); x++)
+                {
+                    Vector2 p = new((x + .5f) / density.x, (y + .5f) / density.y);
+                    Vector2 d = p - centre;
+                    float weight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(154, 66, Mathf.Abs(d.x)))
+                        * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(104, 55, -d.y))
+                        * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(164, 78, d.y));
+                    Vector2 onWeapon = pommel + axis * Mathf.Clamp(Vector2.Dot(p - pommel, axis), 0, weaponLength);
+                    weight *= Mathf.SmoothStep(0, 1, Mathf.InverseLerp(14, 36, Vector2.Distance(p, onWeapon)));
+                    if (weight <= 0) continue;
+                    Vector2 source = Vector2.Scale(p + weight * new Vector2(d.x * (1 / fit.x - 1), d.y * (1 / fit.y - 1)), density);
+                    pixels[(cell.yMax - 1 - y) * texture.width + cell.xMin + x] =
+                        source.x < .5f || source.x > cell.width - .5f || source.y < .5f || source.y > cell.height - .5f
+                        ? default : texture.GetPixelBilinear((cell.xMin + source.x) / texture.width, (cell.yMax - source.y) / texture.height);
+                }
+            }
+            texture.SetPixels32(pixels);
+        }
+
         static string VolleyUnderpainting(string form, string motion) =>
             motion == "SW01Cast" && form is ("WaveWard" or "WaveFinal")
                 ? Root + (form == "WaveWard" ? "Wave" : "WaveRise") + "/SW01Cast.png" : null;
@@ -324,7 +382,7 @@ namespace KarmaPrototype.EditorTools
             string form = SwordForm();
             if (form == null) return;
             string motion = Path.GetFileNameWithoutExtension(assetPath);
-            if (motion == "SW01Cast" || assetPath == RainSheet)
+            if (motion == "SW01Cast" || assetPath == RainSheet || assetPath == BareCast || motion == "SW02Downcut")
                 context.DependsOnSourceAsset("Assets/Runtime/SwordWave/Editor/KarmaSwordBodyPaletteImport.cs");
             string bareVolley = VolleyUnderpainting(form, motion);
             if (bareVolley != null) context.DependsOnSourceAsset(bareVolley);
@@ -359,6 +417,8 @@ namespace KarmaPrototype.EditorTools
             if (assetPath == FinalCast || assetPath == WardCast) MountCastShield(texture, assetPath == WardCast);
             var importer = (TextureImporter)assetImporter;
             if (path != null) GradeTexture(texture, importer, motion, path);
+            if (form is ("Wave" or "WaveRise") && motion is ("SW01Cast" or "SW02Downcut" or "CastDowncut"))
+                FitCastArmour(texture, importer, form, motion);
             if (assetPath == RainSheet) MatchRainTassets(texture, importer);
             string sheet = assetPath == RainSheet ? "Rain/SW05" : form + "/" + motion;
             KarmaSwordWeaponPaint.Apply(texture, importer, sheet);

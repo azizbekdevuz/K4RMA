@@ -218,7 +218,7 @@ public static class KarmaSwordCastRecoveryChecks
         var idle = KarmaArtResource.Frames("SwordWave/Growth/WaveFinalStanding")[1];
         var weapons = picture.GetComponentsInChildren<SpriteRenderer>().Where(r => r != picture).ToArray();
         Check(frames.Length == 13 && frames.Distinct().Count() == 13 && frames.All(f => f.name != "SwordRain_17"), "SW05 sheet or bindings incomplete");
-        if (side == 1 && !enraged) KarmaSwordBodyFrameChecks.CheckRainCoat(frames);
+        if (side == 1 && !enraged) KarmaSwordBodyFrameChecks.CheckRainAppearance(frames);
         var seen = new List<int>();
         int commands = 0;
         float shortestBlade = float.MaxValue, longestBlade = 0;

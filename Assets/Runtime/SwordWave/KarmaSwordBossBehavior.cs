@@ -364,8 +364,8 @@ namespace KarmaPrototype
                     technique = new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaSwordScarRise.BladeDrawing,
                         KarmaGuardianGrowth.Motion.Rise, new Vector2(3.5f, 6), copy: "Rising", realization: "내 검을 솟구치게 한다면…")
-                        { StyleEffect = stage == 3 ? KarmaSwordScarRise.StyleBladePreview : null,
-                          PresentCast = stage == 3 ? owner.animator.PresentMasteryGroundStrike : null };
+                        { StyleEffect = KarmaSwordScarRise.StyleBladePreview,
+                          PresentCast = owner.animator.PresentInheritedGroundStrike };
                 else
                 {
                     bool showBasicShot = stage is 1 or 3;
@@ -395,14 +395,11 @@ namespace KarmaPrototype
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Windup", "Guard", "Windup", KarmaSW05VFX.SwordDrawing, KarmaGuardianGrowth.Motion.Rise, new Vector2(2.8f, 6))
-                { StyleEffect = KarmaSW05VFX.ApplySwordArtwork };
+                { StyleEffect = owner.animator.PrepareSwordRainHints() };
             public override string VictoryPose => "Recovery";
             public override string VictoryLine(int stage) => stage == 1 ? "그 움직임… 이제는 보인다."
                 : stage == 2 ? "네게 배운 힘, 내 검에 익었다." : "내 검이… 너를 넘어섰구나.";
-            public override Sprite GrowthReflection => owner.game.LastPersonalizedEssence == Essence.Guard
-                ? null : KarmaArtResource.First("SwordWave/Growth/Reflection");
-            public override Vector2 GrowthInspectionAnchor => owner.game.LastPersonalizedEssence == Essence.Guard
-                ? owner.animator.SwordGuardRecoveryAnchor(owner.game.GuardianGrowth) : new Vector2(1.4f, 2.8f);
+            public override Sprite GrowthReflection => KarmaArtResource.First("SwordWave/Growth/Reflection");
             protected override bool Eligible(EnemyAttack attack, float distance, bool sight, bool escape)
             {
                 if (ground.Running) return false;

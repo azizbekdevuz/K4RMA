@@ -50,7 +50,7 @@ MonoBehaviour:
     hitShakeStrength: 0.15
     pierceDamageMultiplier: 0.5
     pierceDistance: 8
-    airSlashDamage: 90
+    airSlashDamage: 60
     airSlashDistance: 2.4
     airSlashDuration: 0.12
     airSlashRecovery: 0.16
@@ -64,7 +64,7 @@ MonoBehaviour:
     airSlashMomentumReturn: 0.35
     counterWindow: 0.18
     counterCooldown: 1.1
-    counterDamage: 170
+    counterDamage: 70
     risingDamageMultiplier: 1.25
     risingSpeed: 30
   enemyDamage: 14

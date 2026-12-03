@@ -23,6 +23,8 @@ These versions come from the README and `Packages/manifest.json`; no legal-compl
 | `Assets/Arts/**` | Unknown | Unknown | Unknown | Unknown | Unknown | **Review required** |
 | Fonts/audio/external code | Audit each file | Unknown | Unknown | Unknown | Unknown | **Review required** |
 | AI-generated/assisted assets | Audit creators/tools | Work records needed | Check tool terms | Unknown | Unknown | **Review required** |
+| `Assets/Audio/Progression/{Wave,Rise,Guard}_{Copy,Falter,Omen}.wav` (9 files) | Azizbek supplied generations made with ElevenLabs Sound Effects | Original WAVs supplied 2026-12-01; onsets, levels and fades edited for the game | ElevenLabs terms applicable to the generating account | Unverified | Unverified | Source recorded |
+| `Assets/Arts/Resources/UI/K4RMAStartup.png` | Team-generated with OpenAI ImageGen | Moonlit dojo artwork generated for K4RMA on 2026-11-29 | OpenAI terms applicable to the generating account | Unverified | Unverified | Source recorded |
 
 ## Before adding materials
 

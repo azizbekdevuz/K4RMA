@@ -9,7 +9,7 @@ namespace KarmaPrototype
         Sprite[] shieldRaiseFrames;
         Sprite[] guardImitation;
         int guardDrawing, guardAttempt;
-        float guardAttemptStarted, guardLastFalter;
+        float guardAttemptStarted;
         LineRenderer shieldRim;
         SpriteRenderer shieldMantlePlate, shieldMantleCloth;
         int shieldRaiseFrame, shieldCounterStart, rimDrawing = -1;
@@ -137,16 +137,18 @@ namespace KarmaPrototype
             }
             else
             {
-                // Sample the lift at 12 FPS within the actual warning. The last two
-                // poses belong to shield activation and recovery, even at a faster tempo.
-                int lastBeat = Mathf.Max(1, Mathf.CeilToInt(SwordBodyDuration * KarmaBootstrap.FramesPerSecond) - 1);
-                // A short warning can end between render frames. Sample its nearest
-                // 12 FPS pose so the raised shield is visible before the actual snap.
-                float sampleTime = lastBeat < ShieldSnapFrame ? Time.time - swordBodyAt : SwordBodyAge;
-                int beat = Mathf.RoundToInt(sampleTime * KarmaBootstrap.FramesPerSecond);
-                shieldRaiseFrame = Mathf.RoundToInt((ShieldSnapFrame - 1) * Mathf.Clamp01((float)beat / lastBeat));
+                shieldRaiseFrame = ShieldWindupFrame(Time.time - swordBodyAt, SwordBodyDuration);
             }
             ShowSwordShieldFrame(shieldRaiseFrame);
+        }
+
+        static int ShieldWindupFrame(float elapsed, float windup)
+        {
+            int lastBeat = Mathf.Max(1, Mathf.CeilToInt(windup * KarmaBootstrap.FramesPerSecond) - 1);
+            // A short windup uses the nearest frame so the rim lifts before activation.
+            float sampleTime = lastBeat < ShieldSnapFrame ? elapsed : SwordFrameTime(elapsed);
+            int beat = Mathf.RoundToInt(sampleTime * KarmaBootstrap.FramesPerSecond);
+            return Mathf.RoundToInt((ShieldSnapFrame - 1) * Mathf.Clamp01((float)beat / lastBeat));
         }
 
         static int ShieldRecoveryFrame(int beat) => beat switch { 0 => ShieldSnapFrame, 1 => 8, 2 => 4, 3 => 3, 4 => 1, _ => 0 };
@@ -170,30 +172,6 @@ namespace KarmaPrototype
         };
 
         Sprite[] GuardImitation => guardImitation ??= KarmaArtResource.Frames("SwordWave/WaveGuardImitation");
-        static readonly Vector2[] FalterBladePixels = { new(186, 563), new(156, 572), new(164, 648) };
-        int GuardRecoveryFrame(KarmaGuardianGrowth growth)
-        {
-            int tick = Mathf.FloorToInt((growth.Age - guardLastFalter) * KarmaBootstrap.FramesPerSecond);
-            return tick < 8 ? 2 : tick < 15 ? 1 : -1;
-        }
-
-        internal Vector2 SwordGuardRecoveryAnchor(KarmaGuardianGrowth growth)
-        {
-            int frame = GuardRecoveryFrame(growth);
-            if (frame < 0)
-            {
-                var standing = GuardImitation[0];
-                KarmaSwordGrowthSteel.TryMount(standing.name, out var steel, out var cell);
-                var grip = ShieldLocalPoint(standing, Vector2.Scale(steel.Grip, standing.rect.size / cell));
-                return ((Vector2)pictureHome + Vector2.Scale(grip, pictureScale)) * KarmaSpace.GuardianArtScale;
-            }
-            var sprite = motionArt.Frames(previousMotionForm, "GrowthFalter")[frame];
-            var contacts = FalterContacts[frame];
-            Vector2 blade = ShieldLocalPoint(sprite, FalterBladePixels[frame]);
-            blade.y = (Mathf.Max(contacts.y, contacts.w) - FalterBladePixels[frame].y) / sprite.pixelsPerUnit;
-            return ((Vector2)pictureHome + Vector2.Scale(blade, pictureScale)) * KarmaSpace.GuardianArtScale;
-        }
-
         internal void PresentSwordGuardInheritance(KarmaGuardianGrowth growth)
         {
             if (!growthActive || !SwordCarriesShield) return;
@@ -221,23 +199,8 @@ namespace KarmaPrototype
                     break;
                 case KarmaGuardianGrowth.Beat.Stagger:
                 case KarmaGuardianGrowth.Beat.Falter:
-                    guardLastFalter = growth.Age;
                     RegisterSwordGrowthFall(beat);
                     return;
-                case KarmaGuardianGrowth.Beat.Inspect:
-                    // Rise from the same collapsed drawing as the failed rising-slash rehearsal.
-                    int recovery = GuardRecoveryFrame(growth);
-                    GrowthPose("Idle", true, Vector2.zero);
-                    if (recovery >= 0)
-                    {
-                        ShowGrowthMotion("GrowthFalter", true, recovery * KarmaBootstrap.Step);
-                        RegisterSwordGrowthFall(KarmaGuardianGrowth.Beat.Falter);
-                        return;
-                    }
-                    // The learner has stood back up. Both boots share this pose's
-                    // ground pivot, with the lowered sword clear of the floor.
-                    guardDrawing = 0;
-                    break;
                 default:
                     return;
             }

@@ -9,6 +9,8 @@ namespace KarmaPrototype
         {
             public SW04Pattern(KarmaEnemy owner, SwordBossBehavior sword) : base(owner, sword) { }
             public bool Guarding;
+            public float WindupSeconds => owner.Warning(0.7f);
+            public float FormationRecoverySeconds => RecoverySeconds(0.45f);
             float swordGuardUntil, nextGuardResponse;
             bool guardResponsePending, guardResponseRunning;
             Transform swordGuardRoot;
@@ -38,7 +40,7 @@ namespace KarmaPrototype
                 if (swordGuardRoot != null) yield break;
                 owner.state = ActionState.Telegraph;
                 owner.animator.PlayWavePhase("Windup");
-                float warning = owner.Warning(0.7f);
+                float warning = WindupSeconds;
                 owner.animator.PrepareSwordShieldRaise(warning);
                 if (owner.game.IsCombat && owner.Alive) KarmaAudio.Play(KarmaSfxId.SwEnergyCharge, warning, owner);
                 yield return owner.Wait(warning);
@@ -66,7 +68,7 @@ namespace KarmaPrototype
                 swordGuardRoutine = owner.StartCoroutine(MaintainSwordGuard(blades));
                 // Only formation occupies the action slot. The buff, aim warnings
                 // and counter projectiles own a separate lifetime and object root.
-                yield return owner.Recovery(0.45f);
+                yield return owner.Recovery(FormationRecoverySeconds, scaleDuration: false);
             }
             IEnumerator MaintainSwordGuard(SpriteRenderer[] blades)
             {

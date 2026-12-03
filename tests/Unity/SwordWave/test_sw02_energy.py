@@ -375,7 +375,7 @@ class ClipProbe {
         self.assertIn("yield return TrackWarning(marker, warning)", sw02)
         self.assertNotIn("sword.ChargeDash(", sw02)
         self.assertIn("RefreshAim(marker, out _, out _, out _)", sw02)
-        self.assertIn("Settings.aimedDamageMultiplier", sw02)
+        self.assertIn("sword.AimedDamageMultiplier", sw02)
         sw01 = (ROOT / "Assets/Runtime/SwordWave/Patterns/SwordWaveVolley.cs").read_text(encoding="utf-8-sig")
         self.assertIn("Mathf.Max(KarmaSpace.Scale, owner.Tuning.sword.swordSpeed * 1.3f)", sw01)
         self.assertIn("owner.Warning(0.65f) : Mathf.Max(0.42f, 0.54f * owner.Tempo)", sw01)
@@ -887,8 +887,7 @@ class Marker {public Node gameObject=new Node();public object transform=new obje
 class Visual {public bool flipX=false;}
 class Shot {public Node gameObject=new Node();public Visual Visual=new Visual();public KarmaAttackContact contact;public float at,life,damage;public Vector2 center;}
 class Animator {public void BeginBasicLink(float t){}public List<int> strikes=new List<int>();public void PrepareBasicAttack(float t,bool melee){}public void PlayPose(string p,float t){}public void BeginBasicRelease(float t,int strike){strikes.Add(strike);}}
-class Sword {public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
-class SettingsData {public float basicDamageMultiplier=1;}
+class Sword {public float BasicDamageMultiplier=1;public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
 class Config {public float hitInvulnerability=.7f;}
 class Game {public Config Config=new Config();}
 class Owner {
@@ -905,7 +904,7 @@ static class KarmaSwordAttackPolish{public static void Warning(Marker m){}public
 static class KarmaSwordBasicPresentation{public static void MeleeWarning(object g,Owner o,Marker t,Vector2 z,float w,int s=0){}}
 static class Mathf {public static float Min(float a,float b){return Math.Min(a,b);}public static float Max(float a,float b){return Math.Max(a,b);}public static float Ceil(float v){return (float)Math.Ceiling(v);}}
 public class BasicProbe {
- Owner owner=new Owner();Sword sword=new Sword();SettingsData Settings=new SettingsData();
+ Owner owner=new Owner();Sword sword=new Sword();
  static void Destroy(object o){}
  IEnumerator Melee() MELEE
  static void Check(bool v,string message){if(!v)throw new Exception(message);}
@@ -1018,12 +1017,11 @@ class Shot{public Visual Visual=new Visual();public Node gameObject=new Node();p
  }
  public void Advance(float duration){float start=clock,end=start+duration;for(int i=0;i<25;i++)Tick(start+duration*i/25);Tick(end-.00001f);clock=Time.time=end;}
 }
-class Sword{public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
-class SettingsData{public float basicDamageMultiplier=.5f;}
+class Sword{public float BasicDamageMultiplier=.5f;public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
 static class KarmaSwordAttackPolish{public static void Warning(Marker m){}public static void Projectile(Game g,Owner o,Shot s,Vector2 v,Vector2 z){}}
 static class KarmaSwordBasicPresentation{public static void MeleeWarning(Game g,Owner o,Marker n,Vector2 z,float t,int s=0){}}
 public class HealthProbe{
- Owner owner=new Owner();Sword sword=new Sword();SettingsData Settings=new SettingsData();static void Destroy(object o){}
+ Owner owner=new Owner();Sword sword=new Sword();static void Destroy(object o){}
  MELEE
  void Drive(IEnumerator e){while(owner.Active&&e.MoveNext()){var nested=e.Current as IEnumerator;if(nested!=null)Drive(nested);else if(e.Current is float)owner.Advance((float)e.Current);}}
  static void Check(bool v,string m){if(!v)throw new Exception(m);}

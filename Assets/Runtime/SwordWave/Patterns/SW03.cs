@@ -12,6 +12,9 @@ namespace KarmaPrototype
             int? seedOverride;
             float[] previousPlacement;
             bool swordPlanted;
+            public float WindupSeconds => Mathf.Max(KarmaSwordScarPlanner.MinimumWarning, owner.Warning(Settings.scarWarningSeconds));
+            public float BladeActiveSeconds => Mathf.Clamp(Settings.scarActiveSeconds, 0.25f, 0.8f);
+            public const float PlantAndRecoverySeconds = KarmaCharacterAnimator.SwordGroundPlantSeconds + KarmaBootstrap.Step;
             public int Seed { get; private set; }
             public KarmaSwordScarPlanner.Plan CurrentPlan { get; private set; }
             public bool Running { get { return groundRoot != null && groundRoot.gameObject.activeSelf; } }
@@ -49,17 +52,12 @@ namespace KarmaPrototype
                 // retain their independent clock, then mobile evasion resumes.
                 while (Running && owner.Active && !swordPlanted) yield return null;
                 if (swordPlanted && owner.Active)
-                    yield return owner.Wait(KarmaCharacterAnimator.SwordGroundPlantSeconds + KarmaBootstrap.Step);
+                    yield return owner.Wait(PlantAndRecoverySeconds);
             }
             IEnumerator RunGround()
             {
                 try { yield return ExecuteSequence(); }
                 finally { ClearGround(); }
-            }
-            float RecoverySeconds(float seconds)
-            {
-                return Mathf.Max(0.38f, seconds * Mathf.Clamp(owner.Tuning.recoveryMultiplier, 0.4f, 2)
-                    * owner.Tempo * sword.Balance.recoveryScale);
             }
             void ClearRound()
             {
@@ -104,7 +102,7 @@ namespace KarmaPrototype
             }
             IEnumerator ExecuteSequence()
             {
-                float windup = Mathf.Max(KarmaSwordScarPlanner.MinimumWarning, owner.Warning(Settings.scarWarningSeconds));
+                float windup = WindupSeconds;
                 owner.animator.BeginSwordGroundStrike(windup);
                 float raised = 0;
                 while (raised < windup)
@@ -129,7 +127,7 @@ namespace KarmaPrototype
                 if (seedOverride.HasValue) previousPlacement = null;
                 var random = new System.Random(Seed);
                 var size = new Vector2(ScarSize.x / 2, ScarSize.y);
-                float active = Mathf.Clamp(Settings.scarActiveSeconds, 0.25f, 0.8f);
+                float active = BladeActiveSeconds;
                 float previousSafe = float.NaN;
                 for (int round = 0; round < KarmaSwordScarPlanner.Rounds && owner.Active; round++)
                 {
@@ -144,7 +142,7 @@ namespace KarmaPrototype
                     var body = sword.SwordPlayerBounds;
                     var playerBody = owner.game.Player.GetComponent<Rigidbody2D>();
                     float velocity = playerBody != null ? playerBody.linearVelocity.x : 0;
-                    float warning = Mathf.Max(KarmaSwordScarPlanner.MinimumWarning, owner.Warning(Settings.scarWarningSeconds));
+                    float warning = WindupSeconds;
                     if (!KarmaSwordScarPlanner.TryPlan(random, KarmaStage.ArenaLeft, KarmaStage.ArenaRight, size.x,
                         KarmaSwordScarRise.VisualSize(size).x, body.center.x, body.extents.x, velocity,
                         Mathf.Max(0, owner.game.Config.moveSpeed) * 0.8f, warning, previousSafe, ClearEscapePath, out var plan, previousPlacement))

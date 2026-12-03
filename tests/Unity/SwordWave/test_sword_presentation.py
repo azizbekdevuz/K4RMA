@@ -225,7 +225,7 @@ public static class ContactProbe {
         movement = (SWORD / "KarmaSwordBossMovement.cs").read_text(encoding="utf-8-sig")
         retreat = method(movement, "bool RetreatSword(").split("                    if (!ChooseRetreat", 1)[0]
         retreat = retreat.replace("RetreatSword", "RetreatOpportunity") + "return true; } return false; }"
-        hold = "                    if (chargeRemaining < 0 && !behavior.EvasionOnly && !pressure && behavior.CloseBasicReady\n                        && SwordRetreatClearance(-1, 6) >= 6 && SwordRetreatClearance(1, 6) >= 6) return false;\n"
+        hold = "                    if (chargeRemaining < 0 && !behavior.EvasionOnly && (!pressure || behavior.BaseForm) && behavior.CloseBasicReady\n                        && SwordRetreatClearance(-1, 6) >= 6 && SwordRetreatClearance(1, 6) >= 6) return false;\n"
         self.assertIn(hold, retreat)
         before_retreat = retreat.replace(hold, "").replace("RetreatOpportunity", "BeforeRetreat")
         close_ready = source.split("public bool CloseBasicReady =>", 1)[1].split(";", 1)[0]
@@ -255,7 +255,8 @@ class SettingsData{VALUES public int swordSkillsBetweenBasics=1;public Weights W
 class Movement{public void OnSelected(){}public void OnCompleted(){}}
 public class SelectionProbe{
  Owner owner=new Owner();Ground ground=new Ground();Counter counter=new Counter();Ultimate ultimate=new Ultimate();SettingsData Settings=new SettingsData();Movement movement=new Movement();
- bool swordBasicDue=true,basicAfterRetreat=false,skillAfterRetreat=false,BasicMeleeSelected=true;float nextSwordBasic;int consecutiveBasics,swordSkillsSinceBasic,attacksSinceGround;
+ bool swordBasicDue=true,basicAfterRetreat=false,skillAfterRetreat=false,BasicMeleeSelected=true;float nextSwordBasic;int consecutiveBasics,swordSkillsSinceBasic,skillsSinceGround;
+ const int BaseSkillsBetweenBasics=4;bool BaseForm=false;bool WantsBasicBackstep{get{return BaseForm && swordBasicDue && BasicMeleeSelected && Settings.Weights.swBasicWeight>0;}}
  SelectionProbe behavior{get{return this;}}public bool CloseBasicReady{get{return CLOSE;}}
  public float BasicMeleeRange=6.6f,BasicWaveRange=10;public bool EvasionOnly{get{return ground.Running;}}
  float swordRetreatRemaining=0,swordPressureTarget=0,nextSwordRetreat=0;bool swordPressurePending=false,swordAttackedSinceRetreat=false;
@@ -300,8 +301,9 @@ public class SelectionProbe{
  Console.WriteLine("aggregate melee "+before+" -> "+after);Check(after>before*1.05f,"close-frequency increase before retreat gating");
  var p=new SelectionProbe();EnemyAttack next;p.ground.Running=true;Check(!p.TrySelectSwordAttack(4,true,true,out next),"no basics during SW03");
  p.ground.Running=false;p.owner.attacks.Add(EnemyAttack.SW05);p.ultimate.ThresholdPending=true;Check(p.TrySelectSwordAttack(4,true,true,out next)&&next==EnemyAttack.SW05,"SW05 priority");
- p.owner.selected=EnemyAttack.SW03;p.OnSelected();Check(p.attacksSinceGround==0,"ground selection resets starvation count");
- for(int i=0;i<4;i++){p.owner.selected=EnemyAttack.SW02;p.OnSelected();Check(p.attacksSinceGround==Math.Min(3,i+1),"ordinary attacks accumulate capped starvation count");}
+ p.skillsSinceGround=4;p.owner.selected=EnemyAttack.SW03;p.OnSelected();p.OnCompleted();Check(p.skillsSinceGround==0,"ground cast resets interval");
+ p.owner.selected=EnemyAttack.SWBasic;p.OnSelected();p.OnCompleted();Check(p.skillsSinceGround==0,"basics do not count as skills");
+ for(int i=0;i<5;i++){p.owner.selected=EnemyAttack.SW02;p.OnSelected();Check(p.skillsSinceGround==Math.Min(4,i),"selection alone cannot advance interval");p.OnCompleted();Check(p.skillsSinceGround==Math.Min(4,i+1),"completed skills advance interval");}
  p.ultimate.ThresholdPending=false;p.skillAfterRetreat=true;p.owner.previous=EnemyAttack.SWBasic;Check(p.TrySelectSwordAttack(4,true,true,out next)&&next==EnemyAttack.SW02,"skill follow-up survives");
  var oneBefore=Sim(false,7);var oneAfter=Sim(true,7);
  Console.WriteLine("120s seed7 melee "+oneBefore[0]+" -> "+oneAfter[0]+"; skills "+oneBefore[1]+" -> "+oneAfter[1]+"; 20-seed mean melee "+before/20f+" -> "+after/20f);
@@ -338,7 +340,7 @@ class SettingsData{public Weights Weights=new Weights();}
 class Base{protected virtual bool Eligible(EnemyAttack attack,float distance,bool sight,bool escape){return true;}}
 class ScarSelectionProbe:Base{
  Owner owner=new Owner();Ground ground=new Ground();Counter counter=new Counter();Ultimate ultimate=new Ultimate();SettingsData Settings=new SettingsData();
- float nextSwordBasic=float.PositiveInfinity;bool skillAfterRetreat=true,swordBasicDue,basicAfterRetreat,reachable=true;int consecutiveBasics,attacksSinceGround;
+ float nextSwordBasic=float.PositiveInfinity;bool BaseForm=false,skillAfterRetreat=true,swordBasicDue,basicAfterRetreat,reachable=true;int consecutiveBasics,skillsSinceGround;
  bool BasicMeleeCanReach(Vector2 from,Vector2 target){return true;}
  bool SwordAttackCanReach(EnemyAttack attack,Vector2 target){return true;}
  bool SwordAttackCanReachFrom(EnemyAttack attack,Vector2 from,Vector2 target){return reachable;}
@@ -349,6 +351,8 @@ class ScarSelectionProbe:Base{
  static void Check(bool value,string why){if(!value)throw new Exception(why);}
  public static void Run(){var p=new ScarSelectionProbe();EnemyAttack next;int closeCount=0;
   foreach(float distance in new[]{2f,4f,7.99f,8f,12f}){
+   for(int n=0;n<3;n++){p.skillsSinceGround=n;Check(!p.SwordCandidateAvailable(EnemyAttack.SW03,p.owner.Position,distance,true,true),"SW03 unavailable before three other skills");}
+   p.skillsSinceGround=3;
    int scars=0;
    for(int i=0;i<6000;i++){Check(p.TrySelectSwordAttack(distance,true,true,out next),"selection remains possible");if(next==EnemyAttack.SW03)scars++;if(distance<8)Check(next!=EnemyAttack.SW01,"SW01 still needs wave room");}
    Check(scars>1200&&scars<2400,"ground skill participates without monopolizing pool");if(distance<8)closeCount+=scars;
@@ -360,7 +364,7 @@ class ScarSelectionProbe:Base{
   p.owner.previous=EnemyAttack.SW03;for(int i=0;i<200;i++){p.TrySelectSwordAttack(4,true,true,out next);Check(next!=EnemyAttack.SW03,"immediate repeat blocked");}
   p.nextSwordBasic=0;p.skillAfterRetreat=false;p.swordBasicDue=true;Check(p.TrySelectSwordAttack(4,true,true,out next)&&next==EnemyAttack.SWBasic,"due basic retains priority");
   p.ultimate.ThresholdPending=true;Check(p.TrySelectSwordAttack(4,true,true,out next)&&next==EnemyAttack.SW05,"health ultimate retains priority");
-  p.ultimate.ThresholdPending=false;p.owner.previous=EnemyAttack.SW02;p.attacksSinceGround=3;
+  p.ultimate.ThresholdPending=false;p.owner.previous=EnemyAttack.SW02;p.skillsSinceGround=4;
   foreach(bool final in new[]{false,true}){
    if(!final)p.owner.attacks.Remove(EnemyAttack.SW05);else p.owner.attacks.Add(EnemyAttack.SW05);
    Check(p.TrySelectSwordAttack(4,true,true,out next)&&next==EnemyAttack.SW03,"overdue SW03 beats due close basic in inherited and final forms");

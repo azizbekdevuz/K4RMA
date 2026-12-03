@@ -102,7 +102,7 @@ namespace KarmaPrototype
                 marker.gameObject.SetActive(false); Destroy(marker.gameObject);
                 owner.state = ActionState.Attack; owner.animator.Attack(Vector2.right * facing);
                 owner.animator.ReleaseSW02Presentation();
-                var shot = owner.Attack(origin, velocity, size, life, Settings.aimedDamageMultiplier,
+                var shot = owner.Attack(origin, velocity, size, life, sword.AimedDamageMultiplier,
                     parent: sword.PersistentRoot);
                 KarmaSwordAttackPolish.Projectile(owner.game, owner, shot, velocity, size);
                 sword.WaveLaunchVFX(origin, velocity, size, true);

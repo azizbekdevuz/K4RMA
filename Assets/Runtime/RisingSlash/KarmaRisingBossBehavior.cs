@@ -97,6 +97,8 @@ namespace KarmaPrototype
             }
             public override void Initialize()
             {
+                owner.MaxHealth = Mathf.Max(1f, owner.Tuning.HealthFor(owner.game.StageIndex) * Settings.routeHealthMultiplier);
+                owner.Health = owner.MaxHealth;
                 owner.animator.ConfigureRisingPresentation(KarmaArtwork.GuardianFormName(owner.game.Player.Essences.PersonalizationOrder));
                 // The rising boss uses its golden sphere instead of the shared white halo.
                 owner.shieldHalo.gameObject.SetActive(false);

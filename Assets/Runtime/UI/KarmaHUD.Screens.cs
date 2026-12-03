@@ -4,12 +4,95 @@ namespace KarmaPrototype
 {
     public sealed partial class KarmaHUD
     {
+        Material startupGleam;
+        GUIStyle startupPrompt;
+
+        // UVs of the painted lettering, excluding the ornaments above and below it.
+        static readonly Rect WordmarkUV = new Rect(0.296f, 0.438f, 0.418f, 0.140f);
+        static readonly GUIContent continuePrompt = new GUIContent("아무 키나 누르거나 화면을 눌러 계속하세요");
+        static readonly Rect FullUV = new Rect(0, 0, 1, 1);
+
+        bool DrawBrandArt(Rect bounds, bool wordmark, float age, float pulse, float opacity)
+        {
+            if (Event.current.type != EventType.Repaint) return true;
+            if (game.StartupArt == null) return false;
+            if (startupGleam == null)
+            {
+                var shader = Resources.Load<Shader>("UI/StartupGleam");
+                if (shader == null || !shader.isSupported) return false;
+                startupGleam = new Material(shader);
+            }
+            startupGleam.SetFloat("_Wordmark", wordmark ? 1 : 0);
+            startupGleam.SetFloat("_Age", age);
+            startupGleam.SetFloat("_Pulse", pulse);
+            startupGleam.SetFloat("_Opacity", opacity);
+            // Graphics.DrawTexture takes a pixel rectangle. Apply the HUD's 16:9 transform once.
+            var matrix = GUI.matrix;
+            var min = matrix.MultiplyPoint3x4(bounds.min);
+            var max = matrix.MultiplyPoint3x4(bounds.max);
+            GUI.matrix = Matrix4x4.identity;
+            Graphics.DrawTexture(Rect.MinMaxRect(min.x, min.y, max.x, max.y), game.StartupArt,
+                wordmark ? WordmarkUV : FullUV, 0, 0, 0, 0, Color.white, startupGleam);
+            GUI.matrix = matrix;
+            return true;
+        }
+
+        void DrawStartup()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var canvas = new Rect(0, 0, 1280, 720);
+            float age = game.StartupAge, ready = game.PromptAge, opacity = game.StartupOpacity;
+            float pulse = ready < 0 ? 0 : 0.5f + 0.5f * Mathf.Cos(ready * 2.7f);
+            if (opacity < 1)
+            {
+                Art(canvas, "MenuBackground");
+                TitleScreen();
+            }
+            if (!DrawBrandArt(canvas, false, age, pulse, opacity))
+            {
+                var old = GUI.color;
+                GUI.color = WithOpacity(Color.white, opacity);
+                GUI.DrawTexture(canvas, game.StartupArt);
+                GUI.color = old;
+            }
+
+            float reveal = ready < 0 ? 0 : Mathf.SmoothStep(0, 1, ready / 0.30f);
+            startupPrompt ??= new GUIStyle(centered) { wordWrap = false };
+            float loadingAlpha = (1 - reveal) * opacity;
+            if (loadingAlpha > 0)
+            {
+                var track = new Rect(528, 605, 224, 2);
+                Fill(track, WithOpacity(HudRule, loadingAlpha));
+                track.width *= game.StartupProgress;
+                Fill(track, WithOpacity(HudBrass, loadingAlpha));
+                startupPrompt.fontStyle = FontStyle.Normal;
+                startupPrompt.fontSize = 17;
+                startupPrompt.normal.textColor = WithOpacity(HudIvory, loadingAlpha);
+                GUI.Label(new Rect(440, 562, 400, 35), "불러오는 중", startupPrompt);
+            }
+            if (reveal <= 0) return;
+
+            startupPrompt.fontStyle = FontStyle.Bold;
+            startupPrompt.fontSize = 23;
+            float alpha = reveal * (0.75f + 0.25f * pulse) * opacity;
+            var line = new Rect(240, 559, 800, 58);
+            float halfText = startupPrompt.CalcSize(continuePrompt).x * 0.5f;
+            float rule = 42 * reveal;
+            Fill(new Rect(640 - halfText - 16 - rule, line.center.y, rule, 1), WithOpacity(HudBrass, alpha));
+            Fill(new Rect(640 + halfText + 16, line.center.y, rule, 1), WithOpacity(HudBrass, alpha));
+            startupPrompt.normal.textColor = new Color(0.025f, 0.03f, 0.045f, alpha);
+            GUI.Label(new Rect(line.x, line.y + 2, line.width, line.height), continuePrompt, startupPrompt);
+            startupPrompt.normal.textColor = WithOpacity(HudIvory, alpha);
+            GUI.Label(line, continuePrompt, startupPrompt);
+        }
+
         void TitleScreen()
         {
             DrawHudShade(0.15f);
             float settle = 1 - HudReveal;
             choiceTitle ??= new GUIStyle(title) { fontSize = 46, alignment = TextAnchor.MiddleLeft };
-            Label(116, 181 + 8 * settle, 460, 88, "K4RMA", choiceTitle);
+            if (!DrawBrandArt(new Rect(117, 198 + 8 * settle, 350, 66), true, 0, 0, 1))
+                Label(116, 181 + 8 * settle, 460, 88, "K4RMA", choiceTitle);
             Label(121, 274, 450, 33, "네 수호자 · 세 번의 고유화", text);
             Fill(new Rect(122, 320, 326 * HudReveal, 1), HudBrass);
             if (ShortcutButton(new Rect(120, 351, 350, 52), "시작", KarmaAction.Confirm, true)) game.StartOpening();

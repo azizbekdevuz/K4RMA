@@ -68,13 +68,18 @@ namespace KarmaPrototype
             gameObject.AddComponent<KarmaHUD>().Initialize(this);
             KarmaPreferences.ApplyAudio();
             InitializeDisplaySettings();
-            StartCoroutine(KarmaMotionArt.PreparePlayer());
-            StartCoroutine(KarmaTutorialStage.PreloadArtwork());
+            StartCoroutine(PrepareTitle());
             Time.timeScale = 1;
         }
         void Update()
         {
             UpdateDisplaySettings();
+            if (ShowingStartup)
+            {
+                float loaded = playerLoadProgress * 0.75f + openingLoadProgress * 0.25f;
+                StartupProgress = Mathf.MoveTowards(StartupProgress, loaded, Time.unscaledDeltaTime * 1.8f);
+                return;
+            }
             OpeningArrivalFade = Mathf.Max(0, OpeningArrivalFade - Time.unscaledDeltaTime * 1.5f);
             UpdateOpeningArrivalSpeech();
             UpdateHitFeedback();
@@ -137,6 +142,6 @@ namespace KarmaPrototype
         }
 
         void OnDisable() { CancelEnding(); RevertDisplaySettings(); Time.timeScale = 1; }
-        void OnDestroy() { if (ownsConfig && config != null) Destroy(config); }
+        void OnDestroy() { ReleaseStartup(); if (ownsConfig && config != null) Destroy(config); }
     }
 }

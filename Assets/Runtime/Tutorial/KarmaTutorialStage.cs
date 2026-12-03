@@ -4,14 +4,18 @@ namespace KarmaPrototype
 {
     public static class KarmaTutorialStage
     {
-        internal static System.Collections.IEnumerator PreloadArtwork()
+        internal static System.Collections.IEnumerator PreloadArtwork(System.Action<float> progress = null)
         {
             var names = new[] { "01_Dojo_NoMaster", "04_Boss_Gate", "Master", "TrainingDummy" };
             var requests = new ResourceRequest[names.Length];
             for (int i = 0; i < names.Length; i++)
                 requests[i] = names[i] == "Master" ? Resources.LoadAsync<KarmaArtResource>(PicturePath(names[i]))
                     : Resources.LoadAsync<Texture2D>(PicturePath(names[i]));
-            foreach (var request in requests) yield return request;
+            for (int i = 0; i < requests.Length; i++)
+            {
+                yield return requests[i];
+                progress?.Invoke((i + 1f) / requests.Length);
+            }
         }
         static string PicturePath(string name) => name == "Master" ? KarmaArtwork.StageArt + "Master_Idle" : "Tutorial/" + name;
         internal const float MasterSoleInset = 16f / 1312f;

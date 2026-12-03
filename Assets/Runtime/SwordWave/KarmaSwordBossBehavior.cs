@@ -358,13 +358,15 @@ namespace KarmaPrototype
                     technique = new KarmaGuardianGrowth.Technique("Guard", "Guard", "Windup",
                         KarmaArtwork.Sprite("SwordBossVFX", "SW04_OrbitingSwordGuard_Base"),
                         KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "검으로도 막을 수 있겠군.")
-                        { StyleEffect = cue => KarmaSwordWardVfx.Preview(cue, owner.game, owner),
+                        { ReleaseSound = KarmaSfxId.SwCrossingBlades, ReleaseProgress = 7f / 12,
+                          StyleEffect = cue => KarmaSwordWardVfx.Preview(cue, owner.game, owner),
                           PresentCast = owner.animator.PresentInheritedSwordWard };
                 else if (essence == Essence.RisingSlash)
                     technique = new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaSwordScarRise.BladeDrawing,
                         KarmaGuardianGrowth.Motion.Rise, new Vector2(3.5f, 6), copy: "Rising", realization: "내 검을 솟구치게 한다면…")
-                        { StyleEffect = stage == 3 ? KarmaSwordScarRise.StyleBladePreview : null,
+                        { ReleaseSound = KarmaSfxId.SwScarRise, ReleaseProgress = stage == 3 ? 8f / 12 : 0.25f,
+                          StyleEffect = stage == 3 ? KarmaSwordScarRise.StyleBladePreview : null,
                           PresentCast = stage == 3 ? owner.animator.PresentMasteryGroundStrike : null };
                 else
                 {
@@ -376,6 +378,7 @@ namespace KarmaPrototype
                     KarmaGuardianGrowth.Motion.Sweep, new Vector2(3.5f, 4.5f), copy: "Wave")
                     {
                         FaceInIdle = new Vector2(0.623f, 0.886f),
+                        ReleaseSound = KarmaSfxId.SwWaveLaunch, ReleaseProgress = 5f / 12,
                         StyleRehearsal = stage == 1 ? KarmaSwordSkillSurface.StyleFirstWaveMemory : null,
                         PresentCast = showBasicShot ? (cue, seconds, facing) => owner.animator.PresentInheritedSwordShot(
                             cue, seconds, facing, footprint, shotSpeed, SwordPlayerBounds.center) : null

@@ -181,7 +181,7 @@ namespace KarmaPrototype
             picture.transform.localPosition = pictureHome - Vector3.up * (sole * picture.transform.localScale.y);
         }
 
-        internal void BindSwordMasteryCast(Essence skill, SpriteRenderer cue, Action<SpriteRenderer, float, float> cast)
+        internal void BindSwordMasteryCast(Essence skill, SpriteRenderer cue, Func<SpriteRenderer, float, float, KarmaSfxId?> cast)
         {
             swordMasteryCasts ??= new Action<float, float>[3];
             swordMasteryCasts[(int)skill] = (seconds, facing) => cast(cue, seconds, facing);
@@ -260,7 +260,7 @@ namespace KarmaPrototype
             else picture.transform.localPosition = pictureHome;
         }
 
-        internal void PresentInheritedSwordShot(SpriteRenderer cue, float seconds, float facing,
+        internal KarmaSfxId? PresentInheritedSwordShot(SpriteRenderer cue, float seconds, float facing,
             Vector2 footprint, float speed, Vector2 target)
         {
             GrowthPose("Windup", false, Vector2.zero);
@@ -272,7 +272,7 @@ namespace KarmaPrototype
                 basicPreviewOrigin = null;
                 ShowInheritanceShotFrame(VolleyPreparationFrame(tick * KarmaBootstrap.Step));
                 cue.enabled = false;
-                return;
+                return null;
             }
             if (!basicPreviewOrigin.HasValue)
             {
@@ -298,16 +298,17 @@ namespace KarmaPrototype
             cue.color = KarmaSwordAttackPolish.WaveTint;
             KarmaSwordWaveAnimation.FitLightFlight(cue, footprint);
             cue.enabled = position.x >= KarmaStage.ArenaLeft && position.x <= KarmaStage.ArenaRight;
+            return KarmaSfxId.SwWaveLaunch;
         }
 
-        internal void PresentMasteryGroundStrike(SpriteRenderer cue, float seconds, float facing)
+        internal KarmaSfxId? PresentMasteryGroundStrike(SpriteRenderer cue, float seconds, float facing)
         {
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);
             int frame = tick < 2 ? tick : tick < 5 ? tick + 4 : tick < 7 ? 2 : tick == 7 ? 3 : tick < 11 ? 4 : 5;
             ShowSwordGroundDrawing(frame);
             FitSwordMasteryStance(swordGroundArt.poses[0], 313f / 391, MasteryGroundSoles[frame] / 391f);
             cue.enabled = frame == 4;
-            if (!cue.enabled) return;
+            if (!cue.enabled) return null;
             // The ground blade emerges at the planted steel and is clipped at the stage floor.
             float rise = Mathf.Clamp01((seconds - 8 * KarmaBootstrap.Step + KarmaBootstrap.Step) / KarmaSwordScarRise.RiseSeconds);
             float height = 6;
@@ -319,9 +320,10 @@ namespace KarmaPrototype
             cue.transform.rotation = Quaternion.identity;
             cue.transform.position = new Vector2(SwordGroundTipX, (rise - 1) * height) - floorOffset;
             cue.color = Color.white;
+            return KarmaSfxId.SwScarRise;
         }
 
-        internal void PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing)
+        internal KarmaSfxId? PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing)
         {
             GrowthPose("Guard", false, Vector2.zero);
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);
@@ -330,12 +332,13 @@ namespace KarmaPrototype
             if (motionForm == "WaveFinal")
                 FitSwordMasteryStance(shieldRaiseFrames[8], 365f / 448, 414f / 448);
             cue.enabled = released >= 0;
-            if (!cue.enabled) return;
+            if (!cue.enabled) return null;
             // The dome samples its formation origin on the snap, exactly as in SW04.
             var snap = shieldRaiseFrames[ShieldSnapFrame];
             cue.transform.position = picture.transform.TransformPoint(ShieldLocalPoint(snap, ShieldRimPixels[4, 2]));
             float end = motionForm == "WaveFinal" ? 1 : 1.55f;
             cue.color = new Color(1, 1, 1, Mathf.Clamp01((end - seconds) / (2 * KarmaBootstrap.Step)));
+            return KarmaSfxId.SwCrossingBlades;
         }
     }
 }

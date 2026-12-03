@@ -39,6 +39,13 @@ namespace KarmaPrototype
             }
             public override void Initialize()
             {
+                int stage = owner.game.StageIndex;
+                if (stage == 1 || stage == 2)
+                {
+                    float baseHealth = stage == 1 ? Settings.stageTwoHealth : Settings.stageThreeHealth;
+                    owner.MaxHealth = Mathf.Max(1, baseHealth * Mathf.Max(0.05f, owner.Tuning.healthMultiplier));
+                    owner.Health = owner.MaxHealth;
+                }
                 owner.nextShield = Settings.autoShieldPeriod;
                 if (!KarmaCombatVFX.ApplySprite(owner.shieldHalo, "GuardBossVFX", "Shield",
                     KarmaSpace.Units(new Vector2(4.4f, 3.8f)) * KarmaSpace.GuardianSizeBoost))
@@ -100,18 +107,15 @@ namespace KarmaPrototype
                         KarmaArtwork.Sprite("GuardBossVFX", "WholeHot"),
                         KarmaGuardianGrowth.Motion.Return, Vector2.one * (owner.animator.MotionForm == "WardWave" ? owner.animator.GuardShieldDiameter : 3.6f),
                         copy: "Thrust", realization: "방패를 날리면…")
-                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield,
-                            ReleaseSound = KarmaSfxId.GdShieldLaunch, ReleaseProgress = (owner.animator.MotionForm == "WardWave" ? 2f : 3f) / 12 };
+                        { RecallPose = ("GD03", 3), PresentThrownEffect = owner.animator.PlaceGrowthShield };
                 if (essence == Essence.RisingSlash)
                     return new KarmaGuardianGrowth.Technique("Windup", "ShieldBash", "Guard",
                         KarmaArtwork.Sprite("GuardSlamFan", "Impact"),
-                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…")
-                        { RecallPose = ("GD04", 4), ReleaseSound = KarmaSfxId.GdHeavySlam, ReleaseProgress = 5f / 12 };
+                        KarmaGuardianGrowth.Motion.Slam, new Vector2(7, 4), realization: "이 힘을 지면으로 전하면…") { RecallPose = ("GD04", 4) };
                 return new KarmaGuardianGrowth.Technique("Guard", "ShieldBash", "Guard",
                     owner.game.Player.Essences.Count == 3 ? gd01Shield : null,
                     KarmaGuardianGrowth.Motion.Surround, shieldVisualSize * 0.4f)
-                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance,
-                        ReleaseSound = KarmaSfxId.GdShieldActivate, ReleaseProgress = 2f / 12 };
+                    { FaceInIdle = new Vector2(0.504f, 0.852f), RecallPose = ("GD01", 1), PresentBody = owner.animator.PresentGuardInheritance };
             }
             public override KarmaGuardianGrowth.Technique UltimateForeshadow => new KarmaGuardianGrowth.Technique(
                 "Guard", "Guard", "Guard", KarmaArtwork.Sprite("GuardBossVFX", "Seal"),

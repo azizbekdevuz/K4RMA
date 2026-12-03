@@ -14,7 +14,9 @@ using KarmaPrototype;
 static class SwordGuardGrowthReview
 {
     const string RiseFolder = "Temp/sword-rise-inheritance-review";
-    static string Folder => File.Exists(RiseFolder + "/state") ? RiseFolder : "output/sword-guard-inheritance-review";
+    const string GuardFolder = "Temp/sword-guard-inheritance-review";
+    static string Folder => File.Exists(RiseFolder + "/state") ? RiseFolder :
+        File.Exists(GuardFolder + "/state") ? GuardFolder : "output/sword-guard-inheritance-review";
     static string State => Folder + "/state";
     static bool running;
     static SwordGuardGrowthReview() { EditorApplication.update += Pump; }
@@ -49,22 +51,44 @@ static class SwordGuardGrowthReview
     static async Task Until(Func<bool> condition)
     { for (int i=0; !condition(); i++) { if (i>1800) throw new Exception("Timed out in game transition"); await Frame(); } }
     static string N(float a) => a.ToString("F5",CultureInfo.InvariantCulture);
+    static void CheckSwordGrip(KarmaCharacterAnimator actor, SpriteRenderer body)
+    {
+        var sprite = body.sprite;
+        if (!KarmaSwordGrowthSteel.TryMount(sprite.name, out var mount, out var cell) || !mount.Pommel.HasValue) return;
+        Vector2 World(Vector2 pixel)
+        {
+            Vector2 p = Vector2.Scale(sprite.rect.size / cell, pixel);
+            p.y = sprite.rect.height - p.y;
+            return body.transform.TransformPoint((p - sprite.pivot) / sprite.pixelsPerUnit);
+        }
+        var blade = (SpriteRenderer)KarmaPrototype.EditorTools.KarmaBossPractice.Get(actor, "rehearsalBlade");
+        Vector2 socket = World(mount.Grip);
+        if (!blade || !blade.enabled || Vector2.Distance(blade.transform.position, socket) > 0.001f ||
+            Vector2.Angle(socket - World(mount.Pommel.Value), blade.transform.TransformVector(Vector3.right)) > 0.1f)
+            throw new Exception("Sword handle and blade do not meet on the same axis in " + sprite.name);
+    }
+
     static string Geometry(SpriteRenderer body)
     {
         var sprite = body.sprite;
         var v = sprite.vertices; var u = sprite.uv;
         // Record the actual affine mapping from top-left source pixels to world height.
-        int i0=0,i1=1,i2=2;
-        for(; i2<v.Length; i2++)
+        var triangles = sprite.triangles;
+        float largestArea = 0;
+        int triangle = -1;
+        for (int i = 0; i < triangles.Length; i += 3)
         {
-            Vector2 e1=u[i1]-u[i0],e2=u[i2]-u[i0];
-            if (Mathf.Abs(e1.x*e2.y-e2.x*e1.y)>0.000001f) break;
+            Vector2 a = u[triangles[i+1]] - u[triangles[i]], b = u[triangles[i+2]] - u[triangles[i]];
+            float area = Mathf.Abs(a.x*b.y-a.y*b.x);
+            if (area > largestArea) { largestArea = area; triangle = i; }
         }
-        var info = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite.texture));
-        info.GetSourceTextureWidthAndHeight(out int width,out int height);
+        if (triangle < 0) throw new InvalidDataException("Empty sprite mesh for " + sprite.name);
+        int width = sprite.texture.width, height = sprite.texture.height;
+        if (AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite.texture)) is TextureImporter info)
+            info.GetSourceTextureWidthAndHeight(out width, out height);
         var all=new List<string>();
-        foreach(int n in new[]{i0,i1,i2})
-        { all.Add(N(u[n].x*width)); all.Add(N((1-u[n].y)*height)); all.Add(N(body.transform.TransformPoint(v[n]).y)); }
+        for (int i = triangle; i < triangle + 3; i++)
+        { int n=triangles[i]; all.Add(N(u[n].x*width)); all.Add(N((1-u[n].y)*height)); all.Add(N(body.transform.TransformPoint(v[n]).y)); }
         return string.Join(",",all);
     }
     static async void Play()
@@ -79,12 +103,15 @@ static class SwordGuardGrowthReview
         {
             Application.logMessageReceived+=OnLog;
             Application.runInBackground=true; Time.captureDeltaTime=1f/36;
-            for (int route=2;route<=3;route++)
+            // Include each distinct ready pose and both possible final skill orders.
+            for (int variant = stamp == "after" ? 1 : 2; variant <= (stamp == "after" ? 5 : 3); variant++)
             {
-            var dir=Folder+"/"+stamp+route; Directory.CreateDirectory(dir);
+            int route = variant == 5 ? 2 : Math.Min(variant, 3);
+            bool inheritRise = stamp == "rise" || variant >= 4;
+            var dir=Folder+"/"+stamp+variant; Directory.CreateDirectory(dir);
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" setup");
             game.StartRun();
-            foreach (var kind in route==2 ? new[]{Essence.SwordWave} : new[]{Essence.SwordWave,stamp=="rise"?Essence.Guard:Essence.RisingSlash})
+            foreach (var kind in route == 1 ? Array.Empty<Essence>() : route==2 ? new[]{Essence.SwordWave} : new[]{Essence.SwordWave,inheritRise?Essence.Guard:Essence.RisingSlash})
             {game.Player.Essences.Preview(kind); game.Player.Essences.Confirm(out _);}
             typeof(KarmaGame).GetProperty("StageIndex").SetValue(game,route-1);
             KarmaPrototype.EditorTools.KarmaBossPractice.Invoke(game,"LoadRoom",true);
@@ -95,7 +122,7 @@ static class SwordGuardGrowthReview
             old.TakeDamage(10000000); await Until(()=>game.Phase==RunPhase.Choosing);
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" choosing"); var previous=((Transform)KarmaPrototype.EditorTools.KarmaBossPractice.Get(game,"fallenGuardian")).GetComponentInChildren<SpriteRenderer>();
             File.AppendAllText(dir+"/poses.tsv",string.Join("\t",N(Time.time),"Fallen","Death",AssetDatabase.GetAssetPath(previous.sprite.texture),previous.sprite.name,Geometry(previous))+"\n");
-            game.Choose(stamp=="rise" ? Essence.RisingSlash : Essence.Guard); game.ConfirmChoice(); await Until(()=>game.GuardianInheriting);
+            game.Choose(route == 1 ? Essence.SwordWave : inheritRise ? Essence.RisingSlash : Essence.Guard); game.ConfirmChoice(); await Until(()=>game.GuardianInheriting);
             var growth=UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>(); var boss=game.Enemies[0];
             var actor=boss.GetComponentInChildren<KarmaCharacterAnimator>();
             var body=boss.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
@@ -103,7 +130,21 @@ static class SwordGuardGrowthReview
             File.WriteAllText(Folder+"/progress",stamp+" route "+route+" growth");
             var fixedPos=boss.Position;
             var seen=new HashSet<string>();
+            var swordAttempts = new List<string>();
+            var guardRecovery = new List<string>();
+            var releases = new List<Essence>();
+            var order = game.Player.Essences.PersonalizationOrder;
+            var demos = (SpriteRenderer[])KarmaPrototype.EditorTools.KarmaBossPractice.Get(growth, "demonstrations");
+            string form = route == 1 ? "Wave" : route == 3 ? "WaveFinal" : inheritRise ? "WaveRise" : "WaveWard";
+            var ready = KarmaArtResource.Frames("SwordWave/Growth/" + form + "Standing")[1];
+            var volley = KarmaArtResource.Frames("SwordWave/Volley/" + form);
+            var volleySequence = new List<int>();
+            int basicReleases = 0;
+            bool basicVisible = false;
             int tick=0,frames=0;
+            float previousStandingHeight=0f;
+            float PaintedHeight(float fraction) => body.transform.TransformVector(Vector3.up *
+                (body.sprite.rect.height * fraction / body.sprite.pixelsPerUnit)).magnitude;
             void Sample(string beat) {
                 string key=beat+" "+body.sprite.name+" "+body.transform.lossyScale.ToString("F3")+" "+body.transform.position.y.ToString("F3")+" "+body.transform.localEulerAngles.z.ToString("F2");
                 if(!seen.Add(key)) return;
@@ -114,18 +155,51 @@ static class SwordGuardGrowthReview
                 if (tick++>1600 || error!=null || (boss.Position-fixedPos).sqrMagnitude>0.0001f) throw new Exception(error??"Boss origin moved or growth stalled");
                 var beat=growth.CurrentBeat;
                 Sample(beat.ToString());
+                if (stamp == "after" && route == 2 && !inheritRise) CheckSwordGrip(actor, body);
+                if (stamp != "before" && route == 3 && beat == KarmaGuardianGrowth.Beat.Foreshadow && body.sprite.name != "SwordRain_01")
+                    throw new Exception("Final sword command lost its planted stance");
                 if (stamp == "after") {
-                    if(beat==KarmaGuardianGrowth.Beat.Ready && body.sprite.name!="Idle") throw new Exception("Missing combat idle "+body.sprite.name);
-                    if(route==2 && beat==KarmaGuardianGrowth.Beat.Imitate && body.transform.localScale.y<2.9f) throw new Exception("Undersized guard rehearsal "+body.transform.localScale);
-                    if(route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="ShieldRaise") throw new Exception("Incorrect shield "+body.sprite.name);
+                    if(beat==KarmaGuardianGrowth.Beat.Ready && body.sprite!=ready) throw new Exception("Missing combat idle "+body.sprite.name);
+                    if (route == 2 && beat == KarmaGuardianGrowth.Beat.Imitate) {
+                        var key = growth.CurrentAttempt + "/" + body.sprite.name;
+                        if (swordAttempts.Count == 0 || swordAttempts[swordAttempts.Count - 1] != key) swordAttempts.Add(key);
+                    }
+                    if (route == 2 && beat == KarmaGuardianGrowth.Beat.Inspect &&
+                        (guardRecovery.Count == 0 || guardRecovery.Last() != body.sprite.name))
+                        guardRecovery.Add(body.sprite.name);
+                    if (beat == (route == 3 ? KarmaGuardianGrowth.Beat.Combine : KarmaGuardianGrowth.Beat.Adapt)) {
+                        int drawing = Array.IndexOf(volley, body.sprite);
+                        if (drawing >= 0 && (volleySequence.Count == 0 || volleySequence[volleySequence.Count - 1] != drawing))
+                            volleySequence.Add(drawing);
+                        bool visibleNow = demos[0].enabled && demos[0].color.a > 0.2f && order[0] == Essence.SwordWave;
+                        if (visibleNow && !basicVisible) {
+                            if (body.sprite != volley[1]) throw new Exception("Inherited wave launched outside its SW01 release drawing");
+                            basicReleases++;
+                        }
+                        basicVisible = visibleNow;
+                        for (int i = 0; i < route; i++) {
+                            var skill = order[i];
+                            if (!demos[i].enabled || demos[i].color.a < 0.2f) continue;
+                            if (skill == Essence.SwordWave && (body.sprite != ready && !volley.Contains(body.sprite)
+                                || demos[i].color != KarmaSwordAttackPolish.WaveTint || demos[i].GetComponent<KarmaSwordSkillSurface>() != null))
+                                throw new Exception("Incorrect ranged release " + body.sprite.name);
+                            if (skill == Essence.RisingSlash && body.sprite.texture.name != "GroundPlunge")
+                                throw new Exception("Missing planted strike " + body.sprite.name);
+                            if (skill == Essence.Guard && (!demos[i].forceRenderingOff || body.sprite.texture.name != "ShieldRaise"))
+                                throw new Exception("Missing SW04 shield raise or dome " + body.sprite.name);
+                            if (!releases.Contains(skill)) releases.Add(skill);
+                        }
+                    }
                 }
                 if (stamp == "rise") {
-                    if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite != Resources.Load<KarmaSwordBasicArt>(route == 2 ? "SwordWave/Basic/WaveRise" : "SwordWave/Basic/WaveFinal").idle)
+                    if (route==2 && beat==KarmaGuardianGrowth.Beat.Observe) previousStandingHeight=PaintedHeight(1137f / 426.6152f / 3);
+                    if (beat==KarmaGuardianGrowth.Beat.Ready && body.sprite != ready)
                         throw new Exception("Missing inherited combat idle");
                     if (route==2 && beat==KarmaGuardianGrowth.Beat.Adapt && body.sprite.texture.name!="GroundPlunge")
                         throw new Exception("Wrong rise demonstration "+body.sprite.name);
                     if (route==2 && beat==KarmaGuardianGrowth.Beat.Inspect && actor.CurrentPose=="Growth/InspectWeapon" &&
-                        (!AssetDatabase.GetAssetPath(body.sprite).EndsWith("/Wave/Guard.png") || body.transform.localScale.y<2.9f))
+                        (body.sprite != KarmaArtResource.First("SwordWave/Growth/Reflection")
+                        || Mathf.Abs(PaintedHeight(1230f / 1333)-previousStandingHeight)>0.03f*previousStandingHeight))
                         throw new Exception("Incorrect inspection artwork or scale");
                 }
                 if (tick%3==0 && (stamp=="after" || stamp=="rise" && route==2)) {
@@ -136,10 +210,25 @@ static class SwordGuardGrowthReview
                 await Frame();
             }
             Sample("After");
-            if(stamp=="after" && route==2 && (!seen.Any(x=>x.StartsWith("Adapt ShieldRaise_08 ")) || !seen.Any(x=>x.StartsWith("Adapt ShieldRaise_00 ")))) throw new Exception("Incomplete shield raise");
-            if (!seen.Any(x=>x.StartsWith("Ready")) || !seen.Any(x=>x.StartsWith(route==2 ? "Adapt" : "Combine"))) throw new Exception("Missing guard demonstration");
+            if (stamp == "after") {
+                var expectedSkills = route == 3 ? order.ToArray() : new[] { order[route - 1] };
+                if (expectedSkills.Contains(Essence.SwordWave) && !volleySequence.SequenceEqual(new[] { 4, 0, 1, 2, 3, 5 }))
+                    throw new Exception("Incomplete inherited SW01 swing: " + string.Join(", ", volleySequence));
+                if (!releases.SequenceEqual(expectedSkills)) throw new Exception("Missing or out-of-order release " + string.Join(", ", releases));
+                if (route != 2 && basicReleases != 1 ||
+                    expectedSkills.Contains(Essence.Guard) && !seen.Any(x => x.Contains(" ShieldRaise_07 ")))
+                    throw new Exception("Missing ranged swing or SW04 shield snap");
             }
-            File.WriteAllText(State,"PASS "+stamp+" both inheritance routes");
+            if (stamp == "after" && route == 2 && !inheritRise) {
+                var expected = Enumerable.Range(1, 3).SelectMany(n => new[] { "Raise", "Upright" }.Select(p => n + "/GuardImitation_" + p));
+                if (!swordAttempts.SequenceEqual(expected) ||
+                    !seen.Any(x => x.StartsWith("Stagger GrowthStumble_01 ")) || !seen.Any(x => x.StartsWith("Falter GrowthFalter_02 ")) ||
+                    !guardRecovery.SequenceEqual(new[] { "GrowthFalter_02", "GrowthFalter_01", "GuardImitation_Observe" }))
+                    throw new Exception("Incorrect sword rehearsal: " + string.Join(", ", swordAttempts));
+            }
+            if (!seen.Any(x=>x.StartsWith("Ready")) || !seen.Any(x=>x.StartsWith(route==3 ? "Combine" : "Adapt"))) throw new Exception("Missing inheritance demonstration");
+            }
+            File.WriteAllText(State,"PASS "+stamp+" inheritance routes");
         }
         catch (Exception ex) { File.WriteAllText(State,"FAIL "+ex); }
         finally { Application.logMessageReceived-=OnLog; Application.runInBackground=bg; Time.captureDeltaTime=delta; EditorApplication.ExitPlaymode(); }

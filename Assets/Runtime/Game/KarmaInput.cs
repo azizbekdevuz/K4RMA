@@ -9,7 +9,7 @@ namespace KarmaPrototype
     {
         Left, Right, Up, Down, Jump, Attack, Counter, SwordWave, RisingSlash, Guard,
         Interact, Pause, Confirm, Restart, Title, ChooseSwordWave, ChooseRisingSlash, ChooseGuard,
-        ToggleInvincibility, Pierce, Settings, DialogueConfirm, SkipCinematic, RestoreHealth, Quit
+        ToggleInvincibility, Pierce, Settings, DialogueConfirm, SkipCinematic, RestoreHealth
     }
 
     // Shared actions stay enabled in menus and while Time.timeScale is zero.
@@ -88,7 +88,6 @@ namespace KarmaPrototype
             Bind(KarmaAction.Confirm, "enter");
             Bind(KarmaAction.Restart, "r");
             Bind(KarmaAction.Title, "t");
-            Bind(KarmaAction.Quit, "q");
             Bind(KarmaAction.ChooseSwordWave, "1");
             Bind(KarmaAction.ChooseRisingSlash, "2");
             Bind(KarmaAction.ChooseGuard, "3");

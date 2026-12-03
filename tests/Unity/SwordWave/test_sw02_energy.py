@@ -90,7 +90,7 @@ class EnergyChecks(unittest.TestCase):
 
 
         idle = landmarks("Idle")
-        for sheet, sprite in (("BasicDowncut", "BasicDowncut_03"), ("RangedFootwork", "SW01_01"),
+        for sheet, sprite in (("BasicDowncut", "BasicDowncut_03"),
                               ("SW01Cast", "SW01_01"), ("SW02Downcut", "SW02Downcut_06")):
             with self.subTest(sheet=sheet):
                 crest, boot = landmarks(sheet, sprite)
@@ -103,10 +103,9 @@ class EnergyChecks(unittest.TestCase):
         samples = {
             "BasicDowncut": [("BasicDowncut_01", 15, 305, 409), ("BasicDowncut_03", 15, 402.5, 423),
                              ("BasicDowncut_05", 10, 345.5, 424)],
-            "RangedFootwork": [("SW01_00", 54, 545.5, 449), ("SW01_01", 61, 488, 443),
-                               ("SW01_03", 58, 358, 477)],
-            "SW01Cast": [("SW01_00", 56, 572, 460), ("SW01_01", 62, 462.5, 446),
-                         ("SW01_03", 62, 444, 446)],
+            # The armoured lunge draws the front boot beneath the hem.
+            "SW01Cast": [("SW01_00", 56, 512.5, 460), ("SW01_01", 62, 402, 446),
+                         ("SW01_03", 62, 384, 446)],
             "SW02Downcut": [("SW02Downcut_03c", 41, 260.5, 470), ("SW02Downcut_04b", 36, 291.5, 485),
                             ("SW02Downcut_07", 144, 333, 488), ("SW02Downcut_09", 89, 252.5, 489)],
         }
@@ -266,26 +265,25 @@ class EnergyChecks(unittest.TestCase):
         self.assertEqual(len(entries), 24)
         for key, points in entries:
             form, pose = key.split("/")
-            for sheet_name in ("SW01Cast.png", "RangedFootwork.png"):
-                sheet = ROOT / "Assets/Arts/SwordWave" / form / sheet_name
-                meta = sheet.with_suffix(".png.meta").read_text()
-                rect = re.search(r"name: " + pose + r"\s+rect:\s+serializedVersion: \d+\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta)
-                x, y, w, h = map(int, rect.groups())
-                coords = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", points)]
-                if pose in ("Windup_00", "FollowThrough_00"):
-                    idle = source.split('["' + form + '/Idle"] = (', 1)[1].split("\n", 1)[0]
-                    idle_points = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", idle)]
-                    with Image.open(sheet.with_name("Idle.png")) as standing:
-                        expected_angle = math.atan2((idle_points[-1][1] - idle_points[0][1]) * standing.height,
-                                                    (idle_points[-1][0] - idle_points[0][0]) * standing.width)
-                    actual_angle = math.atan2((coords[-1][1] - coords[0][1]) * h, (coords[-1][0] - coords[0][0]) * w)
-                    self.assertLess(abs(math.degrees(expected_angle - actual_angle)), 5, (sheet_name, key))
-                with Image.open(sheet) as image:
-                    for t in (.12, .35, .5, .72, .9):
-                        p = [(1-t)*(1-2*t)*a + 4*t*(1-t)*b + t*(2*t-1)*c for a,b,c in zip(*coords)]
-                        sx, sy = x + int(p[0]*w/96), image.height-y-h + int(p[1]*h/96)
-                        colors = (image.getpixel((sx+dx,sy+dy)) for dx in range(-2,3) for dy in range(-2,3))
-                        self.assertTrue(any(a>140 and min(r,g,b)>90 and max(r,g,b)-min(r,g,b)<50 for r,g,b,a in colors), (sheet_name,key,t))
+            sheet = ROOT / "Assets/Arts/SwordWave" / form / "SW01Cast.png"
+            meta = sheet.with_suffix(".png.meta").read_text()
+            rect = re.search(r"name: " + pose + r"\s+rect:\s+serializedVersion: \d+\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)", meta)
+            x, y, w, h = map(int, rect.groups())
+            coords = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", points)]
+            if pose in ("Windup_00", "FollowThrough_00"):
+                idle = source.split('["' + form + '/Idle"] = (', 1)[1].split("\n", 1)[0]
+                idle_points = [tuple(map(float, v)) for v in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", idle)]
+                with Image.open(sheet.with_name("Idle.png")) as standing:
+                    expected_angle = math.atan2((idle_points[-1][1] - idle_points[0][1]) * standing.height,
+                                                (idle_points[-1][0] - idle_points[0][0]) * standing.width)
+                actual_angle = math.atan2((coords[-1][1] - coords[0][1]) * h, (coords[-1][0] - coords[0][0]) * w)
+                self.assertLess(abs(math.degrees(expected_angle - actual_angle)), 5, (sheet.name, key))
+            with Image.open(sheet) as image:
+                for t in (.12, .35, .5, .72, .9):
+                    p = [(1-t)*(1-2*t)*a + 4*t*(1-t)*b + t*(2*t-1)*c for a,b,c in zip(*coords)]
+                    sx, sy = x + int(p[0]*w/96), image.height-y-h + int(p[1]*h/96)
+                    colors = (image.getpixel((sx+dx,sy+dy)) for dx in range(-2,3) for dy in range(-2,3))
+                    self.assertTrue(any(a>140 and min(r,g,b)>90 and max(r,g,b)-min(r,g,b)<50 for r,g,b,a in colors), (sheet.name,key,t))
 
     def test_charge_mesh_clips_at_both_walls_without_moving_anchor(self):
         from test_sword_presentation import method, run_cs
@@ -338,7 +336,9 @@ class ClipProbe {
                 alpha = image.crop((x, image.height-y-h, x+w, image.height-y)).getchannel("A")
                 self.assertLess(alpha.getpixel((0, 0)), 8)
                 self.assertGreater(sum(alpha.histogram()[220:]), w * h * 0.05)
-        self.assertIn("Paint(clip, FlightDrawings[", method(source, "void ApplyFlight()"))
+        flight = method(source, "void ApplyFlight()")
+        self.assertIn("int frame = FlightDrawings[", flight)
+        self.assertIn("if (heavy) Paint(clip, frame, size", flight)
 
     def test_sockets_touch_each_authored_blade(self):
         catalog = motion_catalog()

@@ -14,9 +14,7 @@ namespace KarmaPrototype
         {
             swordBasicArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + motionForm);
             if (swordBasicArt == null || swordBasicArt.idle == null || swordBasicArt.blade == null
-                || swordBasicArt.poses.Length != 6 || swordBasicArt.sockets.Length != 6 || swordBasicArt.angles.Length != 6
-                || swordBasicArt.rangedPoses == null || swordBasicArt.rangedPoses.Length != 6
-                || System.Array.Exists(swordBasicArt.rangedPoses, sprite => sprite == null))
+                || swordBasicArt.poses.Length != 6 || swordBasicArt.sockets.Length != 6 || swordBasicArt.angles.Length != 6)
                 throw new System.InvalidOperationException("Missing SwordWave basic artwork: " + motionForm);
             var node = new GameObject("Basic rigid blade");
             node.transform.SetParent(picture.transform, false);
@@ -44,22 +42,11 @@ namespace KarmaPrototype
 
         void DrawSwordRangedBasic()
         {
-            // Lift on the last warning beat and plant the lead foot on the projectile event.
             swordBasicDrawing = -1;
-            int frame;
-            if (!SwordBodyReleased)
-            {
-                frame = SwordBodyAge < SwordFrameTime(SwordBodyDuration - KarmaBootstrap.Step) ? 4 : 0;
-            }
-            else
-            {
-                int beat = Mathf.FloorToInt(BasicReleaseAge * KarmaBootstrap.FramesPerSecond);
-                frame = beat < 3 ? 1 + beat : beat == 3 ? 5 : -1;
-            }
-            displayForm = motionForm;
-            displayMotion = "SWBasicRanged";
-            picture.sprite = displaySprite = frame < 0 ? swordBasicArt.idle : swordBasicArt.rangedPoses[frame];
-            RegisterSwordAppearance();
+            int frame = SwordBodyReleased
+                ? VolleyReleaseFrame(Mathf.FloorToInt(BasicReleaseAge * KarmaBootstrap.FramesPerSecond))
+                : VolleyPreparationFrame(SwordBodyAge);
+            ShowSwordVolleyFrame(frame, "SWBasicRanged");
         }
 
         static int BasicReleaseDrawing(float elapsed)
@@ -69,19 +56,6 @@ namespace KarmaPrototype
                 : elapsed + 2 * KarmaBootstrap.Step - downcutSeconds;
             int releaseFrame = Mathf.FloorToInt(drawingTime * KarmaBootstrap.FramesPerSecond + 0.001f);
             return releaseFrame < 4 ? Mathf.Min(3 + releaseFrame, 5) : -1;
-        }
-
-        internal void PresentFirstSwordDemonstration(KarmaGuardianGrowth growth)
-        {
-            if (!growthActive || growth == null || growth.Stage != 1 || motionForm != "Wave") return;
-            if (growth.CurrentBeat is not (KarmaGuardianGrowth.Beat.Adapt or KarmaGuardianGrowth.Beat.Ready)) return;
-            // GrowthPose starts its clock at the prepare/release transition. Reuse
-            // the basic attack's planted body and rigid sword on that clock.
-            float elapsed = Mathf.Max(0, Time.time - motionStarted);
-            int frame = growth.CurrentBeat == KarmaGuardianGrowth.Beat.Ready ? -1
-                : CurrentPose == "Growth/Wave" ? BasicReleaseDrawing(elapsed)
-                : Mathf.Min(2, Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond));
-            ShowSwordBasicDrawing(frame, elapsed);
         }
 
         void ShowSwordBasicDrawing(int frame, float elapsed)
@@ -101,8 +75,10 @@ namespace KarmaPrototype
             if (swordBasicArt == null || picture == null || swordBasicBlade == null) return;
             // The common sampler still owns its original damage registration.
             // Substitute only the SwordWave render sprite after that sampling.
-            if (picture.sprite == stageIdle)
-                picture.sprite = displaySprite = swordBasicArt.idle;
+            if (picture.sprite == stageIdle || picture.sprite == swordBasicArt.idle)
+                picture.sprite = displaySprite = swordReady;
+            else if (swordWalkAllowed && picture.sprite != null && picture.sprite.name.StartsWith("Move_", System.StringComparison.Ordinal))
+                picture.sprite = displaySprite = swordWasWalking ? swordWalkFrames[swordWalkFrame] : swordReady;
             bool visible = swordBasicDrawing >= 0 && swordBasicDrawing < swordBasicArt.poses.Length
                 && swordCastWeight != null && swordCastWeight.MatchesBasic(picture.sprite, swordBasicDrawing)
                 && deathAt < 0 && Time.time >= hurtUntil && sw02Owner != null && !sw02Owner.Stunned;

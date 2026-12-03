@@ -16,6 +16,24 @@ namespace KarmaPrototype
         MaterialPropertyBlock properties;
         float age;
         bool volleyPreview;
+        KarmaGuardianGrowth firstInheritance;
+        Sprite originalWave;
+        Material originalMaterial;
+
+        internal static void StyleFirstWaveMemory(SpriteRenderer renderer)
+        {
+            // The memory and the straw guardian take turns using this same renderer.
+            var original = renderer.sprite;
+            var material = renderer.sharedMaterial;
+            StyleVolleyPreview(renderer);
+            if (renderer.TryGetComponent<KarmaSwordSkillSurface>(out var surface))
+            {
+                surface.firstInheritance = renderer.GetComponentInParent<KarmaGuardianGrowth>();
+                surface.originalWave = original;
+                surface.originalMaterial = material;
+            }
+        }
+
         internal static void StyleVolleyPreview(SpriteRenderer renderer)
         {
             renderer.sprite = KarmaSwordWaveAnimation.BasicFlightDrawing;
@@ -51,6 +69,15 @@ namespace KarmaPrototype
         void Update()
         {
             if (picture == null || Time.deltaTime <= 0) return;
+            if (firstInheritance != null && firstInheritance.CurrentBeat is not
+                (KarmaGuardianGrowth.Beat.Revive or KarmaGuardianGrowth.Beat.Observe))
+            {
+                picture.sprite = originalWave;
+                picture.sharedMaterial = originalMaterial;
+                picture.SetPropertyBlock(null);
+                enabled = false;
+                return;
+            }
             if (volleyPreview && !picture.enabled)
             {
                 if (age > 0) picture.sprite = KarmaSwordWaveAnimation.BasicFlightDrawing;

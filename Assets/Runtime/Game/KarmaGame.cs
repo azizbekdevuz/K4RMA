@@ -68,18 +68,13 @@ namespace KarmaPrototype
             gameObject.AddComponent<KarmaHUD>().Initialize(this);
             KarmaPreferences.ApplyAudio();
             InitializeDisplaySettings();
-            StartCoroutine(PrepareTitle());
+            StartCoroutine(KarmaMotionArt.PreparePlayer());
+            StartCoroutine(KarmaTutorialStage.PreloadArtwork());
             Time.timeScale = 1;
         }
         void Update()
         {
             UpdateDisplaySettings();
-            if (ShowingStartup)
-            {
-                float loaded = playerLoadProgress * 0.75f + openingLoadProgress * 0.25f;
-                StartupProgress = Mathf.MoveTowards(StartupProgress, loaded, Time.unscaledDeltaTime * 1.8f);
-                return;
-            }
             OpeningArrivalFade = Mathf.Max(0, OpeningArrivalFade - Time.unscaledDeltaTime * 1.5f);
             UpdateOpeningArrivalSpeech();
             UpdateHitFeedback();
@@ -94,8 +89,6 @@ namespace KarmaPrototype
                     && KarmaInput.Pressed(KarmaAction.Confirm)) KeepDisplaySettings();
                 return;
             }
-            if ((Phase == RunPhase.Title || Paused || Phase == RunPhase.Victory || Phase == RunPhase.Defeat)
-                && KarmaInput.Pressed(KarmaAction.Quit)) { QuitGame(); return; }
             if (KarmaInput.Pressed(KarmaAction.Settings) && (Phase == RunPhase.Title || Paused))
             { OpenSettings(); return; }
             if (Phase == RunPhase.Title)
@@ -143,16 +136,7 @@ namespace KarmaPrototype
             if (Phase == RunPhase.Defeat && KarmaInput.Pressed(KarmaAction.Restart)) RetryRoom();
         }
 
-        internal void QuitGame()
-        {
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
-#endif
-        }
-
         void OnDisable() { CancelEnding(); RevertDisplaySettings(); Time.timeScale = 1; }
-        void OnDestroy() { ReleaseStartup(); if (ownsConfig && config != null) Destroy(config); }
+        void OnDestroy() { if (ownsConfig && config != null) Destroy(config); }
     }
 }

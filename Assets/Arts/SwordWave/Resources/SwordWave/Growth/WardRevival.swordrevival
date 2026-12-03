@@ -1,0 +1,11 @@
+# Wave pose, shoulder joint diameter and support height (source pixels).
+# For the two low grips: tassel fold X/Y, painted tip Y, turn in degrees.
+Death_03       47 662
+RevivePush_00  48 631 381 622 675 90
+RevivePush_01  49 629 341 610 663 75
+ReviveKneel_00 51 653
+ReviveKneel_01 49 647
+ReviveRise_00  51 669
+ReviveRise_01  53 671
+ReviveStand_00 52 709
+ReviveStand_01 51 709

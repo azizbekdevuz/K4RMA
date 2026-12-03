@@ -23,8 +23,6 @@
 | `Assets/Arts/**` | 미확인 | 미확인 | 미확인 | 미확인 | 미확인 | **검증 필요** |
 | 프로젝트 내 폰트/오디오/외부 코드 | 실제 파일별 확인 필요 | 미확인 | 미확인 | 미확인 | 미확인 | **검증 필요** |
 | AI 생성·보조 제작 자료 | 실제 제작자·도구별 확인 필요 | 작업 기록 필요 | 도구별 약관 확인 | 미확인 | 미확인 | **검증 필요** |
-| `Assets/Audio/Progression/{Wave,Rise,Guard}_{Copy,Falter,Omen}.wav` (9개) | Azizbek이 ElevenLabs Sound Effects로 생성해 제공 | 2026-12-01 원본 WAV 수령 후 도입부·음량·페이드 편집 | 생성 계정에 적용되는 ElevenLabs 이용약관 | 미확인 | 미확인 | 생성 출처 기록 |
-| `Assets/Arts/Resources/UI/K4RMAStartup.png` | 팀이 OpenAI ImageGen으로 생성 | 2026-11-29 K4RMA 시작 화면용 달밤 수련장 이미지 생성 | 생성 계정에 적용되는 OpenAI 이용약관 | 미확인 | 미확인 | 생성 출처 기록 |
 
 ## 자료 추가 시 필수 절차
 

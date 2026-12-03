@@ -74,9 +74,6 @@ namespace KarmaPrototype
         CombatBossSpinningStars,
         Sw04PlayerShock,
         Sw04BossShock,
-        WaveCopy, RiseCopy, GuardCopy,
-        WaveFalter, RiseFalter, GuardFalter,
-        WaveOmen, RiseOmen, GuardOmen,
         Count
     }
 
@@ -598,15 +595,6 @@ namespace KarmaPrototype
             table[(int)KarmaSfxId.CombatBossSpinningStars].MaxVoices = 1;
             AddBoss(KarmaSfxId.Sw04PlayerShock, "SwordWave/CounterShockToPlayer.wav", 0.48f, 0f, 0f, 84);
             AddBoss(KarmaSfxId.Sw04BossShock, "SwordWave/ParriedShockToBoss.wav", 0.50f, 0f, 0f, 86);
-            Add(KarmaSfxId.WaveCopy, "Progression/Wave_Copy.wav", 0.70f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.RiseCopy, "Progression/Rise_Copy.wav", 0.70f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.GuardCopy, "Progression/Guard_Copy.wav", 0.70f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.WaveFalter, "Progression/Wave_Falter.wav", 0.64f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.RiseFalter, "Progression/Rise_Falter.wav", 0.64f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.GuardFalter, "Progression/Guard_Falter.wav", 0.64f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.WaveOmen, "Progression/Wave_Omen.wav", 0.74f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.RiseOmen, "Progression/Rise_Omen.wav", 0.74f, 0f, 0f, 40, KarmaSfxBus.Stinger);
-            Add(KarmaSfxId.GuardOmen, "Progression/Guard_Omen.wav", 0.74f, 0f, 0f, 40, KarmaSfxBus.Stinger);
             return table;
         }
     }

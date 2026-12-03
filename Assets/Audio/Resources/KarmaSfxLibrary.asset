@@ -80,13 +80,4 @@ MonoBehaviour:
   - {fileID: 8300000, guid: b7805da9d2a94e9bbba6ea97b7e104ba, type: 3}
   - {fileID: 8300000, guid: c8430a8f05dc4c4aab8c5792e4ccb289, type: 3}
   - {fileID: 8300000, guid: 6134deba816846298f74d4dc3ac2e4db, type: 3}
-  - {fileID: 8300000, guid: 209100df1bf543c9a6d13cc60701c490, type: 3}
-  - {fileID: 8300000, guid: 576ffb45195e40cbbda5641bf3b77627, type: 3}
-  - {fileID: 8300000, guid: ad8be9e2af294f84a24ff17a9615b5f1, type: 3}
-  - {fileID: 8300000, guid: f66be71a6e9f46e4a18fa4d71a9548c7, type: 3}
-  - {fileID: 8300000, guid: e4e38ec7ae8c479a9461f8185e4bbd5e, type: 3}
-  - {fileID: 8300000, guid: 99535d06116046cf80462bfd61bb73bd, type: 3}
-  - {fileID: 8300000, guid: a57595804c854849b6905f612f6cc253, type: 3}
-  - {fileID: 8300000, guid: 838f1f6fe6094ec9a2fa13a5f062da0c, type: 3}
-  - {fileID: 8300000, guid: 2fc141f7b5dd45a19de51412abc53152, type: 3}
   DefaultMenuTrack: 1

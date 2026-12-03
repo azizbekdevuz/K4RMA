@@ -267,7 +267,7 @@ public static class KarmaSwordPoseLoadingChecks
         ResetPose(animator, enemy);
         animator.GuardianPose("Idle", EnemyAttack.SWBasic, false, false);
         var frames = (Sprite[])Get(animator, "swordWalkFrames");
-        Check(frames != null && frames.Length == 8, form + " eight own-form walking drawings");
+        Check(frames != null && frames.Length == 6, form + " six original walking drawings");
         var root = enemy.transform.position;
         var damage = Property(animator, "GuardianDamageSprite");
         var damageScale = Property(animator, "GuardianDamageScale");
@@ -284,10 +284,10 @@ public static class KarmaSwordPoseLoadingChecks
             float back = (float)Call(animator, "AdvanceSwordGait", turned, 0f, stride, facing, true);
             Check(Mathf.Abs(back - phase) < 0.0001f, form + " rapid double turn preserves phase");
         }
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < frames.Length; i++)
         {
             Set(animator, "swordWalkFacing", 1);
-            Set(animator, "swordWalkPhase", i / 8f);
+            Set(animator, "swordWalkPhase", (float)i / frames.Length);
             Check((bool)Call(animator, "SampleSwordLocomotion", stride * 0.001f, 1f / 24, 1, true), form + " walking sample");
             Check(picture.sprite == frames[i], form + " distinct walking frame " + i);
             Check(Equals(damage, Property(animator, "GuardianDamageSprite")) && Equals(damageScale, Property(animator, "GuardianDamageScale")), form + " damage registration unchanged");

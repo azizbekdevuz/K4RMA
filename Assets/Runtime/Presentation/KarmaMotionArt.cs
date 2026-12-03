@@ -27,25 +27,21 @@ namespace KarmaPrototype
             counts = null;
         }
 
-        internal static IEnumerator PreparePlayer(Action<float> progress = null) => commonPlayer.Prepare("Player", playerOpening, progress);
+        internal static IEnumerator PreparePlayer() => commonPlayer.Prepare("Player", playerOpening);
         internal static bool TryPreparedPlayer(string motion, out Sprite[] frames)
             => commonPlayer.loaded.TryGetValue(("Player", motion), out frames);
 
         internal IEnumerator PrepareGuardian(string form) => Prepare(form, guardianOpening);
-        IEnumerator Prepare(string form, string[] motions, Action<float> progress = null)
+        IEnumerator Prepare(string form, string[] motions)
         {
             // Integrate one texture at a time. Keep real input responsive if it arrives before preparation finishes.
-            for (int i = 0; i < motions.Length; i++)
+            foreach (string motion in motions)
             {
-                string motion = motions[i];
-                if (Has(form, motion) && !loaded.ContainsKey((form, motion)))
-                {
-                    var request = Resources.LoadAsync<KarmaArtResource>(Root + form + "/" + motion);
-                    yield return request;
-                    if (request.asset != null) Frames(form, motion);
-                    yield return null;
-                }
-                progress?.Invoke((i + 1f) / motions.Length);
+                if (!Has(form, motion) || loaded.ContainsKey((form, motion))) continue;
+                var request = Resources.LoadAsync<KarmaArtResource>(Root + form + "/" + motion);
+                yield return request;
+                if (request.asset != null) Frames(form, motion);
+                yield return null;
             }
         }
         static Dictionary<(string form, string motion), int> Counts

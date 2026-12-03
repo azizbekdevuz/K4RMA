@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEngine.SceneManagement;
 using KarmaPrototype;
+using KarmaPrototype.EditorTools;
 
 [InitializeOnLoad]
 static class SwordGuardGrowthReview
@@ -51,6 +52,29 @@ static class SwordGuardGrowthReview
     static async Task Until(Func<bool> condition)
     { for (int i=0; !condition(); i++) { if (i>1800) throw new Exception("Timed out in game transition"); await Frame(); } }
     static string N(float a) => a.ToString("F5",CultureInfo.InvariantCulture);
+    static async Task<(float windup, float duration)> MeasureCombatCast(KarmaGame game, EnemyAttack attack)
+    {
+        KarmaBossPractice.Invoke(game, "LoadRoom", true);
+        var enemy = game.Enemies[0];
+        var actor = enemy.GetComponentInChildren<KarmaCharacterAnimator>();
+        var body = enemy.transform.Find("Artwork/Guardian sprite").GetComponent<SpriteRenderer>();
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var behavior = KarmaBossPractice.Get(enemy, "behavior");
+        typeof(KarmaEnemy).GetField("engaged", fields).SetValue(enemy, true);
+        typeof(KarmaEnemy).GetField("selected", fields).SetValue(enemy, attack);
+        typeof(KarmaEnemy).GetField("running", fields).SetValue(enemy, true);
+        typeof(KarmaEnemy).GetField("patternStarted", fields).SetValue(enemy, enemy.FightSeconds);
+        KarmaBossPractice.Invoke(behavior, "OnSelected");
+        enemy.StartCoroutine((IEnumerator)KarmaBossPractice.Invoke(enemy, "RunPattern"));
+        string drawing = attack == EnemyAttack.SW03 ? "GroundPlunge" : "ShieldRaise";
+        await Until(() => body.sprite != null && body.sprite.texture.name == drawing &&
+            float.IsNegativeInfinity((float)KarmaBossPractice.Get(actor, "swordBodyReleasedAt")));
+        float start = (float)KarmaBossPractice.Get(actor, "swordBodyAt");
+        await Until(() => (float)KarmaBossPractice.Get(actor, "swordBodyReleasedAt") >= start);
+        float released = (float)KarmaBossPractice.Get(actor, "swordBodyReleasedAt");
+        await Until(() => !(bool)KarmaBossPractice.Get(enemy, "running"));
+        return (released - start, Time.time - start);
+    }
     static void CheckSwordGrip(KarmaCharacterAnimator actor, SpriteRenderer body)
     {
         var sprite = body.sprite;
@@ -95,8 +119,9 @@ static class SwordGuardGrowthReview
     {
         var game=director=UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
         var stamp=File.ReadAllText(Folder+"/run").Trim();
-        int firstVariant = stamp switch { "after" => 1, "mirror" => 4, "contact" => 5, _ => 2 };
-        if (stamp is "contact" or "mirror") stamp = "after";
+        int firstVariant = stamp switch { "after" => 1, "mastery" => 3, "mirror" => 4, "contact" => 5, _ => 2 };
+        int lastVariant = stamp switch { "mastery" => 4, "after" or "contact" or "mirror" => 5, _ => 3 };
+        if (stamp is "contact" or "mirror" or "mastery") stamp = "after";
 
         float delta=Time.captureDeltaTime; bool bg=Application.runInBackground;
         string error=null;
@@ -106,7 +131,7 @@ static class SwordGuardGrowthReview
             Application.logMessageReceived+=OnLog;
             Application.runInBackground=true; Time.captureDeltaTime=1f/36;
             // Include each distinct ready pose and both possible final skill orders.
-            for (int variant = firstVariant; variant <= (stamp == "after" ? 5 : 3); variant++)
+            for (int variant = firstVariant; variant <= lastVariant; variant++)
             {
             int route = variant == 5 ? 2 : Math.Min(variant, 3);
             bool inheritRise = stamp == "rise" || variant >= 4;
@@ -140,6 +165,7 @@ static class SwordGuardGrowthReview
             var hintTimes = new List<float>();
             float firstMark = -1, lastMark = -1;
             float planted = -1, waveStart = -1;
+            float groundStart = -1, groundEnd = -1, wardStart = -1, wardEnd = -1, wardSnap = -1;
             var releases = new List<Essence>();
             var order = game.Player.Essences.PersonalizationOrder;
             var demos = (SpriteRenderer[])KarmaPrototype.EditorTools.KarmaBossPractice.Get(growth, "demonstrations");
@@ -190,6 +216,15 @@ static class SwordGuardGrowthReview
                         hints[hintTimes.Count].enabled && hints[hintTimes.Count].color.a > .2f)
                         hintTimes.Add(growth.Age);
                     if (beat == (route == 3 ? KarmaGuardianGrowth.Beat.Combine : KarmaGuardianGrowth.Beat.Adapt)) {
+                        if (route == 3)
+                        {
+                            bool ground = body.sprite.texture.name == "GroundPlunge";
+                            bool ward = body.sprite.texture.name == "ShieldRaise";
+                            if (ground && groundStart < 0) groundStart = growth.Age;
+                            if (!ground && groundStart >= 0 && groundEnd < 0) groundEnd = growth.Age;
+                            if (ward && wardStart < 0) wardStart = growth.Age;
+                            if (!ward && wardStart >= 0 && wardEnd < 0) wardEnd = growth.Age;
+                        }
                         if (planted < 0 && body.sprite.texture.name == "GroundPlunge"
                             && (int)KarmaPrototype.EditorTools.KarmaBossPractice.Get(actor, "swordGroundDrawing") == 4)
                             planted = growth.Age;
@@ -204,6 +239,7 @@ static class SwordGuardGrowthReview
                         basicVisible = visibleNow;
                         for (int i = 0; i < route; i++) {
                             var skill = order[i];
+                            if (skill == Essence.Guard && demos[i].enabled && wardSnap < 0) wardSnap = growth.Age;
                             if (skill == Essence.RisingSlash && demos[i].enabled && waveStart < 0) waveStart = growth.Age;
                             if (!demos[i].enabled || demos[i].color.a < 0.2f) continue;
                             if (skill == Essence.SwordWave && (body.sprite != ready && !volley.Contains(body.sprite)
@@ -246,6 +282,21 @@ static class SwordGuardGrowthReview
             }
             Sample("After");
             if (stamp == "after") {
+                if (route == 3)
+                {
+                    const float tolerance = KarmaBootstrap.Step + .002f;
+                    bool riseFirst = order[1] == Essence.RisingSlash;
+                    float gap = riseFirst ? wardStart - groundEnd : groundStart - wardEnd;
+                    var groundCast = await MeasureCombatCast(game, EnemyAttack.SW03);
+                    var wardCast = await MeasureCombatCast(game, EnemyAttack.SW04);
+                    Debug.Log($"Sword inheritance vs combat (windup/total): SW03 {planted-groundStart:F3}/{groundEnd-groundStart:F3} vs {groundCast.windup:F3}/{groundCast.duration:F3}, SW04 {wardSnap-wardStart:F3}/{wardEnd-wardStart:F3} vs {wardCast.windup:F3}/{wardCast.duration:F3}");
+                    if (Mathf.Abs(groundEnd - groundStart - groundCast.duration) > tolerance ||
+                        Mathf.Abs(wardEnd - wardStart - wardCast.duration) > tolerance ||
+                        Mathf.Abs(gap - (riseFirst ? .5f : 0)) > tolerance ||
+                        Mathf.Abs(planted - groundStart - groundCast.windup) > tolerance ||
+                        Mathf.Abs(wardSnap - wardStart - wardCast.windup) > tolerance)
+                        throw new Exception($"Mastery timing: ground {groundStart:F2}/{planted:F2}/{groundEnd:F2}, ward {wardStart:F2}/{wardSnap:F2}/{wardEnd:F2}, gap {gap:F2}");
+                }
                 if ((route == 3 || route == 2 && inheritRise) && (planted < 0 || Mathf.Abs(waveStart - planted) > .04f))
                     throw new Exception($"SW03 contact at {planted:F2}s, first energy at {waveStart:F2}s");
                 if (route == 2 && firstMark - lastMark < .2f)

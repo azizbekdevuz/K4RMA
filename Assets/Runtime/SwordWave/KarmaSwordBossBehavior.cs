@@ -16,6 +16,12 @@ namespace KarmaPrototype
         [UnityEngine.Scripting.Preserve]
         sealed class SwordBossBehavior : BossBehavior
         {
+            // One basic per four completed skills for the uncombined SwordWave guardian.
+            const int BaseSkillsBetweenBasics = 4;
+            const float BaseBasicDamage = 0.45f, BaseVolleyDamage = 0.8f, BaseAimedDamage = 1.2f;
+            // The shield cuts incoming damage during the Guard-only room.
+            const float SwordRouteHealthMultiplier = 1.46f, GuardInheritanceHealthMultiplier = 1.22f;
+
             public Vector2 WaveSize { get { return new Vector2(Mathf.Max(KarmaSpace.Units(0.2f), Settings.swordWidth), Mathf.Clamp(Settings.swordHeight, KarmaSpace.Units(0.2f), KarmaSpace.Units(0.8f))); } }
             public Vector2 SwordSize(EnemyAttack attack)
             {
@@ -39,6 +45,9 @@ namespace KarmaPrototype
             public float BasicReleaseWait { get { return KarmaSpace.Units(5) / Mathf.Max(KarmaSpace.Units(5), Settings.swordSpeed * 0.8f); } }
             public float BasicSwordLife { get { return KarmaSpace.Units(5) / BasicSwordSpeed; } }
             public float BasicWaveRange { get { return BasicSwordSpeed * BasicSwordLife; } }
+            public bool BaseForm { get; private set; }
+            public float BasicDamageMultiplier => BaseForm ? BaseBasicDamage : Settings.basicDamageMultiplier;
+            public float AimedDamageMultiplier => BaseForm ? BaseAimedDamage : Settings.aimedDamageMultiplier;
             // Reuse the common opening ground slash's size and forward offset.
             public Vector2 BasicMeleeSize { get { return KarmaSpace.Units(new Vector2(3.3f, 1.8f)); } }
             public float BasicMeleeOffset { get { return KarmaSpace.Units(1.6f); } }
@@ -62,7 +71,7 @@ namespace KarmaPrototype
             {
                 var visual = AttackVisual(EnemyAttack.SW01, velocity);
                 var shot = KarmaBossAttack.Spawn(owner.game, owner, persistentRoot, origin, velocity, size, life,
-                    owner.Damage, visual.Color, null, 0, visual.Pose, visual.Restrained, true,
+                    owner.Damage * (BaseForm ? BaseVolleyDamage : 1), visual.Color, null, 0, visual.Pose, visual.Restrained, true,
                     "SW01_CrescentWave_v4",
                     visual.Sheet, sourcePattern: EnemyAttack.SW01);
                 KarmaSwordAttackPolish.Projectile(owner.game, owner, shot, velocity, size);
@@ -112,13 +121,14 @@ namespace KarmaPrototype
                 // bypass ordinary cooldown/repeat rules after the current action.
                 if (!ground.Running && owner.attacks.Contains(EnemyAttack.SW05) && ultimate.ThresholdPending && !counter.Formed)
                 { next = EnemyAttack.SW05; return true; }
-                // Prevent ordinary basics/wards from starving the inherited ground skill.
-                // Keep health gates, active wards, reach and repeat protection authoritative.
-                if (attacksSinceGround >= 3 && owner.previous != EnemyAttack.SW03
+                // After three other skills SW03 can enter the weighted pool. After four,
+                // take the first legal opening, following any pending SW05 health gate.
+                if (skillsSinceGround >= 4 && owner.previous != EnemyAttack.SW03
                     && owner.attacks.Contains(EnemyAttack.SW03)
                     && SwordCandidateAvailable(EnemyAttack.SW03, owner.Position, distance, sight, escape))
                 { next = EnemyAttack.SW03; return true; }
-                bool basic = Settings.Weights.swBasicWeight > 0 && owner.FightSeconds >= nextSwordBasic && sight && SwordAttackCanReach(EnemyAttack.SWBasic, owner.game.Player.Position);
+                bool basicReady = Settings.Weights.swBasicWeight > 0 && owner.FightSeconds >= nextSwordBasic && sight && SwordAttackCanReach(EnemyAttack.SWBasic, owner.game.Player.Position);
+                bool basic = basicReady && (!BaseForm || swordBasicDue);
                 // Due basics and retreat follow-ups remain readable guaranteed responses.
                 // Other ready basics join the same weighted pool as the eligible skills.
                 if (!skillAfterRetreat && basic && consecutiveBasics < 2 && (swordBasicDue || basicAfterRetreat
@@ -145,6 +155,8 @@ namespace KarmaPrototype
                 if (total > 0) return true;
                 if (basic) { next = EnemyAttack.SWBasic; return true; }
                 if (repeatAvailable && Settings.Weights.allowRepeatFallback) { next = repeated; return true; }
+                // A reachable basic can still answer if neither skill can be selected.
+                if (basicReady) { next = EnemyAttack.SWBasic; return true; }
                 return false;
             }
             bool SwordCandidateAvailable(EnemyAttack candidate, Vector2 from, float distance, bool sight, bool escape)
@@ -153,7 +165,7 @@ namespace KarmaPrototype
                 if (candidate == EnemyAttack.SW05) return ultimate.ThresholdPending && !counter.Formed;
                 if (candidate == EnemyAttack.SW01 && Settings.Weights.sw01Weight <= 0
                     || candidate == EnemyAttack.SW02 && Settings.Weights.sw02Weight <= 0
-                    || candidate == EnemyAttack.SW03 && Settings.Weights.sw03Weight <= 0
+                    || candidate == EnemyAttack.SW03 && (skillsSinceGround < 3 || Settings.Weights.sw03Weight <= 0)
                     || candidate == EnemyAttack.SW04 && Settings.Weights.sw04Weight <= 0) return false;
                 if (candidate == EnemyAttack.SW04 && (counter.Formed || owner.FightSeconds < counter.NextReadyAt)) return false;
                 // Keep the defensive overlay readable: its four committed counters
@@ -184,7 +196,7 @@ namespace KarmaPrototype
             readonly SW05Pattern ultimate;
             readonly SW03Pattern ground;
             int swordSkillsSinceBasic;
-            int attacksSinceGround;
+            int skillsSinceGround;
             int consecutiveBasics;
             float nextSwordBasic;
             bool swordBasicDue = true, basicAfterRetreat, skillAfterRetreat;
@@ -220,6 +232,13 @@ namespace KarmaPrototype
             bool parryPendingBeforeContact;
             public override void Initialize()
             {
+                var essences = owner.game.Player.Essences;
+                bool guardOnly = essences.Count == 2 && essences.HasRemnant(Essence.Guard);
+                owner.MaxHealth = owner.Tuning.HealthFor(owner.game.StageIndex)
+                    * (guardOnly ? GuardInheritanceHealthMultiplier : SwordRouteHealthMultiplier);
+                owner.Health = owner.MaxHealth;
+                BaseForm = essences.Count == 1;
+                swordBasicDue = !BaseForm;
                 persistentRoot = new GameObject("Sword persistent attacks").transform;
                 persistentRoot.SetParent(owner.effectsRoot, false);
                 owner.animator.ConfigureSwordPresentation();
@@ -355,17 +374,30 @@ namespace KarmaPrototype
                 int stage = owner.game.Player.Essences.Count;
                 KarmaGuardianGrowth.Technique technique;
                 if (essence == Essence.Guard)
+                {
+                    float windup = counter.WindupSeconds;
+                    float duration = windup + counter.FormationRecoverySeconds;
                     technique = new KarmaGuardianGrowth.Technique("Guard", "Guard", "Windup",
                         KarmaArtwork.Sprite("SwordBossVFX", "SW04_OrbitingSwordGuard_Base"),
                         KarmaGuardianGrowth.Motion.Surround, new Vector2(7, 7), realization: "검으로도 막을 수 있겠군.")
                         { StyleEffect = cue => KarmaSwordWardVfx.Preview(cue, owner.game, owner),
-                          PresentCast = owner.animator.PresentInheritedSwordWard };
+                          MasteryCastSeconds = duration,
+                          PresentCast = (cue, time, facing) => owner.animator.PresentInheritedSwordWard(cue,
+                              stage == 3 ? time * duration : time, facing, windup, duration) };
+                }
                 else if (essence == Essence.RisingSlash)
+                {
+                    float windup = ground.WindupSeconds;
+                    float duration = windup + SW03Pattern.PlantAndRecoverySeconds;
+                    float active = ground.BladeActiveSeconds;
                     technique = new KarmaGuardianGrowth.Technique("Windup", "Rising", "Windup",
                         KarmaSwordScarRise.BladeDrawing,
                         KarmaGuardianGrowth.Motion.Rise, new Vector2(3.5f, 6), copy: "Rising", realization: "내 검을 솟구치게 한다면…")
                         { StyleEffect = KarmaSwordScarRise.StyleBladePreview,
-                          PresentCast = owner.animator.PresentInheritedGroundStrike };
+                          MasteryCastSeconds = duration, MasteryRestSeconds = 0.5f,
+                          PresentCast = (cue, time, facing) => owner.animator.PresentInheritedGroundStrike(cue,
+                              stage == 3 ? time * duration : time, facing, windup, active) };
+                }
                 else
                 {
                     bool showBasicShot = stage is 1 or 3;
@@ -429,17 +461,20 @@ namespace KarmaPrototype
             }
             public void RequestBasic()
             {
+                if (BaseForm && !swordBasicDue) return;
                 swordBasicDue = true;
                 basicAfterRetreat = true;
                 nextSwordBasic = Mathf.Min(nextSwordBasic, owner.FightSeconds + 0.12f);
             }
-            public void RequestSkillAfterRetreat()
-            { skillAfterRetreat = true; basicAfterRetreat = false; }
+            public void FinishRetreatSelection()
+            { skillAfterRetreat = !BaseForm; basicAfterRetreat = false; }
             public override bool TrySelect(float distance, bool sight, bool escape, out EnemyAttack attack)
             { return TrySelectSwordAttack(distance, sight, escape, out attack); }
-            // Reserve one close-range follow-up before an unforced spacing
-            // step. Real pressure, active retreats and wall escape still win.
+            // On the next basic turn after melee, try to make room for a wave.
+            // The movement code still checks the retreat cooldown, floor and walls.
+            public bool WantsBasicBackstep => BaseForm && swordBasicDue && BasicMeleeSelected && Settings.Weights.swBasicWeight > 0;
             public bool CloseBasicReady => !ground.Running && !counter.Formed && !skillAfterRetreat
+                && (!BaseForm || swordBasicDue && !BasicMeleeSelected)
                 && consecutiveBasics < 2 && Settings.Weights.swBasicWeight > 0
                 && owner.FightSeconds >= nextSwordBasic
                 && BasicMeleeCanReach(owner.Position, owner.game.Player.Position);
@@ -460,7 +495,7 @@ namespace KarmaPrototype
             public override void OnSelected()
             {
                 skillAfterRetreat = false;
-                attacksSinceGround = owner.selected == EnemyAttack.SW03 ? 0 : Mathf.Min(3, attacksSinceGround + 1);
+                if (owner.selected == EnemyAttack.SW03) skillsSinceGround = 0;
                 movement.OnSelected();
                 if (owner.selected == EnemyAttack.SWBasic)
                 {
@@ -477,7 +512,12 @@ namespace KarmaPrototype
                 movement.OnCompleted();
                 consecutiveBasics = owner.selected == EnemyAttack.SWBasic ? consecutiveBasics + 1 : 0;
                 if (owner.selected != EnemyAttack.SWBasic)
-                { swordSkillsSinceBasic++; swordBasicDue = swordSkillsSinceBasic >= Mathf.Clamp(Settings.swordSkillsBetweenBasics, 1, 6); }
+                {
+                    if (owner.selected != EnemyAttack.SW03) skillsSinceGround = Mathf.Min(4, skillsSinceGround + 1);
+                    swordSkillsSinceBasic++;
+                    int interval = BaseForm ? BaseSkillsBetweenBasics : Settings.swordSkillsBetweenBasics;
+                    swordBasicDue = swordSkillsSinceBasic >= Mathf.Clamp(interval, 1, 6);
+                }
             }
             public override float DecisionDelay { get { return IsUltimate(owner.selected) ? base.DecisionDelay : base.DecisionDelay * Mathf.Clamp(Settings.swordDecisionMultiplier, 0.25f, 1.5f); } }
             public override float RetryDelay { get { return Mathf.Max(0.05f, Settings.swordSelectionRetry); } }

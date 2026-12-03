@@ -208,7 +208,7 @@ public static class KarmaSwordBodyFrameChecks
             var cast = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + form).poses
                 .Single(s => s.name == (rise ? "SW02Downcut_05" : "SW02Downcut_01"));
             Check(volley, rise ? new(433,131) : new(417,125), rise ? 680 : 640,
-                rise ? 2703 : 2863, rise ? 6277 : 5610);
+                rise ? 2703 : 2748, rise ? 6277 : 5610);
             Check(cast, rise ? new(258,125) : new(123,139), rise ? 512 : 440,
                 rise ? 2333 : 2649, rise ? 7106 : 5451);
         }

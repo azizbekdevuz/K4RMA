@@ -137,16 +137,18 @@ namespace KarmaPrototype
             }
             else
             {
-                // Sample the lift at 12 FPS within the actual warning. The last two
-                // poses belong to shield activation and recovery, even at a faster tempo.
-                int lastBeat = Mathf.Max(1, Mathf.CeilToInt(SwordBodyDuration * KarmaBootstrap.FramesPerSecond) - 1);
-                // A short warning can end between render frames. Sample its nearest
-                // 12 FPS pose so the raised shield is visible before the actual snap.
-                float sampleTime = lastBeat < ShieldSnapFrame ? Time.time - swordBodyAt : SwordBodyAge;
-                int beat = Mathf.RoundToInt(sampleTime * KarmaBootstrap.FramesPerSecond);
-                shieldRaiseFrame = Mathf.RoundToInt((ShieldSnapFrame - 1) * Mathf.Clamp01((float)beat / lastBeat));
+                shieldRaiseFrame = ShieldWindupFrame(Time.time - swordBodyAt, SwordBodyDuration);
             }
             ShowSwordShieldFrame(shieldRaiseFrame);
+        }
+
+        static int ShieldWindupFrame(float elapsed, float windup)
+        {
+            int lastBeat = Mathf.Max(1, Mathf.CeilToInt(windup * KarmaBootstrap.FramesPerSecond) - 1);
+            // A short windup uses the nearest frame so the rim lifts before activation.
+            float sampleTime = lastBeat < ShieldSnapFrame ? elapsed : SwordFrameTime(elapsed);
+            int beat = Mathf.RoundToInt(sampleTime * KarmaBootstrap.FramesPerSecond);
+            return Mathf.RoundToInt((ShieldSnapFrame - 1) * Mathf.Clamp01((float)beat / lastBeat));
         }
 
         static int ShieldRecoveryFrame(int beat) => beat switch { 0 => ShieldSnapFrame, 1 => 8, 2 => 4, 3 => 3, 4 => 1, _ => 0 };

@@ -194,7 +194,9 @@ public static class KarmaGrowthChecks
         var boss = game.Enemies[0];
         var growth = UnityEngine.Object.FindAnyObjectByType<KarmaGuardianGrowth>();
         Check(growth != null && growth.Stage == stage, "Growth is attached to real transition");
-        Check(growth.Duration == KarmaGuardianGrowth.DurationFor(stage), "Stage-specific duration");
+        float standardDuration = KarmaGuardianGrowth.DurationFor(stage);
+        Check(stage == 3 && boss.PrimaryType == Essence.SwordWave ? growth.Duration > standardDuration
+            : growth.Duration == standardDuration, "Stage-specific duration");
         Check(!game.AllowsPlayerActions && !game.CanMove, "Input locked during rehearsal");
         Check(boss.PrimaryType == game.Player.Essences.PersonalizationOrder[0], "First choice still determines type");
         Vector2 bossPosition = boss.Position;

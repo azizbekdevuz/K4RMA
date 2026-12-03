@@ -16,6 +16,8 @@ namespace KarmaPrototype
             internal System.Action<SpriteRenderer, float, float> PresentCast;
             internal System.Action<SpriteRenderer, float, float> PresentThrownEffect;
             internal System.Action<SpriteRenderer> StyleEffect, StyleRehearsal;
+            internal float MasteryCastSeconds, MasteryRestSeconds;
+            internal float StrokeSeconds => MasteryCastSeconds > 0 ? MasteryCastSeconds : StrokeLength;
             internal (string motion, int frame) RecallPose;
             public Sprite Effect, Trail;
             public Motion Movement;
@@ -47,6 +49,8 @@ namespace KarmaPrototype
         readonly SpriteRenderer[] ultimateHints = new SpriteRenderer[3];
         readonly SpriteRenderer[] demonstrations = new SpriteRenderer[3];
         readonly Technique[] techniques = new Technique[3];
+        readonly float[] strokeStarts = new float[3];
+        float masteryExtension;
         readonly Essence[] order = new Essence[3];
         readonly SpriteRenderer[] masteryMemories = new SpriteRenderer[3];
         float age, facing, memoryX;
@@ -66,8 +70,11 @@ namespace KarmaPrototype
         const float ThirdCopyEnds = Observed + AttemptSpan * 2 + AttemptReleaseEnd;
         const float FailureHeld = ThirdCopyEnds + 2.2f, Reflected = FailureHeld + 2.6f, Adaptation = 1.55f;
         const float MasterStance = Revived + 0.35f, FirstStroke = MasterStance + 1.95f, StrokeLength = 1.05f;
-        const float ChainEnd = FirstStroke + 3 * StrokeLength, HintStart = ChainEnd + 0.7f;
-        const float HintEnd = HintStart + 2.25f, MasteryEnd = HintEnd + 1.05f;
+        const float DefaultChainEnd = FirstStroke + 3 * StrokeLength;
+        const float HintDelay = 0.7f, HintLength = 2.25f, MasteryEnd = DefaultChainEnd + HintDelay + HintLength + 1.05f;
+        float ChainEnd => DefaultChainEnd + masteryExtension;
+        float HintStart => ChainEnd + HintDelay;
+        float HintEnd => HintStart + HintLength;
         public string Caption
         {
             get
@@ -90,7 +97,7 @@ namespace KarmaPrototype
                         : CaptionWindow(RevealStart, FirstRemembered - 0.22f);
                 if (Stage == 3)
                     return age < FirstStroke ? CaptionWindow(MasterStance + 0.1f, FirstStroke - 0.15f)
-                        : CaptionWindow(HintStart + 0.7f, MasteryEnd - 0.1f);
+                        : CaptionWindow(HintStart + 0.7f, Duration - 0.1f);
                 if (age < FailureHeld) return CaptionWindow(ThirdCopyEnds + 0.3f, FailureHeld - 0.1f);
                 return Smooth(FailureHeld + 1, FailureHeld + 1.25f, age)
                     * (1 - Smooth(Reflected + Adaptation + 0.5f, Duration - 0.1f, age));
@@ -138,6 +145,14 @@ namespace KarmaPrototype
             if (inherited.Count == 2) growth.CreateFailedPieces();
             if (inherited.Count == 3)
             {
+                for (int i = 0; i < inherited.Count; i++)
+                {
+                    var technique = growth.techniques[i];
+                    growth.strokeStarts[i] = FirstStroke + i * StrokeLength + growth.masteryExtension;
+                    growth.masteryExtension += technique.StrokeSeconds - StrokeLength;
+                    if (i + 1 < inherited.Count) growth.masteryExtension += technique.MasteryRestSeconds;
+                }
+                growth.Duration += growth.masteryExtension;
                 growth.ultimate = guardian.UltimateForeshadow;
                 for (int i = 0; i < growth.ultimateHints.Length; i++)
                     growth.ultimateHints[i] = growth.Layer("Unreleased ultimate preparation " + i,
@@ -536,10 +551,10 @@ namespace KarmaPrototype
             }
             if (t < ChainEnd)
             {
-                float stroke = (t - FirstStroke) / StrokeLength;
-                int i = Mathf.Min(2, Mathf.FloorToInt(stroke));
-                // Each release becomes the windup of the next inherited skill.
-                Adapt(i, stroke - i, i == 0 ? techniques[0].Copy : techniques[i - 1].Release);
+                int i = t < strokeStarts[1] ? 0 : t < strokeStarts[2] ? 1 : 2;
+                float progress = (t - strokeStarts[i]) / techniques[i].StrokeSeconds;
+                if (progress < 1) Adapt(i, progress, i == 0 ? techniques[0].Copy : techniques[i - 1].Release);
+                else HoldReady(i);
                 return;
             }
             if (t < HintStart)

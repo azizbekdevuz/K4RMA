@@ -45,27 +45,20 @@ namespace KarmaPrototype
         bool DrawSwordGroundArt(EnemyAttack attack)
         {
             if (swordGroundArt == null || attack != EnemyAttack.SW03 || SwordBodyAction != "Summon") return false;
-            float step = KarmaBootstrap.Step;
-            int frame;
-            if (SwordBodyReleased)
-            {
-                float age = SwordReleaseAge;
-                // Reuse the higher descent pose on the way out, keeping the
-                // blade pointed at the plant while the trailing foot draws in.
-                frame = age < SwordGroundPlantSeconds ? 4 : age < SwordGroundPlantSeconds + step ? 5 : 3;
-            }
-            else
-            {
-                float elapsed = SwordGroundProgress * SwordBodyDuration;
-                float remaining = SwordBodyDuration - elapsed;
-                // Raise and lower the sword during the windup. The plant starts the ground sequence.
-                int lift = Mathf.FloorToInt(elapsed / step);
-                frame = remaining <= step ? 3 : lift == 0 ? 0 : lift == 1 ? 1
-                    : lift < 5 ? lift + 4 : 2;
-            }
+            int frame = SwordBodyReleased ? GroundRecoveryDrawing(SwordReleaseAge)
+                : GroundWindupDrawing(SwordGroundProgress * SwordBodyDuration, SwordBodyDuration);
             ShowSwordGroundDrawing(frame);
             return true;
         }
+
+        static int GroundWindupDrawing(float elapsed, float windup)
+        {
+            int lift = Mathf.FloorToInt(elapsed / KarmaBootstrap.Step);
+            return windup - elapsed <= KarmaBootstrap.Step ? 3 : lift < 2 ? lift : lift < 5 ? lift + 4 : 2;
+        }
+
+        static int GroundRecoveryDrawing(float age) =>
+            age < SwordGroundPlantSeconds ? 4 : age < SwordGroundPlantSeconds + KarmaBootstrap.Step ? 5 : 3;
 
         void ShowSwordGroundDrawing(int frame)
         {

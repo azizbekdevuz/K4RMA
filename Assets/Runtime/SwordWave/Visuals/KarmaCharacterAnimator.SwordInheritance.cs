@@ -274,8 +274,7 @@ namespace KarmaPrototype
             drawing.localPosition = pictureHome + new Vector3(footCenterX.HasValue ? offset.x : 0, offset.y, 0);
         }
 
-        // The growth director supplies the learned order and normalized stroke. Sample the
-        // corresponding one-second combat excerpt after it has placed the generic effect.
+        // The growth director supplies the learned order and normalized stroke.
         internal void DrawSwordMastery(KarmaGuardianGrowth.Beat beat)
         {
             if (!growthActive || beat == KarmaGuardianGrowth.Beat.Revive) return;
@@ -357,22 +356,29 @@ namespace KarmaPrototype
             cue.enabled = position.x >= KarmaStage.ArenaLeft && position.x <= KarmaStage.ArenaRight;
         }
 
-        internal void PresentInheritedGroundStrike(SpriteRenderer cue, float seconds, float facing)
+        internal void PresentInheritedGroundStrike(SpriteRenderer cue, float seconds, float facing, float windup, float active)
         {
             bool final = motionForm == "WaveFinal";
-            int contact = final ? 8 : 9;
-            int recovery = final ? 11 : 15;
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);
-            int frame = tick < 2 ? tick : tick < 5 ? tick + 4 : tick < contact - 1 ? 2 : tick < contact ? 3 : tick < recovery ? 4 : 5;
-            if (!final) GrowthPose("Idle", false, Vector2.zero);
+            float releaseAge = seconds - windup;
+            int frame;
+            if (final)
+                frame = releaseAge < 0 ? GroundWindupDrawing(seconds, windup) : GroundRecoveryDrawing(SwordFrameTime(releaseAge));
+            else
+            {
+                GrowthPose("Idle", false, Vector2.zero);
+                frame = tick < 2 ? tick : tick < 5 ? tick + 4 : tick < 8 ? 2 : tick == 8 ? 3 : tick < 15 ? 4 : 5;
+            }
             ShowSwordGroundDrawing(frame);
             if (final) FitSwordMasteryStance(swordGroundArt.poses[0], 313f / 391, MasteryGroundSoles[frame] / 391f);
             // The first visible energy belongs to the planted drawing, in either inheritance.
-            cue.enabled = tick >= contact;
+            cue.enabled = final ? releaseAge >= 0 && releaseAge < active + KarmaSwordScarRise.BladeFadeSeconds : tick >= 9;
             if (!cue.enabled) { plantedPreviewX = null; return; }
             // Give the rising blade its own footprint in front of the planted steel.
-            float rise = Mathf.Clamp01((seconds - (contact - 1) * KarmaBootstrap.Step) / (4 * KarmaBootstrap.Step));
-            float height = 6;
+            const float height = 6;
+            float visible = final ? KarmaSwordScarRise.VisualRiseHeight(releaseAge, height)
+                - KarmaSwordScarRise.RetractionDistance(Mathf.Max(0, releaseAge - active), height)
+                : height * Mathf.Clamp01((seconds - 8 * KarmaBootstrap.Step) / (4 * KarmaBootstrap.Step));
             var sprite = cue.sprite;
             var size = KarmaSwordScarRise.VisualSize(new Vector2(0, height));
             Vector2 scale = new Vector2(size.x / KarmaSwordScarRise.BladePixels.width, height / KarmaSwordScarRise.BladePixels.height);
@@ -380,25 +386,26 @@ namespace KarmaPrototype
             cue.transform.localScale = (Vector3)(scale * sprite.pixelsPerUnit) + Vector3.forward;
             cue.transform.rotation = Quaternion.identity;
             plantedPreviewX ??= SwordGroundTipX + facing * (size.x + .65f);
-            cue.transform.position = new Vector2(plantedPreviewX.Value, (rise - 1) * height) - floorOffset;
-            float end = final ? 1 : 1.55f;
-            cue.color = new Color(1, 1, 1, Mathf.Clamp01((end - seconds) / KarmaBootstrap.Step));
+            cue.transform.position = new Vector2(plantedPreviewX.Value, visible - height) - floorOffset;
+            cue.color = final ? Color.white : new Color(1, 1, 1, Mathf.Clamp01((1.55f - seconds) / KarmaBootstrap.Step));
         }
 
-        internal void PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing)
+        internal void PresentInheritedSwordWard(SpriteRenderer cue, float seconds, float facing, float windup, float duration)
         {
             GrowthPose("Guard", false, Vector2.zero);
             int tick = Mathf.FloorToInt(seconds * KarmaBootstrap.FramesPerSecond + 0.001f);
-            int released = tick - ShieldSnapFrame;
-            ShowSwordShieldFrame(released < 0 ? tick : ShieldRecoveryFrame(released));
-            if (motionForm == "WaveFinal")
+            bool final = motionForm == "WaveFinal";
+            int released = final ? Mathf.FloorToInt((seconds - windup) * KarmaBootstrap.FramesPerSecond) : tick - ShieldSnapFrame;
+            int frame = released >= 0 ? ShieldRecoveryFrame(released) : final ? ShieldWindupFrame(seconds, windup) : tick;
+            ShowSwordShieldFrame(frame);
+            if (final)
                 FitSwordMasteryStance(shieldRaiseFrames[8], 365f / 448, 414f / 448);
             cue.enabled = released >= 0;
             if (!cue.enabled) return;
             // The dome samples its formation origin on the snap, exactly as in SW04.
             var snap = shieldRaiseFrames[ShieldSnapFrame];
             cue.transform.position = picture.transform.TransformPoint(ShieldLocalPoint(snap, ShieldRimPixels[4, 2]));
-            float end = motionForm == "WaveFinal" ? 1 : 1.55f;
+            float end = final ? duration : 1.55f;
             cue.color = new Color(1, 1, 1, Mathf.Clamp01((end - seconds) / (2 * KarmaBootstrap.Step)));
         }
     }

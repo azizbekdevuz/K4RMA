@@ -16,7 +16,7 @@ namespace KarmaPrototype
         [Min(0.5f)] public float meleeBasicCooldown = 1.1f, waveBasicCooldown = 1.5f;
         [Tooltip("근접 공격 진입에만 적용하는 여유. 종료 경계는 실제 칼질 판정입니다.")]
         [Range(0.1f, 0.6f)] public float swordMeleeHysteresis = 0.2f;
-        [Tooltip("World-unit spacing for SW01/SW02. Basic waves remain limited to ten units when the player closes in.")]
+        [Tooltip("World-unit spacing for SW01/SW02. Inherited forms select basic waves within ten units.")]
         [Range(9, 14)] public float swordPreferredDistance = 11.75f;
         [Tooltip("Completed sword skills between priority basic attacks. Cooldown and actual reach still apply.")]
         [Range(1, 6)] public int swordSkillsBetweenBasics = 1;

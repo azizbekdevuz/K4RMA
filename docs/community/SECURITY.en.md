@@ -3,7 +3,7 @@
 [한국어](SECURITY.md) | [English](SECURITY.en.md)
 
 ## Support status
-K4RMA is an evolving Unity prototype. There is no guaranteed security-support window or remediation SLA. Maintainers will assess reports against currently supported development versions.
+The team accepts security reports about the game builds, browser player and deployment tools. There is no guaranteed security-support window or remediation SLA. Maintainers will assess reports against currently supported development versions.
 
 ## Private reporting
 1. If **Private vulnerability reporting** is enabled, use GitHub **Security → Report a vulnerability**.

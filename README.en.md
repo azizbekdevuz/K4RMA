@@ -12,6 +12,8 @@
 
 Use a laptop or desktop with a keyboard. Once the opening screen finishes loading, press any key. Press Enter on the title screen to begin training with the master.
 
+On Windows x64, extract the whole ZIP and run `K4RMA.exe`. The macOS 12+ app includes Intel and Apple Silicon binaries. Team Developer ID signing, Apple notarization and native Mac testing are pending. Gatekeeper may restrict launch.
+
 | Default key | Action |
 | --- | --- |
 | A / D or ← / → | Move left / right |

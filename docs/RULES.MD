@@ -131,7 +131,7 @@
 ## 8. 배포
 
 1. 리팩터링 전에 깨끗한 체크아웃으로 Windows 플레이어를 빌드하고 실행한다. 배포 후보에서는 같은 게임 소스로 Windows·macOS 공개판과 시연판, 공개 WebGL 플레이어를 만든다. Unity 빌드 명령은 루트 README에 있다. 시연판은 팀 내에서 공유한다.
-2. Windows는 `python tools/package-desktop.py windows public Builds/Windows <출력폴더>`, macOS는 `python tools/package-desktop.py macos public Builds/macOS/K4RMA.app <출력폴더>`로 압축한다. 시연판은 `presentation`을 지정한다. 가능한 대상 기기에서 압축을 풀어 실행하고 공개 파일의 SHA-256을 기록한다. 서명·공증·실기기 검증 여부를 릴리스 노트에 적는다.
+2. Windows는 `python tools/package-desktop.py windows public Builds/Windows <출력폴더>`, macOS는 `python tools/package-desktop.py macos public Builds/macOS/K4RMA.app <출력폴더>`로 압축한다. 패키징 도구는 Unity 빌드 기록에서 현재 커밋, 미커밋 변경 여부, 대상 플랫폼과 판본을 확인한다. 플레이어 폴더 밖의 새 출력 폴더를 사용한다. 시연판은 `presentation`을 지정한다. 가능한 대상 기기에서 압축을 풀어 실행하고 공개 파일의 SHA-256을 기록한다. 서명·공증·실기기 검증 여부를 릴리스 노트에 적는다.
 3. `python tools/web/package.py Builds/Web <새출력폴더>`로 사이트와 콘텐츠 해시가 붙은 게임을 묶는다. 운영 경로·압축 헤더를 적용해 새 브라우저 프로필에서 게임 시작 클릭부터 첫 입력 안내, 수련장 조작 가능 시점까지 측정한다. 기기·회선·측정값과 모바일 안내, 전투 번들, HTTP 오류, 영상·다운로드 결과를 확인한다.
 4. 리뷰를 마친 후보를 `main`에 병합한다. 병합된 파일과 빌드에 사용한 리비전을 대조하고 검증한 main 커밋에 주석 태그를 단다. 이전 버전과 비교한 변경 사항, 지원 환경·한계, 공개 압축 파일·체크섬을 포함해 정식 릴리스를 게시한다. 이전 프리릴리스 태그는 보존한다.
 5. 패키지의 `site/`와 `game-builds/`를 VPS의 `/home/ubuntu/k4rma-incoming/` 아래 새 폴더에 함께 업로드한다. root 소유로 설치한 `activate.py <사이트버전> --upload <업로드폴더명>`로 전환한다. 공개 HTTPS 매니페스트, WASM MIME·압축 헤더, 첫 플레이, 다운로드·영상을 확인한다. 복구 시 `activate.py <이전사이트버전> --rollback`을 실행하고 같은 항목을 확인한다. 이전 정상 배포는 검증 완료까지 보관한다.

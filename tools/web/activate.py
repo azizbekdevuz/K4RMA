@@ -101,7 +101,15 @@ def same_site(first, second):
 
 def switch(site, scratch):
     web_manifest = site / "play/build.json"
-    previous = (ROOT / "current").resolve(strict=True)
+    current = ROOT / "current"
+    link = current.lstat()
+    if not stat.S_ISLNK(link.st_mode) or link.st_uid != 0:
+        raise ValueError("The active release pointer must be a root-owned symlink")
+    previous = current.resolve(strict=True)
+    if previous.parent != ROOT / "sites" or not SITE_NAME.fullmatch(previous.name):
+        raise ValueError("The active release is outside the versioned sites directory")
+    check_installed(previous, recursive=True)
+    payload_entries(previous, ROOT / "game-builds", installed=True)
     new_link = scratch / "current"
     new_link.symlink_to(site, target_is_directory=True)
     os.replace(new_link, ROOT / "current")

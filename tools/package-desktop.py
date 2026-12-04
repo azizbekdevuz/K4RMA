@@ -1,5 +1,6 @@
 """Archive the public or presentation Mono player produced by KarmaDesktopBuild."""
 import argparse
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -7,6 +8,8 @@ import re
 import stat
 import shutil
 import struct
+import subprocess
+import tempfile
 import zipfile
 
 
@@ -19,8 +22,31 @@ def mac_architectures(binary):
         return {struct.unpack_from(">I", file.read(width))[0] for _ in range(count)}
 
 
+def verify_build(platform, variant, source, project):
+    windows = platform == "windows"
+    manifest = source / ("K4RMA.provenance.json" if windows else "unity-build.provenance.json")
+    report = json.loads(manifest.read_text(encoding="utf-8"))
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=project, text=True).strip()
+    vcs = report["source"]
+    if vcs["revision"] != revision or vcs["dirty"] is not False:
+        raise ValueError("The player must be built from a clean checkout of the current release commit")
+    method = "KarmaPrototype.EditorTools.KarmaDesktopBuild." + variant.capitalize()
+    target = "StandaloneWindows64" if windows else "StandaloneOSX"
+    output = source / "K4RMA.exe" if windows else source
+    build = report["build"]
+    if (report["outcome"] != "success" or report["exitCode"] != 0
+            or build["target"] != target or build["executeMethod"] != method
+            or (project / build["outputPath"]).resolve() != output):
+        raise ValueError("Unity provenance differs from the requested output, platform or edition")
+
+
 def package(platform, variant, source, destination):
     source = source.resolve(strict=True)
+    destination = destination.resolve()
+    if destination.is_relative_to(source):
+        raise ValueError("Choose a destination outside the input player")
+    project = Path(__file__).resolve().parents[1]
+    verify_build(platform, variant, source, project)
     if platform == "macos":
         with (source / "Contents/Info.plist").open("rb") as file:
             info = plistlib.load(file)
@@ -47,18 +73,19 @@ def package(platform, variant, source, destination):
     if any(marker in assembly for marker in (b"KarmaReleaseCapture", b"ToggleTestInvincibility")):
         raise ValueError("The player includes a retired development command or footage recorder")
 
-    version_file = Path(__file__).resolve().parents[1] / "ProjectSettings/ProjectSettings.asset"
+    version_file = project / "ProjectSettings/ProjectSettings.asset"
     version = re.search(r"^  bundleVersion: (\d+\.\d+\.\d+)$", version_file.read_text(), re.M).group(1)
     label = "Windows-x64" if platform == "windows" else "macOS"
     prefix = "Presentation-" if variant == "presentation" else ""
     destination.mkdir(parents=True, exist_ok=True)
     archive = destination / f"K4RMA-{version}-{prefix}{label}.zip"
-    temporary = archive.with_suffix(".partial")
-    if archive.exists() or temporary.exists():
+    if archive.exists():
         raise FileExistsError(f"Choose a fresh output directory: {archive}")
     root = source.name if platform == "macos" else "K4RMA"
+    with tempfile.NamedTemporaryFile(dir=destination, prefix=archive.stem + "-", suffix=".partial", delete=False) as stage:
+        temporary = Path(stage.name)
     try:
-        with zipfile.ZipFile(temporary, "x", zipfile.ZIP_DEFLATED, compresslevel=4) as output:
+        with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as output:
             for directory, folders, files in os.walk(source):
                 folders[:] = sorted(f for f in folders if "ButDontShipItWithYourGame" not in f)
                 symlinks = [f for f in folders if (Path(directory) / f).is_symlink()]
@@ -95,10 +122,9 @@ def package(platform, variant, source, destination):
             bad = result.testzip()
             if bad:
                 raise ValueError(f"Failed CRC validation: {bad}")
-        temporary.rename(archive)
-    except BaseException:
+        os.link(temporary, archive)  # Atomic publication fails if another run already published.
+    finally:
         temporary.unlink(missing_ok=True)
-        raise
     print(archive, flush=True)
 
 

@@ -18,6 +18,9 @@ namespace KarmaPrototype
         public static string ForKey(string key)
         {
             if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
+                || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian"
+                || key.StartsWith("Guard/", StringComparison.Ordinal)
+                || key.StartsWith("RisingSlash/", StringComparison.Ordinal)
                 || key.StartsWith("Backgrounds/", StringComparison.Ordinal)
                 || key.StartsWith("SwordWave/Growth/", StringComparison.Ordinal)) return Arena;
             const string motions = KarmaMotionArt.Root;
@@ -29,7 +32,7 @@ namespace KarmaPrototype
                 if (form != "Player") return ForForm(form);
                 return key.Substring(end + 1) switch
                 {
-                    "Death" or "PersonalizeWave" or "PersonalizeRising" or "PersonalizeGuard" or "Pierce" or
+                    "Draw" or "Sheathe" or "GD04AirborneHit" or "Death" or "PersonalizeWave" or "PersonalizeRising" or "PersonalizeGuard" or "Pierce" or
                     "PierceUp" or "PierceDiagonal" or "PierceDown" or "AirHover" or "Kneel" or
                     "StandFromKneel" or "Salute" or "Hurt" or "StunStart" or "StunLoop" or "StunRecovery" or
                     "ShockStart" or "ShockLoop" or "ShockRecovery" or "Knockback" or "AirKnockback" or

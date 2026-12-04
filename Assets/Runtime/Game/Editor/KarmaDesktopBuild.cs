@@ -14,6 +14,8 @@ namespace KarmaPrototype.EditorTools
 
         static void Build(string[] defines)
         {
+            if (KarmaWebBuild.HasStagedAssets)
+                throw new BuildFailedException("Restore the source assets from the interrupted Web build before building desktop players.");
             var target = EditorUserBuildSettings.activeBuildTarget;
             if (target != BuildTarget.StandaloneWindows64 && target != BuildTarget.StandaloneOSX)
                 throw new BuildFailedException("Select StandaloneWindows64 or StandaloneOSX.");

@@ -19,8 +19,14 @@ namespace KarmaPrototype
             "Assets/Data/Resources/GameScale_HD_StageStyle",
             "Assets/Data/Resources/BossArtwork",
             "Assets/Arts/SwordWave/Resources/SwordWave",
-            "Assets/Arts/Resources/Backgrounds"
+            "Assets/Arts/Resources/Backgrounds",
+            "Assets/Data/Resources/Guard",
+            "Assets/Data/Resources/RisingSlash",
+            "Assets/Data/Resources/SwordWave",
+            "Assets/Arts/RisingSlash/Resources/RisingSlash"
         };
+
+        internal static bool HasStagedAssets => AssetDatabase.IsValidFolder(TemporaryRoot) || AssetDatabase.IsValidFolder(OpeningAssets);
 
         // Called by Unity CLI with --execute-method KarmaPrototype.KarmaWebBuild.Run.
         public static void Run()
@@ -37,14 +43,18 @@ namespace KarmaPrototype
             string output = Path.GetFullPath(arguments[outputFlag + 1]);
             string packing = Path.GetFullPath("Library/KarmaWebBuild/streamed/encounters");
             Directory.CreateDirectory(packing);
-            if (AssetDatabase.IsValidFolder(TemporaryRoot) || AssetDatabase.IsValidFolder(OpeningAssets))
+            if (HasStagedAssets)
                 throw new BuildFailedException($"Restore the previous build's assets from {TemporaryRoot} first.");
             var files = StreamCandidates.SelectMany(directory => Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
                 .Select(file => file.Replace('\\', '/'))
                 .Where(path => Path.GetExtension(path) is ".asset" or ".swordlook" or ".swordrevival"
                     || path.StartsWith("Assets/Arts/Resources/Backgrounds/", StringComparison.Ordinal) && Path.GetExtension(path) == ".png")
                 .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset",
-                    "Assets/Audio/Resources/KarmaSfxLibrary.asset" })
+                    "Assets/Audio/Resources/KarmaSfxLibrary.asset",
+                    "Assets/Arts/Resources/Shared/Props.png",
+                    "Assets/Arts/Resources/Shared/ReferencePoses.png",
+                    "Assets/Arts/Resources/Shared/Effects/Personalization.png",
+                    "Assets/Arts/Resources/Shared/Effects/Guardian.png" })
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .Select(path => (path, key: ResourceKey(path)))
                 .Select(file => (file.path, file.key, pack: KarmaWebMotionPacks.ForKey(file.key)))
@@ -126,7 +136,7 @@ namespace KarmaPrototype
             var opening = UnityEngine.Object.Instantiate(full);
             var sprites = UnityEngine.ScriptableObject.CreateInstance<KarmaSpriteLibrary>();
             sprites.sheets = full.spriteLibrary.sheets.Where(sheet =>
-                sheet.id is "PlayerVFX" or "HitVFX" or "Props" or "UI").ToArray();
+                sheet.id is "PlayerVFX" or "HitVFX" or "UI").ToArray();
             opening.spriteLibrary = sprites;
             opening.dojoBackground = opening.mountainBackground = null;
             opening.dojoPanorama = opening.mountainPanorama = null;
@@ -163,14 +173,20 @@ namespace KarmaPrototype
 
         static void BuildGame(string output, string[] scenes, string manifest)
         {
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            var previous = PlayerSettings.WebGL.compressionFormat;
+            try
             {
-                target = BuildTarget.WebGL, scenes = scenes, locationPathName = output,
-                options = BuildOptions.StrictMode, assetBundleManifestPath = manifest,
-                extraScriptingDefines = new[] { "KARMA_WEB_MOTION_PACKS" }
-            });
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException($"K4RMA Web build failed: {report.summary.result}.");
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    target = BuildTarget.WebGL, scenes = scenes, locationPathName = output,
+                    options = BuildOptions.StrictMode, assetBundleManifestPath = manifest,
+                    extraScriptingDefines = new[] { "KARMA_WEB_MOTION_PACKS" }
+                });
+                if (report.summary.result != BuildResult.Succeeded)
+                    throw new BuildFailedException($"K4RMA Web build failed: {report.summary.result}.");
+            }
+            finally { PlayerSettings.WebGL.compressionFormat = previous; }
         }
     }
 }

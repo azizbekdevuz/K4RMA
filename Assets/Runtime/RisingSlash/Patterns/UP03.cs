@@ -20,7 +20,7 @@ namespace KarmaPrototype
                 Vector2 center = new Vector2(start.x + owner.direction * (gap + size.x * 0.5f), height * 0.5f);
                 var mark = owner.Mark("전방 대검기 · 등 뒤로", center, size);
                 owner.state = ActionState.Telegraph;
-                float warning = owner.Warning(0.72f);
+                float warning = owner.Warning(1.5f);
                 owner.animator.PrepareRisingWave(warning);
                 KarmaRisingAudio.Warn(warning);
 

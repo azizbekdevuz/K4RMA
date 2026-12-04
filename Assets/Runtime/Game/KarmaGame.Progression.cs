@@ -8,6 +8,18 @@ namespace KarmaPrototype
         const float GuardianFallDuration = 1.8f, PersonalizationDuration = KarmaPersonalizationVFX.PlayerDuration;
         const float PlayerFallDuration = 4.6f;
         const float GrowthReturnDuration = 1.2f;
+        int timedBossIndex = -1;
+
+        void RecordCombatFrame()
+        {
+            // The interval ending this frame belongs to the state after the previous frame.
+            // FightSeconds stays on simulation time for attack deadlines and stun recovery.
+            if (timedBossIndex >= 0)
+                BossSplits[timedBossIndex] += Time.unscaledDeltaTime;
+            timedBossIndex = IsCombat && Tutorial == null && !DialogueLocksPlayerInput && AllowsPlayerActions
+                ? StageIndex : -1;
+        }
+
         internal float GrowthReturnProgress => GuardianInheriting
             ? Mathf.InverseLerp(GrowthReturnDuration, 0, transitionLeft) : 0;
         float playerFallAge, playerFallSettledAt;
@@ -44,6 +56,7 @@ namespace KarmaPrototype
             var p = new GameObject("Player"); p.transform.SetParent(runRoot, false);
             Player = p.AddComponent<KarmaPlayer>(); Player.Initialize(this);
             Player.Essences.Cancel(); LastPersonalizedEssence = Essence.SwordWave; StageIndex = 0; Elapsed = 0; DamageTaken = 0; Retries = 0;
+            timedBossIndex = -1;
             for (int i = 0; i < BossSplits.Length; i++) BossSplits[i] = 0;
             if (openingRequested) BeginOpening(); else LoadRoom(true);
         }
@@ -71,7 +84,6 @@ namespace KarmaPrototype
         public void EnemyDefeated(KarmaEnemy enemy, Transform fallenArt = null)
         {
             if (Phase != RunPhase.Combat || !Enemies.Contains(enemy)) return;
-            BossSplits[StageIndex] = enemy.FightSeconds;
             Enemies.Remove(enemy);
             if (Enemies.Count != 0) return;
             OpeningArrivalSpeech = null;

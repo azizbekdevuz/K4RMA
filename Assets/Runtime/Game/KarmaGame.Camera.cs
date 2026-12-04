@@ -111,6 +111,7 @@ namespace KarmaPrototype
         }
         void LateUpdate()
         {
+            RecordCombatFrame();
             UpdateCameraViewport();
             if (Player == null) return;
             if (Phase == RunPhase.Ending) { FrameEnding(); return; }

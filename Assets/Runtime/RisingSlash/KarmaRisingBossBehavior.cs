@@ -68,16 +68,18 @@ namespace KarmaPrototype
             KarmaSfxId motionImpact, resolvingImpact;
             bool knockbackSoundPending;
             float knockbackLeft, knockbackDirection;
+            bool basicParried;
+            public void BeginBasicAttack() => basicParried = false;
 
             public IEnumerator MotionWithImpact(Vector2 target, float seconds, Vector2 size, Sprite trail, KarmaSfxId impact,
-                bool showSweep = true)
+                bool showSweep = true, float damageMultiplier = 1f)
             {
                 var contact = new KarmaAttackContact();
                 motionContact = contact;
                 motionImpact = impact;
                 try
                 {
-                    var motion = owner.Motion(target, seconds, size, contact, trail, showSweep);
+                    var motion = owner.Motion(target, seconds, size, contact, trail, showSweep, damageMultiplier);
                     while (motion.MoveNext()) yield return motion.Current;
                 }
                 finally
@@ -97,8 +99,14 @@ namespace KarmaPrototype
             }
             public override void Initialize()
             {
-                owner.MaxHealth = Mathf.Max(1f, owner.Tuning.HealthFor(owner.game.StageIndex) * Settings.routeHealthMultiplier);
+                int stage = owner.game.StageIndex;
+                float routeHealth = owner.Tuning.HealthFor(stage) * Settings.routeHealthMultiplier;
+                owner.MaxHealth = Mathf.Max(1f, routeHealth + (stage == 1 ? Settings.stageTwoBonusHealth : 0f));
                 owner.Health = owner.MaxHealth;
+#if UNITY_EDITOR
+                Debug.Log($"[Rising Slash] Boss {owner.game.StageIndex + 1}: {owner.MaxHealth:0} HP " +
+                    $"(HP ×{Settings.routeHealthMultiplier:0.##}, damage ×{Settings.damageScale:0.##}).", owner);
+#endif
                 owner.animator.ConfigureRisingPresentation(KarmaArtwork.GuardianFormName(owner.game.Player.Essences.PersonalizationOrder));
                 // The rising boss uses its golden sphere instead of the shared white halo.
                 owner.shieldHalo.gameObject.SetActive(false);
@@ -160,8 +168,13 @@ namespace KarmaPrototype
                 if (parried && contact.ParryWithoutRiposte && fragmentsRoot != null)
                     foreach (var shard in fragmentsRoot.GetComponentsInChildren<KarmaRisingFragmentAttack>())
                         if (shard.Matches(contact)) { shard.Reflect(); break; }
-                bool knockback = GuardEmpowered && pattern == EnemyAttack.GroundStrike && damaged && !parried;
-                if (knockback)
+                if (GuardEmpowered && pattern == EnemyAttack.GroundStrike && parried)
+                {
+                    basicParried = true;
+                    knockbackLeft = 0;
+                    knockbackSoundPending = false;
+                }
+                if (GuardEmpowered && pattern == EnemyAttack.GroundStrike && damaged && !basicParried)
                 {
                     knockbackDirection = owner.game.Player.Position.x < owner.Position.x ? -1 : 1;
                     knockbackLeft = 0.16f;
@@ -196,6 +209,15 @@ namespace KarmaPrototype
             }
             public override void StopCombat()
             {
+#if UNITY_EDITOR
+                if (owner.game.Phase == RunPhase.PlayerFallen)
+                {
+                    var stage = owner.game.StageIndex;
+                    var splits = System.Array.ConvertAll(owner.game.BossSplits, seconds => seconds.ToString("0.0"));
+                    Debug.Log($"[Rising Slash] Defeat on boss {stage + 1}, {owner.Health:0}/{owner.MaxHealth:0} HP. " +
+                        $"Combat seconds through the previous frame: {string.Join(" / ", splits)}.", owner);
+                }
+#endif
                 knockbackLeft = 0;
                 knockbackSoundPending = false;
                 ClearBarrier();

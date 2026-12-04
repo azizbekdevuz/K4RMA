@@ -347,8 +347,16 @@ namespace KarmaPrototype
 
         void DrawRunSummary(float top)
         {
-            Label(280, top, 720, 32, "시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
-            Label(280, top + 40, 720, 55, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
+            float combatTime = 0;
+            foreach (float split in game.BossSplits) combatTime += split;
+            Label(300, top, 680, 32, "순수 전투 시간: " + Clock(combatTime) + " · 전체 시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
+            if (game.Phase == RunPhase.Victory)
+            {
+                for (int i = 0; i < game.BossSplits.Length; i++)
+                    Label(320 + i * 160, top + 34, 160, 28, (i + 1) + "차전  " + Clock(game.BossSplits[i]), centered);
+            }
+            float orderOffset = game.Phase == RunPhase.Victory ? 65 : 40;
+            Label(280, top + orderOffset, 720, 32, "고유화 순서: " + KarmaPatternCatalog.FusionSummary(game.Player.Essences.PersonalizationOrder), centered);
         }
 
         void ResultExitButtons()

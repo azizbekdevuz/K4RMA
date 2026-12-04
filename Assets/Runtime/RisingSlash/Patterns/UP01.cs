@@ -15,9 +15,8 @@ namespace KarmaPrototype
                 if (empowered) rising.BeginBarrier(0f);
                 Vector2 landing = new Vector2(Mathf.Clamp(owner.game.Player.Position.x,
                     KarmaStage.BossLeftWall, KarmaStage.BossRightWall), KarmaSpace.GuardianGroundY);
-                Vector2 area = KarmaSpace.Units(empowered ? new Vector2(8.5f, 3.2f) : new Vector2(6.5f, 1.25f));
-                Vector2 impact = empowered ? landing + Vector2.up * KarmaSpace.Units(1.0f)
-                    : new Vector2(landing.x, KarmaSpace.Units(0.62f));
+                Vector2 area = KarmaSpace.Units(new Vector2(8.5f, 3.2f));
+                Vector2 impact = new Vector2(landing.x, area.y * 0.5f);
                 owner.state = ActionState.Telegraph;
                 var drop = RisingPath(start, landing, bodyAttackSize, KarmaRisingCue.Locked);
                 var zone = owner.Mark("UP01 착지 범위", impact, area);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: KarmaConfig
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaConfig
   bossTuning:
-    stageOneHealth: 2100
+    stageOneHealth: 1050
     stageTwoHealth: 1550
     stageThreeHealth: 2050
     finalHealth: 2800

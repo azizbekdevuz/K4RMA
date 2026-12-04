@@ -6,7 +6,7 @@ namespace KarmaPrototype
     public sealed partial class KarmaBossTuning
     {
         [Header("보스 공통")]
-        [Min(1)] public float stageOneHealth = 2100, stageTwoHealth = 1550, stageThreeHealth = 2050, finalHealth = 2800;
+        [Min(1)] public float stageOneHealth = 1050, stageTwoHealth = 1550, stageThreeHealth = 2050, finalHealth = 2800;
         [Min(0.05f)] public float healthMultiplier = 1;
         [Min(0.1f)] public float damageMultiplier = 1.15f, moveMultiplier = 1.7f, decisionMultiplier = 0.42f;
         [Range(0.4f, 2)] public float recoveryMultiplier = 0.72f;

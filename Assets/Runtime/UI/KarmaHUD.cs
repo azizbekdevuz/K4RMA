@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace KarmaPrototype
 {
-    // IMGUI keeps setup dependency-free. Replace this module with Canvas/TMP later.
+    // The HUD shares one set of IMGUI styles across the title, training and combat screens.
     public sealed partial class KarmaHUD : MonoBehaviour
     {
         KarmaGame game;
@@ -26,7 +26,11 @@ namespace KarmaPrototype
             if (game.Config.koreanFont != null) return game.Config.koreanFont;
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Browsers do not expose operating-system fonts to Unity.
+#if KARMA_WEB_MOTION_PACKS
+            return Resources.Load<Font>("KarmaWebOpening/KarmaOpeningFont");
+#else
             return Resources.Load<Font>("UI/KarmaHangul");
+#endif
 #else
             if (runtimeFont != null) return runtimeFont;
 

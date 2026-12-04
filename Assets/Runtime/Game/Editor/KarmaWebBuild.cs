@@ -8,7 +8,7 @@ using UnityEditor.Build.Reporting;
 
 namespace KarmaPrototype
 {
-    public static class KarmaWebBuild
+    public static partial class KarmaWebBuild
     {
         const string TemporaryFolder = "KarmaWebBuildTemporary";
         static readonly string TemporaryRoot = "Assets/Data/" + TemporaryFolder;
@@ -54,6 +54,9 @@ namespace KarmaPrototype
                 .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset",
                     "Assets/Audio/Resources/KarmaSfxLibrary.asset",
                     "Assets/Data/Resources/Shared/Effects/ParrySuccess.asset",
+                    "Assets/Arts/Resources/UI/KarmaHangul.ttf",
+                    "Assets/Arts/Resources/UI/Components.png",
+                    "Assets/Arts/Resources/Shared/Effects/Hit.png",
                     "Assets/Arts/Resources/Shared/Props.png",
                     "Assets/Arts/Resources/Shared/ReferencePoses.png",
                     "Assets/Arts/Resources/Shared/Effects/Personalization.png",
@@ -71,7 +74,6 @@ namespace KarmaPrototype
             {
                 CreateOpeningArtwork();
                 CreateOpeningAudio();
-                CreateOpeningScreens();
                 // Keep each original filename. Unity renames ScriptableObjects when their filenames change.
                 var folders = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var directory in files.Select(file => SourceDirectory(file.path)).Distinct(StringComparer.Ordinal))
@@ -139,86 +141,6 @@ namespace KarmaPrototype
                 AssetDatabase.DeleteAsset(TemporaryRoot);
                 AssetDatabase.DeleteAsset(OpeningAssets);
             }
-        }
-
-        // The title and training room only need player, tutorial and interface art.
-        // Full-resolution arenas and guardian sheets stay in the encounter bundles.
-        static void CreateOpeningArtwork()
-        {
-            AssetDatabase.CreateFolder(ResourceRoot, OpeningFolder);
-            var full = AssetDatabase.LoadAssetAtPath<KarmaArtworkSettings>("Assets/Data/Resources/KarmaArtworkSettings.asset");
-            var opening = UnityEngine.Object.Instantiate(full);
-            var sprites = UnityEngine.ScriptableObject.CreateInstance<KarmaSpriteLibrary>();
-            sprites.sheets = full.spriteLibrary.sheets.Where(sheet =>
-                sheet.id is "PlayerVFX" or "HitVFX" or "UI").ToArray();
-            opening.spriteLibrary = sprites;
-            opening.dojoBackground = opening.mountainBackground = null;
-            opening.dojoPanorama = opening.mountainPanorama = null;
-            opening.menuBackground = null;
-            opening.neutralGuardian = null;
-            opening.playerHurt = opening.playerDeath = null;
-            AssetDatabase.CreateAsset(sprites, OpeningAssets + "/Sprites.asset");
-            AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
-        }
-
-        [Serializable]
-        sealed class OpeningMedia
-        {
-            public string screens, music, title, arena;
-            public string[] images;
-        }
-
-        static void CreateOpeningScreens()
-        {
-            AssetDatabase.CreateFolder(OpeningAssets, "Screens");
-            var audio = AssetDatabase.LoadAssetAtPath<KarmaSfxLibrary>("Assets/Audio/Resources/KarmaSfxLibrary.asset");
-            var settings = new OpeningMedia
-            {
-                screens = OpeningAssets + "/Screens",
-                music = "Library/KarmaWebBuild/music",
-                title = AssetDatabase.GetAssetPath(audio.Clips[(int)KarmaSfxId.MenuMainTheme + audio.DefaultMenuTrack]),
-                arena = AssetDatabase.GetAssetPath(audio.Clips[(int)KarmaSfxId.AmbArenaLoop]),
-                images = KarmaOpeningTextures.ResourcePaths.Select(key => "Assets/Arts/Resources/" + key + ".png").ToArray()
-            };
-            var start = new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WindowsEditor ? "python" : "python3",
-                Arguments = "tools/web/prepare-opening.py",
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true
-            };
-            using (var encoder = System.Diagnostics.Process.Start(start))
-            {
-                encoder.StandardInput.WriteLine(UnityEngine.JsonUtility.ToJson(settings));
-                encoder.StandardInput.Close();
-                string error = encoder.StandardError.ReadToEnd();
-                encoder.WaitForExit();
-                if (encoder.ExitCode != 0) throw new BuildFailedException("Could not prepare opening media: " + error);
-            }
-            foreach (string source in settings.images)
-                AssetDatabase.ImportAsset(settings.screens + "/" + Path.GetFileNameWithoutExtension(source) + ".bytes",
-                    ImportAssetOptions.ForceSynchronousImport);
-        }
-
-        static void CreateOpeningAudio()
-        {
-            var full = AssetDatabase.LoadAssetAtPath<KarmaSfxLibrary>("Assets/Audio/Resources/KarmaSfxLibrary.asset");
-            var opening = UnityEngine.Object.Instantiate(full);
-            var first = (int)KarmaSfxId.MenuMainTheme;
-            for (int index = first; index <= (int)KarmaSfxId.MenuFourGuardiansB; index++)
-                if (index != first + full.DefaultMenuTrack) opening.Clips[index] = null;
-            for (int index = 0; index < opening.Clips.Length; index++)
-            {
-                var cue = (KarmaSfxId)index;
-                bool guardianAttack = cue >= KarmaSfxId.RsDashStart && cue <= KarmaSfxId.GdUltimate
-                    || cue >= KarmaSfxId.SwPerSwordThunder && cue <= KarmaSfxId.GdDomeFailure;
-                if (guardianAttack && cue is not (KarmaSfxId.SwWaveLaunch or KarmaSfxId.SwWaveImpact
-                    or KarmaSfxId.GdShieldActivate or KarmaSfxId.GdBasicSwing))
-                    opening.Clips[index] = null;
-            }
-            opening.Clips[(int)KarmaSfxId.CombatBossSpinningStars] = null;
-            opening.Clips[first + full.DefaultMenuTrack] = null;
-            opening.Clips[(int)KarmaSfxId.AmbArenaLoop] = null;
-            AssetDatabase.CreateAsset(opening, OpeningAssets + "/Audio.asset");
         }
 
         static string SourceDirectory(string path) => path.Substring(0, path.LastIndexOf('/'));

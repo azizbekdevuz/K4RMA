@@ -33,7 +33,7 @@ Movement and combat bindings can be changed in Settings. Follow the on-screen di
 
 ## Building
 
-Install Unity Build Support for the target platform. Run the Unity CLI from the repository root. The Web build also requires Python 3 with Pillow and FFmpeg. Make `python` available on Windows, `python3` on macOS or Linux, and `ffmpeg` on all platforms.
+Install Unity Build Support for the target platform. Run the Unity CLI from the repository root. The Web build also requires Python 3 with Pillow and fontTools, and FFmpeg. Make `python` available on Windows, `python3` on macOS or Linux, and `ffmpeg` on all platforms.
 
 ```sh
 unity build . --target StandaloneWindows64 --execute-method KarmaPrototype.EditorTools.KarmaDesktopBuild.Public --output Builds/Windows/K4RMA.exe

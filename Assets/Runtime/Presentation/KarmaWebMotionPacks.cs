@@ -20,7 +20,8 @@ namespace KarmaPrototype
         public static string ForKey(string key)
         {
             if (key is GateScreen or "Shared/Effects/ParrySuccess") return Training;
-            if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
+            if (key is "UI/KarmaHangul" or "UI/Components" or "Shared/Effects/Hit"
+                or "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
                 || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian" or "Shared/Effects/StunStars" or "Shared/Effects/Parry"
                 || key.StartsWith("Guard/", StringComparison.Ordinal)
                 || key.StartsWith("RisingSlash/", StringComparison.Ordinal)
@@ -38,7 +39,7 @@ namespace KarmaPrototype
                 if (form != "Player") return ForForm(form);
                 return key.Substring(end + 1) switch
                 {
-                    "SwordWave" or "Rising" or "Riposte" or "ParrySuccess" => Training,
+                    "SwordWave" or "Rising" or "Riposte" or "Parry" or "Guard" or "ParrySuccess" => Training,
                     "AirHorizontal" or "AirDiagonal" or "AirDown" or "AirUp" or "Draw" or "Sheathe" or "GD04AirborneHit" or "Death" or "PersonalizeWave" or "PersonalizeRising" or "PersonalizeGuard" or "Pierce" or
                     "PierceUp" or "PierceDiagonal" or "PierceDown" or "AirHover" or "Kneel" or
                     "StandFromKneel" or "Salute" or "Hurt" or "StunStart" or "StunLoop" or "StunRecovery" or

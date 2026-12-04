@@ -127,7 +127,7 @@ namespace KarmaPrototype
             if (Paused) { ResetCinematicSkip(); return; }
 #if KARMA_PRESENTATION
             if (IsCombat && !DialogueLocksPlayerInput && Player != null && Player.Health > 0 && Enemies.Count == 1
-                && UnityEngine.InputSystem.Keyboard.current?.pKey.wasPressedThisFrame == true)
+                && KarmaInput.Pressed(KarmaAction.PresentationDefeat))
             {
                 Enemies[0].DefeatForPresentation();
                 return;

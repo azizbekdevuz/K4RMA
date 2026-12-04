@@ -94,5 +94,5 @@ __pycache__/
 *.rej
 /backups/
 
-tests/Unity/RisingSlash/test_rising_preview.py
-tools/RisingSlash
+/Assets/_Recovery/
+/Assets/_Recovery.meta

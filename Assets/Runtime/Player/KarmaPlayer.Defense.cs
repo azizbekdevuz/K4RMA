@@ -61,7 +61,7 @@ namespace KarmaPrototype
             }
             if (invulnerable) return;
             if (TryBlockAttack()) return;
-            if (game.Tutorial != null || TestInvincible) return;
+            if (game.Tutorial != null) return;
             float actual = Mathf.Min(Health, damage);
             CancelAirSlash();
             FaceAction(); animator.Hurt();
@@ -73,7 +73,7 @@ namespace KarmaPrototype
         }
         internal bool TakeTerrainDamage(float damage)
         {
-            if (!game.IsCombat || game.Paused || Health <= 0 || damage <= 0 || TestInvincible
+            if (!game.IsCombat || game.Paused || Health <= 0 || damage <= 0
                 || Time.time < invulnerableUntil) return false;
             float actual = Mathf.Min(Health, damage);
             Health -= actual;

@@ -57,7 +57,7 @@ namespace KarmaPrototype
         {
             if (!ValidCrowdControl(kind, seconds, velocity) || game == null || body == null
                 || !game.AllowsPlayerActions || game.Paused || Health <= 0) return false;
-            if (!confirmedHit && (TestInvincible || game.Tutorial != null
+            if (!confirmedHit && (game.Tutorial != null
                 || Time.time < invulnerableUntil || techniques.CounterReady(Time.time))) return false;
             if (kind == CrowdControlKind.Knockdown && !Grounded()) return false;
             if (!confirmedHit && TryBlockAttack()) return false;

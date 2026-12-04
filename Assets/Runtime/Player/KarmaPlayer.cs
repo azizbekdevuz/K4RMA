@@ -34,12 +34,6 @@ namespace KarmaPrototype
             }
         }
         public bool Shielded { get { return Time.time < guardUntil; } }
-#if UNITY_EDITOR
-        public bool TestInvincible { get; private set; }
-        public void ToggleTestInvincibility() { TestInvincible = !TestInvincible; }
-#else
-        const bool TestInvincible = false;
-#endif
         public void Initialize(KarmaGame director)
         {
             game = director;

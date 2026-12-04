@@ -40,9 +40,12 @@ namespace KarmaPrototype
             if (AssetDatabase.IsValidFolder(TemporaryRoot) || AssetDatabase.IsValidFolder(OpeningAssets))
                 throw new BuildFailedException($"Restore the previous build's assets from {TemporaryRoot} first.");
             var files = StreamCandidates.SelectMany(directory => Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
-                .Where(path => Path.GetExtension(path) is ".asset" or ".swordlook" or ".swordrevival" or ".png")
-                .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset" })
-                .Select(file => file.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal)
+                .Select(file => file.Replace('\\', '/'))
+                .Where(path => Path.GetExtension(path) is ".asset" or ".swordlook" or ".swordrevival"
+                    || path.StartsWith("Assets/Arts/Resources/Backgrounds/", StringComparison.Ordinal) && Path.GetExtension(path) == ".png")
+                .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset",
+                    "Assets/Audio/Resources/KarmaSfxLibrary.asset" })
+                .OrderBy(path => path, StringComparer.Ordinal)
                 .Select(path => (path, key: ResourceKey(path)))
                 .Select(file => (file.path, file.key, pack: KarmaWebMotionPacks.ForKey(file.key)))
                 .Where(file => file.pack != null).ToArray();
@@ -52,6 +55,7 @@ namespace KarmaPrototype
             try
             {
                 CreateOpeningArtwork();
+                CreateOpeningAudio();
                 // Keep each original filename. Unity renames ScriptableObjects when their filenames change.
                 var folders = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var directory in files.Select(file => SourceDirectory(file.path)).Distinct(StringComparer.Ordinal))
@@ -129,6 +133,17 @@ namespace KarmaPrototype
             opening.neutralGuardian = null;
             AssetDatabase.CreateAsset(sprites, OpeningAssets + "/Sprites.asset");
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
+        }
+
+        static void CreateOpeningAudio()
+        {
+            var full = AssetDatabase.LoadAssetAtPath<KarmaSfxLibrary>("Assets/Audio/Resources/KarmaSfxLibrary.asset");
+            var opening = UnityEngine.Object.Instantiate(full);
+            var first = (int)KarmaSfxId.MenuMainTheme;
+            for (int index = first; index <= (int)KarmaSfxId.MenuFourGuardiansB; index++)
+                if (index != first + full.DefaultMenuTrack) opening.Clips[index] = null;
+            opening.Clips[(int)KarmaSfxId.CombatBossSpinningStars] = null;
+            AssetDatabase.CreateAsset(opening, OpeningAssets + "/Audio.asset");
         }
 
         static string SourceDirectory(string path) => path.Substring(0, path.LastIndexOf('/'));

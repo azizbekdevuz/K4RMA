@@ -46,6 +46,9 @@ namespace KarmaPrototype
             playerLoadProgress = openingLoadProgress = 1;
             while (StartupAge < 1.1f || StartupProgress < 1) yield return null;
             readyAt = Time.unscaledTime;
+#if KARMA_WEB_MOTION_PACKS
+            Debug.Log("K4RMA: startup ready for input");
+#endif
             // Only subscribe after loading. Held inputs and pointer movement cannot confirm.
             startupPress = InputSystem.onAnyButtonPress.Call(_ => {
                 if (isActiveAndEnabled && Application.isFocused) continued = true;

@@ -46,7 +46,6 @@ namespace KarmaPrototype
         static bool loadedLibrary, inheriting, haveLevels;
         static float nextGameSearch, effects, music;
         static float endingAmbience = 1;
-        static int menuTrackOverride = -1;
         static int endingMusic = -1;
         public static void SetEndingMusic(int menuTrack) { endingMusic = menuTrack; }
         public static void SetEndingAmbience(float level) { endingAmbience = Mathf.Clamp01(level); }
@@ -91,7 +90,6 @@ namespace KarmaPrototype
             loadedLibrary = inheriting = haveLevels = false;
             phase = RunPhase.Title;
             endingAmbience = 1;
-            menuTrackOverride = -1;
             endingMusic = -1;
             nextGameSearch = 0f;
             effects = KarmaPreferences.EffectsVolume;
@@ -173,16 +171,6 @@ namespace KarmaPrototype
                     StopVoice(voice, fadeSeconds);
         }
 
-#if UNITY_EDITOR
-        public static void ReviewMenuTrack(int index)
-        {
-            menuTrackOverride = Mathf.Clamp(index, 0, 3);
-            StopBus(KarmaSfxBus.Ambience);
-            if (game != null && game.Phase == RunPhase.Title) Play(MenuCue(menuTrackOverride));
-        }
-        public static void EndMenuReview()
-        { menuTrackOverride = -1; StopBus(KarmaSfxBus.Ambience); }
-#endif
 
         static KarmaSfxId MenuCue(int index) => (KarmaSfxId)((int)KarmaSfxId.MenuMainTheme + Mathf.Clamp(index, 0, 3));
 
@@ -299,7 +287,7 @@ namespace KarmaPrototype
             // Fade out before replacing it; never run two candidate tracks together.
             if (!loadedLibrary) Clip(KarmaSfxId.AmbArenaLoop);
             var desired = phase == RunPhase.Title
-                ? MenuCue(menuTrackOverride >= 0 ? menuTrackOverride : library != null ? library.DefaultMenuTrack : 1)
+                ? MenuCue(library != null ? library.DefaultMenuTrack : 1)
                 : phase == RunPhase.Ending && endingMusic >= 0 ? MenuCue(endingMusic) : KarmaSfxId.AmbArenaLoop;
             bool bedLive = false;
             foreach (var voice in voices)
@@ -425,8 +413,17 @@ namespace KarmaPrototype
             int index = (int)id;
             if (!loadedLibrary)
             {
+#if KARMA_WEB_MOTION_PACKS
+                if (KarmaWebMotionPacks.ForResource("KarmaSfxLibrary") is AssetBundle arena)
+                {
+                    library = arena.LoadAsset<KarmaSfxLibrary>("KarmaSfxLibrary");
+                    loadedLibrary = library != null;
+                }
+                else if (library == null) library = Resources.Load<KarmaSfxLibrary>("KarmaWebOpening/Audio");
+#else
                 library = Resources.Load<KarmaSfxLibrary>("KarmaSfxLibrary");
                 loadedLibrary = true;
+#endif
             }
             var clips = library != null ? library.Clips : null;
             var clip = clips != null && index < clips.Length ? clips[index] : null;

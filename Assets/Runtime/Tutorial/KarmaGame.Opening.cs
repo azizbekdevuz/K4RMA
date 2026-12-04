@@ -24,6 +24,9 @@ namespace KarmaPrototype
             Tutorial = World.gameObject.AddComponent<KarmaTutorial>();
             Tutorial.Initialize(this);
             Player.ResetForRoom(new Vector2(-7, KarmaSpace.PlayerHalfHeight), true);
+#if KARMA_WEB_MOTION_PACKS
+            if (Tutorial.CanAct) Debug.Log("K4RMA: tutorial ready for input");
+#endif
         }
         internal void FinishOpening()
         {

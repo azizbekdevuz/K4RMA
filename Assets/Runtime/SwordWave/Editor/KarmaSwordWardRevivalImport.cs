@@ -11,12 +11,13 @@ namespace KarmaPrototype.EditorTools
 {
     // Equip the defeated Wave guardian for the opening of the guard lesson.
     // Only the nine visible cels are packed. Their generated pivots sit on the stage.
-    [ScriptedImporter(3, "swordrevival")]
+    [ScriptedImporter(4, "swordrevival")]
     sealed class KarmaSwordWardRevivalImport : ScriptedImporter
     {
         const string Wave = "Assets/Arts/SwordWave/Wave/";
         const string Palette = "Assets/Arts/Reference/Wave_Idle.png";
-        const string Rig = "Assets/Arts/SwordWave/Resources/SwordWave/Basic/Wave.asset";
+        // Wave.asset is staged outside Resources when building encounter bundles.
+        const string RigGuid = "d71906cbcec51c14b8c0bd49cadf0105";
 
         sealed class Cel
         {
@@ -32,9 +33,11 @@ namespace KarmaPrototype.EditorTools
             foreach (string input in KarmaSwordWeaponPaint.Sources) ctx.DependsOnSourceAsset(input);
             ctx.DependsOnSourceAsset(Palette);
             ctx.DependsOnSourceAsset("Assets/Runtime/SwordWave/Editor/KarmaSwordBodyPaletteImport.cs");
-            ctx.DependsOnArtifact(Rig);
+            string rigPath = AssetDatabase.GUIDToAssetPath(RigGuid);
+            ctx.DependsOnArtifact(rigPath);
             ctx.DependsOnArtifact(Wave + "GuardImitation.png");
-            var rig = AssetDatabase.LoadAssetAtPath<KarmaSwordBasicArt>(Rig);
+            var rig = AssetDatabase.LoadAssetAtPath<KarmaSwordBasicArt>(rigPath);
+            if (rig == null) throw new InvalidDataException("Could not load the Sword Wave blade rig at " + rigPath);
             var standing = AssetDatabase.LoadAllAssetsAtPath(Wave + "GuardImitation.png").OfType<Sprite>()
                 .Single(s => s.name == "GuardImitation_Observe");
             // The standing learner measures 431 / 672 of its cell from crest to sole.

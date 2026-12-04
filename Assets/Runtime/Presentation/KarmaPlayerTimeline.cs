@@ -7,7 +7,6 @@ namespace KarmaPrototype
     public static class KarmaPlayerTimeline
     {
         public const string Sheets = "Motions12/Player/";
-        public const string Clips = "Player/Animation12/";
 
         public sealed class Motion
         {

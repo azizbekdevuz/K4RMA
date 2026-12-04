@@ -48,7 +48,7 @@
 - 코드는 `Runtime/<기능>/`에 둔다. `Game`은 초기화·진행·입력·설정, `Combat`은 공통 전투 계약과 적 호스트, `Presentation`은 공통 연출을 담당한다. 전용 에디터 코드는 해당 기능의 `Editor/`에 두며, `Core`의 독립 어셈블리 경계는 유지한다.
 - 파일·폴더·시트·아틀라스는 보스·캐릭터·동작·효과·배경·UI 등 함께 관리·로딩할 의미 단위를 유지한다. 파일 수를 줄이기 위해 관련 없는 이미지를 섞지 않는다.
 - 몸 동작과 부활은 `Motions12/<외형>/<동작>`, 기본 자세는 `GameScale_HD_StageStyle/<외형>_Idle` 논리 키로 읽는다. 동작과 이펙트 파일에는 용도를 식별할 이름을 붙이고 Sprite 이름과 프레임 순서를 유지한다.
-- 개별 동작의 프레임 및 경로로 로딩하는 전용 이펙트는 `Data/Resources/`의 `KarmaArtResource`에서 원본을 참조한다. 플레이어 클립은 `Player/Animation/`·`Player/Animation12/` 키를 사용한다. 계승 포즈는 `Motions12/BodyPoses`에서 찾는다.
+- 개별 동작의 프레임 및 경로로 로딩하는 전용 이펙트는 `Data/Resources/`의 `KarmaArtResource`에서 원본을 참조한다. 플레이어 동작은 `KarmaPlayerTimeline`에 등록하고 `Motions12/Player/`에서 프레임을 읽는다. 기본 대기 자세는 `GameScale_HD_StageStyle/Player_Idle`을 사용한다. 계승 포즈는 `Motions12/BodyPoses`에서 찾는다.
 - 설정 에셋은 `Data/Resources/`, 보스 Sprite 연결은 그 아래 `BossArtwork/`, 오디오 카탈로그는 `Audio/Resources/`에 둔다. 이 설정들의 기존 Resources 로딩 키는 유지한다.
 - 외형 참조 atlas를 포함해 픽셀·색상 정보·슬라이스·피벗·PPU·임포트 설정·사용 목적이 호환되는 동일 이미지는 공용 원본을 공유한다. 실제 차이가 필요한 전용 이미지는 유지하고, 비슷하게 보인다는 이유만으로 합치지 않는다. 공용 이미지 변경은 모든 참조 보스에 영향을 준다.
 - Sprite와 논리 이름(`poses`)은 담당 `Assets/Data/Resources/BossArtwork/Karma…BossSprites.asset`의 같은 인덱스에 연결한다. 보스 라이브러리는 자동 검색된다. 공통 라이브러리에 전용 이미지를 등록하거나 그룹/이름 조합을 중복 등록하지 않는다.

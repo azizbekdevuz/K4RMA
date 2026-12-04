@@ -84,14 +84,6 @@ namespace KarmaPrototype
                 AssetDatabase.StartAssetEditing();
                 try
                 {
-                    // Runtime poses use KarmaPlayerTimeline. These editor-authored clips never play at runtime.
-                    foreach (string folder in new[] { "Animation", "Animation12" })
-                    {
-                        string clips = "Assets/Data/Resources/Player/" + folder;
-                        string tempClips = TemporaryRoot + "/" + folder;
-                        Move(clips, tempClips);
-                        moves.Add((clips, tempClips));
-                    }
                     string gate = "Assets/Data/Resources/" + KarmaWebMotionPacks.GateScreen + ".bytes";
                     string stagedGate = TemporaryRoot + "/04_Boss_Gate.bytes";
                     Move(gate, stagedGate);

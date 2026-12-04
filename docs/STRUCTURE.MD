@@ -107,6 +107,12 @@ K4RMA/
 │   │   │   │       └── KarmaSpriteUnlit.mat
 │   │   │   ├── Tutorial/
 │   │   │   └── UI/
+│   │   │       ├── CautionIcon.png
+│   │   │       ├── Components.png
+│   │   │       ├── K4RMAStartup.png
+│   │   │       ├── KeyboardKeycaps.png
+│   │   │       ├── MenuBackground.png
+│   │   │       └── StartupGleam.shader
 │   │   ├── RisingSlash/
 │   │   │   ├── Effects/
 │   │   │   │   ├── Fragment0.png
@@ -208,7 +214,16 @@ K4RMA/
 │   │   │   └── TakeDamage.wav
 │   │   ├── Progression/
 │   │   │   ├── AbilityInheritance.wav
-│   │   │   └── CombatStart.wav
+│   │   │   ├── CombatStart.wav
+│   │   │   ├── Guard_Copy.wav
+│   │   │   ├── Guard_Falter.wav
+│   │   │   ├── Guard_Omen.wav
+│   │   │   ├── Rise_Copy.wav
+│   │   │   ├── Rise_Falter.wav
+│   │   │   ├── Rise_Omen.wav
+│   │   │   ├── Wave_Copy.wav
+│   │   │   ├── Wave_Falter.wav
+│   │   │   └── Wave_Omen.wav
 │   │   ├── Resources/
 │   │   │   └── KarmaSfxLibrary.asset
 │   │   ├── RisingSlash/
@@ -437,6 +452,7 @@ K4RMA/
 │       │   ├── KarmaGame.Ending.cs
 │       │   ├── KarmaGame.Progression.cs
 │       │   ├── KarmaGame.Settings.cs
+│       │   ├── KarmaGame.Startup.cs
 │       │   ├── KarmaInput.cs
 │       │   ├── KarmaInput.Rebinding.cs
 │       │   ├── KarmaPreferences.cs
@@ -636,6 +652,9 @@ K4RMA/
 │   │   ├── index.html
 │   │   ├── PROJECT_CONTEXT.md
 │   │   └── PROTOTYPE.md
+│   ├── screenshots/
+│   │   ├── startup-ready.jpg
+│   │   └── victory-stats.jpg
 │   ├── RULES.MD
 │   └── STRUCTURE.MD
 ├── Packages/

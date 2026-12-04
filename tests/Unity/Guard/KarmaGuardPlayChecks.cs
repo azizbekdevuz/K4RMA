@@ -945,7 +945,8 @@ public static partial class KarmaGuardPlayChecks
             int parries = game.Player.ParryCount;
             game.Player.Essences.TryCounter();
             await Until(() => enemy.Stunned, 2);
-            Check(game.Player.Health == health && game.Player.ParryCount == parries + 1 && !enemy.AutoShieldActive,
+            float expectedHealth = Mathf.Min(game.Config.playerHealth, health + game.Config.playerHealth * 0.01f);
+            Check(Mathf.Approximately(game.Player.Health, expectedHealth) && game.Player.ParryCount == parries + 1 && !enemy.AutoShieldActive,
                 "The chained GD02 retains its shield-breaking parry and boss stun");
         }
         foreach (string scenario in new[] { "no shield", "front", "far rear", "returned front", "shield broken" })
@@ -1182,7 +1183,8 @@ public static partial class KarmaGuardPlayChecks
         game.TogglePause();
         player.Essences.TryCounter();
         await Until(() => enemy.Stunned, 3);
-        Check(player.ParryCount == parries + 1 && player.Health == playerHp && enemy.Health == bossHp
+        float expectedHealth = Mathf.Min(game.Config.playerHealth, playerHp + game.Config.playerHealth * 0.01f);
+        Check(player.ParryCount == parries + 1 && Mathf.Approximately(player.Health, expectedHealth) && enemy.Health == bossHp
             && enemy.TrialActive && !Get<bool>(enemy, "pendingParry"), "GD05 heavy parry deals zero damage to both and keeps the room alive");
         enemy.TakeDamage(enemy.MaxHealth);
         Check(enemy.Health == bossHp && enemy.Invulnerable && enemy.Stunned, "GD05 parry stun allows no boss health damage");

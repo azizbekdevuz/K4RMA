@@ -60,9 +60,10 @@ namespace KarmaPrototype
                         KarmaRisingAudio.Crossing();
                     }
                     if (i == points.Length - 2)
-                        yield return ((RisingBossBehavior)owner.behavior).MotionWithImpact(target, duration, slash, null, KarmaSfxId.RsUp05Final, showSweep: false);
+                        yield return ((RisingBossBehavior)owner.behavior).MotionWithImpact(target, duration, slash, null,
+                            KarmaSfxId.RsUp05Final, showSweep: false, damageMultiplier: Settings.crossingDamageMultiplier);
                     else
-                        yield return owner.Motion(target, duration, slash, showSweep: false);
+                        yield return owner.Motion(target, duration, slash, showSweep: false, damageMultiplier: Settings.crossingDamageMultiplier);
                 }
                 var returnPoint = new Vector2(Mathf.Clamp(owner.Position.x, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), ground);
                 yield return owner.Motion(returnPoint, DashSeconds(returnPoint, ultimate: true), Vector2.zero);

@@ -12,7 +12,7 @@ namespace KarmaPrototype
             get { if (bossTuning == null) bossTuning = new KarmaBossTuning(); return bossTuning; }
         }
         [Header("플레이어")]
-        [Min(1)] [InspectorName("플레이어 최대 체력")] public float playerHealth = 320;
+        [Min(1)] [InspectorName("플레이어 최대 체력")] public float playerHealth = 640;
         // Match the full-arena camera: twice the travel, with the same jump airtime.
         [Min(1)] [InspectorName("이동 속도")] public float moveSpeed = 7 * KarmaSpace.Scale;
         [Min(1)] [InspectorName("점프 속도")] public float jumpSpeed = 13 * KarmaSpace.Scale;

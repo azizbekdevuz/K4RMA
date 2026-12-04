@@ -301,7 +301,8 @@ public static class KarmaSwordCastRecoveryChecks
                         Vector2 point = game.Player.DamageBounds.center;
                         enemy.TryAttackHit(point, point, Vector2.one, 1, (KarmaAttackContact)Get(blade, "contact"), 0,
                             sourcePattern: EnemyAttack.SW05);
-                        Check(game.Player.ParryCount == parries + 1 && game.Player.Health == health && !enemy.Stunned,
+                        float expectedHealth = Mathf.Min(game.Config.playerHealth, health + game.Config.playerHealth * 0.01f);
+                        Check(game.Player.ParryCount == parries + 1 && Mathf.Approximately(game.Player.Health, expectedHealth) && !enemy.Stunned,
                             "Parrying the rain did not preserve the cast");
                         Set(game.Player, "invulnerableUntil", Time.time + 100);
                     }

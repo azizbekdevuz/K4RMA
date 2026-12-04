@@ -96,3 +96,6 @@ __pycache__/
 *.py[cod]
 *.rej
 /backups/
+
+tests/Unity/RisingSlash/test_rising_preview.py
+tools/RisingSlash

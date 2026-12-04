@@ -9,6 +9,8 @@ namespace KarmaPrototype
             public UPBasicPattern(KarmaEnemy owner) : base(owner) { }
             public override IEnumerator Execute()
             {
+                var rising = (RisingBossBehavior)owner.behavior;
+                rising.BeginBasicAttack();
                 float gap = owner.game.Player.Position.x - owner.Position.x;
                 owner.direction = gap < 0 ? -1 : 1;
                 owner.art.localScale = new Vector3(owner.direction * KarmaSpace.GuardianArtScale, KarmaSpace.GuardianArtScale, 1);
@@ -27,7 +29,6 @@ namespace KarmaPrototype
                 KarmaRisingAudio.Warn(warning);
                 yield return owner.Wait(warning);
                 if (mark != null) Destroy(mark.gameObject);
-                var rising = (RisingBossBehavior)owner.behavior;
                 KarmaRisingAudio.EndWarning();
                 if (owner.Active) KarmaRisingAudio.Dash();
                 yield return rising.MotionWithImpact(target, DashSeconds(target),

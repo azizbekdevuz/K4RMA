@@ -292,7 +292,8 @@ public static class KarmaSW05PlayChecks
             Vector2 parryPoint = game.Player.GetComponent<Collider2D>().bounds.center;
             enemy.TryAttackHit(parryPoint, parryPoint, Vector2.one, 1,
                 Get<KarmaAttackContact>(attacks[0], "contact"), 0, sourcePattern: EnemyAttack.SW05);
-            Check(game.Player.ParryCount == beforeParries + 1 && game.Player.Health == beforeParryHealth,
+            float expectedHealth = Mathf.Min(game.Config.playerHealth, beforeParryHealth + game.Config.playerHealth * 0.01f);
+            Check(game.Player.ParryCount == beforeParries + 1 && Mathf.Approximately(game.Player.Health, expectedHealth),
                 "ultimate parry blocks damage through the real counter path");
             Check(Get<bool>(enemy, "running") && !enemy.Stunned && !Get<bool>(enemy, "pendingParry") && enemy.Invulnerable,
                 "ultimate parry neither queues stun nor interrupts the committed cast");

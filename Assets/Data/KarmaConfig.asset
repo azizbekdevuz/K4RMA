@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: KarmaConfig
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaConfig
   bossTuning:
-    stageOneHealth: 1050
+    stageOneHealth: 3150
     stageTwoHealth: 1550
     stageThreeHealth: 2050
     finalHealth: 2800
@@ -27,7 +27,7 @@ MonoBehaviour:
     warningMultiplier: 0.9
     ultimateCooldown: 20
     patternTimeout: 30
-  playerHealth: 320
+  playerHealth: 640
   moveSpeed: 14
   jumpSpeed: 26
   gravityScale: 6

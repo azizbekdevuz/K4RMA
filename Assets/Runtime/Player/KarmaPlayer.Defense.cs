@@ -39,6 +39,7 @@ namespace KarmaPrototype
             if ((!invulnerable || !counterDamage) && techniques.ConsumeCounter(hitAt))
             {
                 ParryCount++;
+                Heal(game.Config.playerHealth * 0.01f);
                 KarmaAudio.Play(KarmaSfxId.CombatPerfectParry);
                 animator.PlayPlayerAction("Riposte", 0.3f);
                 invulnerableUntil = Time.time + 0.12f;

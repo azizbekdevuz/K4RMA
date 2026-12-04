@@ -137,7 +137,7 @@ namespace KarmaPrototype
                 visual.Restrained, visual.SeparateLaunch, visual.ExtraPose, visual.Sheet, parryStun, sourcePattern: attack);
         }
         IEnumerator Motion(Vector2 target, float duration, Vector2 hitSize, KarmaAttackContact contact = null,
-            Sprite sweepSprite = null, bool showSweep = true)
+            Sprite sweepSprite = null, bool showSweep = true, float damageMultiplier = 1f)
         {
             Vector2 from = Position; float elapsed = 0;
             var ledger = contact ?? new KarmaAttackContact();
@@ -160,7 +160,7 @@ namespace KarmaPrototype
                 Vector2 to = Vector2.Lerp(from, target, Mathf.Clamp01(elapsed / duration));
                 transform.position = to;
                 if (sweep != null) sweep.transform.parent.position = to;
-                if (hitSize != Vector2.zero) TryAttackHit(before, to, hitSize, Damage, ledger, 0);
+                if (hitSize != Vector2.zero) TryAttackHit(before, to, hitSize, Damage * damageMultiplier, ledger, 0);
                 yield return null;
             }
             if (sweep != null)

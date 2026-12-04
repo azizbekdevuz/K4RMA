@@ -13,6 +13,7 @@ namespace KarmaPrototype
         const int LandingFrames = 2;
         Sprite[] risingBasicStrike, risingDescent, risingPursuit, risingWave, risingCrossing;
         Sprite[] risingMotion;
+        Sprite[] firstLeapContact;
         double risingMotionAt;
         double risingWaveWindupAt = double.PositiveInfinity;
         double risingDescentAt = -1, risingLandingAt = -1;
@@ -48,15 +49,14 @@ namespace KarmaPrototype
             DrawMotion(motionForm, motion, frame * KarmaBootstrap.Step);
         }
 
-        internal void PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing)
+        internal KarmaSfxId? PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing)
             => PresentRisingLeap(effect, elapsed, facing, false);
 
-        internal void PresentRisingWardLeap(SpriteRenderer effect, float elapsed, float facing)
+        internal KarmaSfxId? PresentRisingWardLeap(SpriteRenderer effect, float elapsed, float facing)
         {
             if (motionForm != "RiseFinal")
             {
-                PresentRisingLeap(effect, elapsed, facing, true);
-                return;
+                return PresentRisingLeap(effect, elapsed, facing, true);
             }
             // The final chain has already jumped. Brace on the ground, then counter.
             int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
@@ -67,9 +67,10 @@ namespace KarmaPrototype
             float flash = Mathf.InverseLerp(3, 5, tick) * (1 - Mathf.InverseLerp(5, 9, tick));
             Vector2 contact = (Vector2)picture.transform.position + new Vector2(facing * 2.8f, 2.5f);
             KarmaGuardianGrowth.Display(effect, contact, new Vector2(3.2f, 2), 0, facing, flash * 0.55f, Color.white);
+            return tick >= 4 ? KarmaSfxId.RsUp04Knockback : null;
         }
 
-        void PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing, bool ward)
+        KarmaSfxId? PresentRisingLeap(SpriteRenderer effect, float elapsed, float facing, bool ward)
         {
             int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
             const int takeoff = 3, descent = 7;
@@ -78,7 +79,14 @@ namespace KarmaPrototype
             float height = tick < descent ? Mathf.InverseLerp(takeoff - 1, descent - 1, tick)
                 : 1 - Mathf.InverseLerp(descent - 1, contact, tick);
             Vector2 offset = new Vector2(1.1f, 2.2f) * height;
-            if (tick < takeoff) DrawRisingCastFrame("Windup", tick, offset);
+            if (!ward && motionForm == "Rise" && tick >= contact && tick <= contact + 4)
+            {
+                // These three meshes keep the steel at idle length and plant the tip ahead of the boot.
+                firstLeapContact ??= KarmaArtResource.Frames("RisingSlash/FirstLeapContact");
+                GrowthPose(tick == contact ? "UP01" : "UP01Landing", false, offset);
+                picture.sprite = displaySprite = firstLeapContact[Mathf.Min(tick - contact, 2)];
+            }
+            else if (tick < takeoff) DrawRisingCastFrame("Windup", tick, offset);
             else if (tick < descent) DrawRisingCastFrame("UP02", tick - takeoff, offset);
             else if (tick < landing)
                 DrawRisingCastFrame(ward ? "UP04" : "UP01", tick - descent, offset);
@@ -103,9 +111,11 @@ namespace KarmaPrototype
                 KarmaGuardianGrowth.Display(effect, feet + Vector2.up * 0.8f, new Vector2(7, 3) * (1 + fade * 0.4f),
                     0, facing, 0.9f * (1 - fade), Color.white);
             }
+            if (tick >= contact) return ward ? KarmaSfxId.RsUp04ShieldBurst : KarmaSfxId.RsUp01Landing;
+            return tick >= takeoff ? KarmaSfxId.RsUp01Ascend : null;
         }
 
-        internal void PresentRisingWave(SpriteRenderer effect, float elapsed, float facing)
+        internal KarmaSfxId? PresentRisingWave(SpriteRenderer effect, float elapsed, float facing)
         {
             int tick = Mathf.FloorToInt(elapsed * KarmaBootstrap.FramesPerSecond + 0.0001f);
             const int draw = 3, release = draw + 2;
@@ -120,6 +130,7 @@ namespace KarmaPrototype
             float opacity = released ? 0.9f * (1 - Mathf.InverseLerp(release + 2, release + 6, tick))
                 : 0.4f * Mathf.InverseLerp(0, draw, tick);
             KarmaGuardianGrowth.Display(effect, center, size, 0, facing, opacity, Color.white);
+            return released ? KarmaSfxId.RsUp03Wave : null;
         }
 
         internal void PresentRisingMasteryHint(SpriteRenderer glow, float elapsed)

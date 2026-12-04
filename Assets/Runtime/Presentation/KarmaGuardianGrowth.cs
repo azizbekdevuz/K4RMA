@@ -13,7 +13,9 @@ namespace KarmaPrototype
             public string Prepare, Release, Inspect, Copy;
             public string Realization;
             internal System.Action<Beat, Essence, float, int, Sprite> PresentBody;
-            internal System.Action<SpriteRenderer, float, float> PresentCast;
+            internal System.Func<SpriteRenderer, float, float, KarmaSfxId?> PresentCast;
+            internal KarmaSfxId? ReleaseSound;
+            internal float ReleaseProgress;
             internal System.Action<SpriteRenderer, float, float> PresentThrownEffect;
             internal System.Action<SpriteRenderer> StyleEffect, StyleRehearsal;
             internal float MasteryCastSeconds, MasteryRestSeconds;
@@ -29,6 +31,7 @@ namespace KarmaPrototype
             {
                 Prepare = prepare; Release = release; Inspect = inspect; Copy = copy ?? prepare;
                 Effect = effect; Movement = movement; Size = size; Realization = realization; Trail = trail;
+                ReleaseProgress = 0.25f;
                 FaceInIdle = new Vector2(0.5f, 0.85f);
             }
         }
@@ -54,6 +57,8 @@ namespace KarmaPrototype
         readonly Essence[] order = new Essence[3];
         readonly SpriteRenderer[] masteryMemories = new SpriteRenderer[3];
         float age, facing, memoryX;
+        int lastSoundedAttempt, lastCastIndex = -1;
+        KarmaSfxId? lastCastSound;
         bool recall, restored;
         public int Stage { get; private set; }
         public Beat CurrentBeat { get; private set; }
@@ -214,7 +219,25 @@ namespace KarmaPrototype
             if (game.Paused || game.GameplayFrozen) return;
             age = Mathf.Min(Duration, age + Time.deltaTime);
             if (age >= Duration) { Finish(); return; }
-            if (recall) DrawRecall(); else Draw();
+            if (recall) { DrawRecall(); return; }
+            Beat previous = CurrentBeat;
+            Draw();
+            if (CurrentBeat != previous) PlayTransitionAccent();
+        }
+
+        void PlayTransitionAccent()
+        {
+            bool wave = order[0] == Essence.SwordWave;
+            bool rise = order[0] == Essence.RisingSlash;
+            KarmaSfxId cue;
+            switch (Stage, CurrentBeat)
+            {
+                case (1, Beat.Imitate): cue = wave ? KarmaSfxId.WaveCopy : rise ? KarmaSfxId.RiseCopy : KarmaSfxId.GuardCopy; break;
+                case (2, Beat.Falter): cue = wave ? KarmaSfxId.WaveFalter : rise ? KarmaSfxId.RiseFalter : KarmaSfxId.GuardFalter; break;
+                case (3, Beat.Foreshadow): cue = wave ? KarmaSfxId.WaveOmen : rise ? KarmaSfxId.RiseOmen : KarmaSfxId.GuardOmen; break;
+                default: return;
+            }
+            KarmaAudio.Play(cue, lifetimeOwner: this);
         }
         void DrawRecall()
         {
@@ -420,6 +443,16 @@ namespace KarmaPrototype
                     animator.ShowRisingCopyAttempt(order[1], local);
                 else PresentStageBody(1, local / AttemptReleaseEnd);
                 float action = Mathf.InverseLerp(0.3f, AttemptReleaseEnd, local);
+                if (local >= 0.3f && CurrentAttempt != lastSoundedAttempt)
+                {
+                    lastSoundedAttempt = CurrentAttempt;
+                    var cue = order[1] switch {
+                        Essence.SwordWave => KarmaSfxId.SwWaveLaunch,
+                        Essence.RisingSlash => KarmaSfxId.PlRisingSlash,
+                        _ => KarmaSfxId.GdShieldActivate
+                    };
+                    KarmaAudio.Play(cue, lifetimeOwner: this, gainScale: 0.45f, playOnce: true);
+                }
                 DrawOriginal(guardian.Position, order[1], action * (0.32f + index * 0.16f),
                     Smooth(0.27f, 0.4f, local) * (1 - Smooth(0.8f, AttemptReleaseEnd, local)) * 0.8f);
                 if (index == 2 && local > 0.8f) DrawFailedPieces(local - 0.8f);
@@ -455,7 +488,7 @@ namespace KarmaPrototype
             var technique = techniques[index];
             if (Stage < 3 && technique.PresentCast != null)
             {
-                technique.PresentCast(demonstrations[index], progress * Adaptation, facing);
+                PlayCastSound(index, technique.PresentCast(demonstrations[index], progress * Adaptation, facing));
                 return;
             }
             float launch = Smooth(0.18f, 0.75f, progress);
@@ -479,7 +512,15 @@ namespace KarmaPrototype
             else if (Stage < 3) animator.ShowGrowthMotion("GrowthTechnique", false, progress * Adaptation);
             Display(demonstrations[index], point, technique.Size, angle, facing, opacity * 0.85f, Color.white);
             if (Stage == 2) technique.PresentThrownEffect?.Invoke(demonstrations[index], launch, facing);
-
+            if (progress >= technique.ReleaseProgress) PlayCastSound(index, technique.ReleaseSound);
+        }
+        void PlayCastSound(int index, KarmaSfxId? cue)
+        {
+            // The same release drawing is sampled on multiple render frames.
+            if (!cue.HasValue || (lastCastIndex == index && lastCastSound == cue)) return;
+            lastCastIndex = index;
+            lastCastSound = cue;
+            KarmaAudio.Play(cue.Value, lifetimeOwner: this, gainScale: 0.85f, playOnce: true);
         }
         void CreateFailedPieces()
         {
@@ -526,7 +567,7 @@ namespace KarmaPrototype
                 CurrentBeat = Beat.Combine;
                 float elapsed = t - FirstStroke;
                 int index = Mathf.FloorToInt(elapsed / castDuration);
-                techniques[index].PresentCast(demonstrations[index], elapsed - index * castDuration, facing);
+                PlayCastSound(index, techniques[index].PresentCast(demonstrations[index], elapsed - index * castDuration, facing));
                 return;
             }
             if (t >= HintStart && t < HintEnd)

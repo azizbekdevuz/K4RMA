@@ -408,6 +408,7 @@ namespace KarmaPrototype
                     KarmaGuardianGrowth.Motion.Sweep, new Vector2(3.5f, 4.5f), copy: "Wave")
                     {
                         FaceInIdle = new Vector2(0.623f, 0.886f),
+                        ReleaseSound = KarmaSfxId.SwWaveLaunch, ReleaseProgress = 5f / 12,
                         StyleRehearsal = stage == 1 ? KarmaSwordSkillSurface.StyleFirstWaveMemory : null,
                         PresentCast = showBasicShot ? (cue, seconds, facing) => owner.animator.PresentInheritedSwordShot(
                             cue, seconds, facing, footprint, shotSpeed, SwordPlayerBounds.center) : null

@@ -99,8 +99,11 @@ async function start() {
   status.textContent = "게임 파일을 확인하고 있습니다.";
   try {
     const {loaderUrl, sizeMB, totalMB, ...config} = await getManifest();
-    preload(config.dataUrl, "fetch");
-    preload(config.codeUrl, "fetch");
+    // Unity issues its own fetches. WebKit downloads fetch preloads a second time.
+    if (/Firefox\/|Chrom(?:e|ium)\//.test(navigator.userAgent)) {
+      preload(config.dataUrl, "fetch");
+      preload(config.codeUrl, "fetch");
+    }
     if (!window.createUnityInstance) await loadScript(loaderUrl);
     status.textContent = sizeMB ? `게임을 불러오는 중 · 약 ${sizeMB} MB` : "게임을 불러오는 중";
     canvas.hidden = false;

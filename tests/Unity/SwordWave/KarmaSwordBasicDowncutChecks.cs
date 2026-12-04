@@ -588,7 +588,7 @@ public static class KarmaSwordBasicDowncutChecks
             body.bodyType = RigidbodyType2D.Kinematic;
             Set(player, "invulnerableUntil", float.MaxValue);
             float hp = enemy.MaxHealth, start = Time.time, nextSwing = start;
-            int swings = 0, launches = 0, otherSkills = 0;
+            int swings = 0, launches = 0, wards = 0, otherSkills = 0;
             float lastStart = -1;
             while (game.IsCombat && enemy && enemy.Alive)
             {
@@ -600,6 +600,7 @@ public static class KarmaSwordBasicDowncutChecks
                     {
                         lastStart = castAt;
                         var pattern = (EnemyAttack)Get(enemy, "selected");
+                        if (pattern == EnemyAttack.SW04) wards++;
                         if (pattern == EnemyAttack.SW03)
                         {
                             Check(otherSkills >= 3, "Early SW03 after " + otherSkills + " other skills");
@@ -620,13 +621,13 @@ public static class KarmaSwordBasicDowncutChecks
                     swing.Invoke(player, null);
                     nextSwing = Time.time + (++swings % 2 == 1 ? .45f : 2.4f);
                 }
-                await Frame();
+                await Awaitable.NextFrameAsync();
             }
             Check(game.Phase == RunPhase.GuardianFallen || stage == 3 && game.Phase == RunPhase.Ending,
                 "Unexpected combat exit at stage " + stage);
             float elapsed = Time.time - start;
             total += elapsed;
-            string split = $"Stage {stage + 1}: {hp:F0} HP, {elapsed:F1}s, {swings} swings, {launches} SW03 casts";
+            string split = $"Stage {stage + 1}: {hp:F0} HP, {elapsed:F1}s, {swings} swings, {launches} SW03 casts, {wards} SW04 casts";
             results.Add(split);
             Debug.Log(split);
         }
@@ -642,15 +643,16 @@ public static class KarmaSwordBasicDowncutChecks
         var seen = new HashSet<KarmaBossAttack>();
         var counts = new Dictionary<EnemyAttack, int>();
         var playerBody = game.Player.GetComponent<Rigidbody2D>();
-        for (int turn = 1; turn <= 10; turn++)
+        for (int turn = 1; turn <= 8; turn++)
         {
-            bool close = turn % 5 == 0;
+            bool basicTurn = turn % 2 == 0;
+            bool close = turn == 2 || turn == 4;
             enemy.transform.position = new Vector2(20, KarmaSpace.GuardianGroundY);
             playerBody.position = new Vector2(close ? 23.2f : 38, KarmaSpace.PlayerHalfHeight);
             game.Player.transform.position = playerBody.position;
             Physics2D.SyncTransforms();
             // Offer an unobstructed, cooled-down backstep when the player closes again.
-            if (turn == 10) Set(Get(behavior, "movement"), "nextSwordRetreat", 0f);
+            if (turn == 4) Set(Get(behavior, "movement"), "nextSwordRetreat", 0f);
             Set(enemy, "running", false);
             Set(enemy, "timer", 0f);
             float deadline = Time.time + 8;
@@ -658,11 +660,11 @@ public static class KarmaSwordBasicDowncutChecks
             var attack = (EnemyAttack)Get(enemy, "selected");
             counts.TryGetValue(attack, out int count);
             counts[attack] = count + 1;
-            Check((attack == EnemyAttack.SWBasic) == close, "Unexpected attack on turn " + turn + ": " + attack);
+            Check((attack == EnemyAttack.SWBasic) == basicTurn, "Unexpected attack on turn " + turn + ": " + attack);
             bool melee = (bool)behavior.GetType().GetProperty("BasicMeleeSelected").GetValue(behavior);
-            if (turn == 5) Check(melee, "Expected close melee on the first basic");
-            if (turn == 10) Check(!melee && enemy.Position.x < 16, "Expected a backstep followed by a ranged basic");
-            float multiplier = attack == EnemyAttack.SW01 ? .8f : attack == EnemyAttack.SW02 ? 1.2f : .45f;
+            if (turn == 2) Check(melee, "Expected close melee on the first basic");
+            if (turn == 4) Check(!melee && enemy.Position.x < 16, "Expected a backstep followed by a ranged basic");
+            float multiplier = attack == EnemyAttack.SW01 ? .4f : attack == EnemyAttack.SW02 ? .6f : .225f;
             int releases = 0;
             while ((bool)Get(enemy, "running"))
             {
@@ -671,7 +673,7 @@ public static class KarmaSwordBasicDowncutChecks
                 {
                     if (Get(shot, "owner") != (object)enemy || !seen.Add(shot)) continue;
                     Check((EnemyAttack)Get(shot, "sourcePattern") == attack && Mathf.Approximately((float)Get(shot, "damage"), damage * multiplier), "Incorrect contact damage for " + attack);
-                    if (close) Check((((Vector2)Get(shot, "velocity")).sqrMagnitude < .01f) == melee, "Incorrect basic contact");
+                    if (basicTurn) Check((((Vector2)Get(shot, "velocity")).sqrMagnitude < .01f) == melee, "Incorrect basic contact");
                     releases++;
                 }
                 await Frame();
@@ -679,7 +681,7 @@ public static class KarmaSwordBasicDowncutChecks
             Check(releases == (attack == EnemyAttack.SW01 ? 2 : 1), "Missing release for " + attack);
             results.Add($"Turn {turn}: {attack}, {releases} release(s), damage {damage * multiplier:F2}");
         }
-        Check(counts[EnemyAttack.SWBasic] == 2 && counts[EnemyAttack.SW01] + counts[EnemyAttack.SW02] == 8, "Base attack mix");
+        Check(counts[EnemyAttack.SWBasic] == 4 && counts[EnemyAttack.SW01] == 2 && counts[EnemyAttack.SW02] == 2, "Base attack mix");
     }
 
     static async Task CheckRangedVolley(int form, int side, bool enraged)

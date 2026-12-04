@@ -68,8 +68,11 @@ namespace KarmaPrototype
             float previousSafe, Func<float, bool> clearPath, out Plan plan, float[] previousPositions = null)
         {
             plan = null;
-            if (random == null || right <= left || width <= 0 || visualWidth <= 0 || half < 0 || speed < 0
-                || warning < MinimumWarning || float.IsNaN(playerX) || float.IsNaN(velocity)) return false;
+            if (random == null || !float.IsFinite(left) || !float.IsFinite(right)
+                || !float.IsFinite(width) || !float.IsFinite(visualWidth) || !float.IsFinite(half)
+                || !float.IsFinite(playerX) || !float.IsFinite(velocity) || !float.IsFinite(speed)
+                || !float.IsFinite(warning) || right <= left || width <= 0 || visualWidth <= 0
+                || half < 0 || speed < 0 || warning < MinimumWarning) return false;
             float inset = half + Clearance, corridorWidth = Math.Max(4 * half, 2 * inset + 0.4f);
             if (playerX < left + half || playerX > right - half || corridorWidth >= right - left
                 || clearPath != null && !clearPath(playerX)) return false;
@@ -84,6 +87,8 @@ namespace KarmaPrototype
             var cost = Costs(width, spacing, gap);
             Plan best = null; float bestScore = float.NegativeInfinity;
             int rejected = 0, unsafeRoutes = 0, similar = 0, tried = 0;
+            var reserved = new List<Region>(2);
+            var regions = new List<Region>(3);
             // Final attempt: a fresh single corridor at CURRENT reachable space.
             // No stale-layout replay, reduced safety, or unbounded regeneration.
             for (int attempt = 0; attempt <= MaxAttempts; attempt++)
@@ -96,7 +101,8 @@ namespace KarmaPrototype
                 float centerHigh = Math.Min(right - firstWidth / 2, high + firstWidth / 2 - inset);
                 if (centerLow > centerHigh) { unsafeRoutes++; continue; }
                 float first = fallback ? Clamp((low + high) / 2, centerLow, centerHigh) : Range(random, centerLow, centerHigh);
-                var reserved = new List<Region> { new Region(first - firstWidth / 2, first + firstWidth / 2) };
+                reserved.Clear();
+                reserved.Add(new Region(first - firstWidth / 2, first + firstWidth / 2));
                 if (!fallback)
                 {
                     float secondWidth = corridorWidth + Range(random, 0, 0.8f);
@@ -106,7 +112,8 @@ namespace KarmaPrototype
                     reserved.Add(new Region(second - secondWidth / 2, second + secondWidth / 2));
                 }
                 reserved.Sort((a, b) => a.Left.CompareTo(b.Left));
-                var regions = new List<Region>(); float cursor = left;
+                regions.Clear();
+                float cursor = left;
                 foreach (var corridor in reserved) { regions.Add(new Region(cursor, corridor.Left)); cursor = corridor.Right; }
                 regions.Add(new Region(cursor, right));
                 var candidate = Fill(random, regions, cost, width, spacing, gap);
@@ -141,16 +148,19 @@ namespace KarmaPrototype
         }
         static Plan Fill(Random random, List<Region> regions, float[] cost, float width, float spacing, float gap)
         {
-            var capacities = new int[regions.Count]; int total = 0;
+            Span<int> capacities = stackalloc int[regions.Count];
+            int total = 0;
             for (int r = 0; r < regions.Count; r++)
             {
+                capacities[r] = 0;
                 for (int n = 1; n <= MaxSwords; n++) if (cost[n] <= regions[r].Right - regions[r].Left) capacities[r] = n;
                 total += capacities[r];
             }
             int count = Math.Min(MaxSwords, total);
             if (count < 2) return null;
-            int[] allocation = null; int choices = 0;
-            for (; count >= 2 && allocation == null; count--)
+            Span<int> allocation = stackalloc int[regions.Count];
+            int choices = 0;
+            for (; count >= 2 && choices == 0; count--)
             {
                 for (int a = 0; a <= Math.Min(count, capacities[0]); a++)
                 for (int b = 0; b <= Math.Min(count - a, capacities[1]); b++)
@@ -158,23 +168,30 @@ namespace KarmaPrototype
                     int c = count - a - b;
                     if (cost[a] > regions[0].Right - regions[0].Left || cost[b] > regions[1].Right - regions[1].Left
                         || (regions.Count == 2 ? c != 0 : c > capacities[2] || cost[c] > regions[2].Right - regions[2].Left)) continue;
-                    if (random.Next(++choices) == 0) allocation = regions.Count == 2 ? new[] { a, b } : new[] { a, b, c };
+                    if (random.Next(++choices) != 0) continue;
+                    allocation[0] = a;
+                    allocation[1] = b;
+                    if (regions.Count == 3) allocation[2] = c;
                 }
             }
-            if (allocation == null) return null;
-            var positions = new List<float>(); var clusters = new List<int>(); var sites = new List<int>();
+            if (choices == 0) return null;
+            var positions = new List<float>(MaxSwords);
+            var clusters = new List<int>();
+            var sites = new List<int>(MaxSwords);
+            Span<int> options = stackalloc int[ClusterChoices.Length];
+            var sizes = new List<int>();
             for (int r = 0; r < regions.Count; r++)
             {
                 int remaining = allocation[r]; if (remaining == 0) continue;
                 float available = regions[r].Right - regions[r].Left;
-                var sizes = new List<int>();
+                sizes.Clear();
                 while (remaining > 0)
                 {
-                    var options = new List<int>();
+                    int optionCount = 0;
                     foreach (int size in ClusterChoices) if (size <= remaining
-                        && width + (size - 1) * spacing + (remaining == size ? 0 : gap + cost[remaining - size]) <= available + 0.00001f) options.Add(size);
-                    if (options.Count == 0) return null;
-                    int chosen = options[random.Next(options.Count)]; sizes.Add(chosen); remaining -= chosen;
+                        && width + (size - 1) * spacing + (remaining == size ? 0 : gap + cost[remaining - size]) <= available + 0.00001f) options[optionCount++] = size;
+                    if (optionCount == 0) return null;
+                    int chosen = options[random.Next(optionCount)]; sizes.Add(chosen); remaining -= chosen;
                     available -= width + (chosen - 1) * spacing + (remaining == 0 ? 0 : gap);
                 }
                 float[] steps = new float[sizes.Count];

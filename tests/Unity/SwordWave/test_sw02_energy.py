@@ -966,7 +966,7 @@ class Animator{public void EndGuardPose(){}public void BeginBasicLink(float t){}
 class EssencesStub{public void NotifyUnique(Essence e){}}
 class Tutorial{public void GuardBlocked(){}}
 class TechniqueConfig{public float counterDamage=3;}
-class Config{public Color guardColor;public float hitInvulnerability=.7f;public TechniqueConfig Techniques=new TechniqueConfig();}
+class Config{public Color guardColor;public float playerHealth=320,hitInvulnerability=.7f;public TechniqueConfig Techniques=new TechniqueConfig();}
 class Game{public Config Config=new Config();public Player Player;public bool AllowsPlayerActions=true,Paused;public float DamageTaken;public object World=new object();public List<Owner> Enemies=new List<Owner>();public Tutorial Tutorial;
  public IDisposable GetEnemySnapshot(out List<Owner> targets){targets=new List<Owner>(Enemies);return null;}
  public void PlayerDied(){AllowsPlayerActions=false;}}
@@ -982,6 +982,7 @@ class Player{
  public void TakeCrowdControlHit(float a,int kind,float seconds,Vector2 p,bool c,float? hitAt){throw new Exception("unexpected crowd control");}
  BLOCK_ATTACK
  DAMAGE
+ HEAL
 }
 class Behavior{
  public bool ConsumeQueuedParry(){return false;}public void ContactStarting(EnemyAttack p,KarmaAttackContact c){}
@@ -1017,7 +1018,7 @@ class Shot{public Visual Visual=new Visual();public Node gameObject=new Node();p
  }
  public void Advance(float duration){float start=clock,end=start+duration;for(int i=0;i<25;i++)Tick(start+duration*i/25);Tick(end-.00001f);clock=Time.time=end;}
 }
-class Sword{public float BasicDamageMultiplier=.5f;public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
+class Sword{public float BasicDamageMultiplier=PROFILE_BASIC_MULTIPLIER;public Vector2 BasicMeleeSize=new Vector2(6.6f,3.6f);public float BasicMeleeOffset=3.2f;}
 static class KarmaSwordAttackPolish{public static void Warning(Marker m){}public static void Projectile(Game g,Owner o,Shot s,Vector2 v,Vector2 z){}}
 static class KarmaSwordBasicPresentation{public static void MeleeWarning(Game g,Owner o,Marker n,Vector2 z,float t,int s=0){}}
 public class HealthProbe{
@@ -1035,11 +1036,24 @@ public class HealthProbe{
   Check(!hits[0].gameObject.active,"contact explicitly retired");
   int expected=mode==0||mode==2?1:0;
   Check(o.damageTimes.Count==expected,"one real Health decrease or defended contact, mode "+mode+" late "+late);
-  foreach(float loss in o.losses)Check(Math.Abs(loss-8.05f)<.0001f,"configured damage once");
-  Check(o.game.DamageTaken<=8.0501f,"single downcut damage cap");
+  foreach(float loss in o.losses)Check(Math.Abs(loss-4.025f)<.0001f,"configured damage once");
+  Check(o.game.DamageTaken<=4.0251f,"single downcut damage cap");
   if(mode==5)Check(o.game.Player.ParryCount==1&&!hits[0].contact.DealtDamage,"parried contact consumes no health");
+  Check(Math.Abs(o.game.Player.Health-(160+(mode==5?6.4f:0)-o.game.DamageTaken))<.0001f,"only a successful parry restores one tenth of a health segment");
   foreach(var h in hits)if(h.contact.Consumed)Check(!h.contact.TryConsume(),"repeat overlap cannot deal a second hit");cases++;
  }
+ var game=new Owner().game;
+ game.Config.playerHealth=200;
+ var player=game.Player;
+ player.BeginCounterAt(Time.time);
+ player.TakeDamageAt(1,false,Time.time);
+ Check(player.Health==164,"parry without riposte restores two percent of configured max health");
+ player.TakeDamageAt(1,false,Time.time);
+ Check(player.Health==164&&player.ParryCount==1,"a second contact cannot reuse a consumed parry");
+ player.Health=198;
+ player.BeginCounterAt(Time.time);
+ player.TakeDamageAt(1,false,Time.time);
+ Check(player.Health==200,"parry healing caps at maximum health");
  Console.WriteLine("PASS "+cases+" production health/contact scenarios: early/latest contact, fractional damage, immunity, miss, dodge, guard, parry and interruption");}
 }'''
         for token, path, signature in [
@@ -1048,11 +1062,15 @@ public class HealthProbe{
             ("TECHNIQUES", "Core/KarmaTechniqueState.cs", "public sealed class KarmaTechniqueState"),
             ("BLOCK_ATTACK", "Player/KarmaPlayer.Defense.cs", "internal bool TryBlockAttack()"),
             ("DAMAGE", "Player/KarmaPlayer.Defense.cs", "internal void TakeDamage(float damage, bool counterDamage"),
+            ("HEAL", "Player/KarmaPlayer.Defense.cs", "public void Heal(float amount)"),
             ("TRY_HIT", "Combat/KarmaEnemy.Presentation.cs", "public void TryAttackHit("),
             ("RESOLVE", "Combat/KarmaEnemy.Presentation.cs", "void ResolveAttackHit("),
             ("MELEE", "SwordWave/Patterns/SWBasic.cs", "IEnumerator Melee()"),
         ]:
             code = code.replace(token, method(read(path), signature))
+        profile = (ROOT / "Assets/Data/Resources/KarmaSwordBossProfile.asset").read_text(encoding="utf-8")
+        basic_multiplier = re.search(r"^    basicDamageMultiplier: ([\d.]+)$", profile, re.MULTILINE)[1]
+        code = code.replace("PROFILE_BASIC_MULTIPLIER", basic_multiplier + "f")
         self.assertIn("PASS 108 production health/contact scenarios", run_cs(code, "HealthProbe", modern=True))
 
 if __name__ == "__main__":

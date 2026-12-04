@@ -93,7 +93,7 @@ namespace KarmaPrototype
                 {
                     float x = CurrentPlan.Positions[i];
                     var shot = owner.Attack(new Vector2(x, size.y / 2), Vector2.zero, size, active,
-                        contact: contacts[CurrentPlan.ContactIndices[i]], pattern: EnemyAttack.SW03, parent: root);
+                        multiplier: 0.5f, contact: contacts[CurrentPlan.ContactIndices[i]], pattern: EnemyAttack.SW03, parent: root);
                     KarmaSwordAttackPolish.Core(shot);
                     shot.Visual.gameObject.name = "SW03 rising blade / site " + i;
                     shot.Visual.gameObject.AddComponent<KarmaSwordScarRise>().Initialize(owner.game, owner, shot, size, active, i % 2 != 0, clock);

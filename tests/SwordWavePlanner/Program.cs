@@ -318,6 +318,11 @@ static class Program
         Require(!KarmaSwordScarPlanner.TryPlan(new Random(1),Left,Right,Width,Visual,20,Half,14,Speed,0.8f,float.NaN,_=>false,out _),"fully blocked state rejected rather than claiming safety");
         Require(!KarmaSwordScarPlanner.TryPlan(new Random(1),Left,Right,Width,Visual,20,40,0,Speed,0.8f,float.NaN,null,out _),"oversized body rejected");
         Require(!KarmaSwordScarPlanner.TryPlan(new Random(1),Left,Right,Width,Visual,20,Half,0,Speed,0.79f,float.NaN,null,out _),"minimum warning retained");
+        foreach (float invalid in new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+        {
+            Require(!KarmaSwordScarPlanner.TryPlan(new Random(1), Left, Right, Width, Visual, 20, Half, 0, Speed,
+                invalid, float.NaN, null, out var plan) && plan == null, "non-finite warning rejected");
+        }
         // 9.5 units cannot contain two 2.8 corridors + two 2.1875 blades.
         Require(KarmaSwordScarPlanner.TryPlan(new Random(7),-4.75f,4.75f,Width,Visual,0,Half,0,Speed,0.8f,float.NaN,null,out var fallback),"bounded current-state fallback");
         Require(fallback.Fallback && fallback.CandidatesTried==49 && fallback.Corridors.Length>=1,"48 attempts then one revalidated single corridor");

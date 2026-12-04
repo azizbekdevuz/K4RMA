@@ -53,4 +53,4 @@ For the Windows or macOS presentation build, use `KarmaDesktopBuild.Presentation
 | 김민재 | Guard guardian |
 | Azizbek Arzikulov | Rising Slash guardian, transition sound effects, web release |
 
-[Source tree](docs/STRUCTURE.MD) · [Development rules (Korean)](docs/RULES.MD) · [Contributing](docs/collaboration/CONTRIBUTING.en.md) · [Terms of use](docs/legal/LICENSE.en.md) · [Third-party notices](docs/legal/THIRD_PARTY_NOTICES.en.md)
+[Source tree](docs/STRUCTURE.MD) · [Development and release rules](docs/RULES.en.md) · [Contributing](docs/collaboration/CONTRIBUTING.en.md) · [Terms of use](docs/legal/LICENSE.en.md) · [Third-party notices](docs/legal/THIRD_PARTY_NOTICES.en.md)

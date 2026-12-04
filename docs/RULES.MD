@@ -1,13 +1,14 @@
 # K4RMA 협업 규칙
 
+[English](RULES.en.md)
+
 작업 전에 읽고 적용한다. 현재 파일 배치는 [STRUCTURE.MD](STRUCTURE.MD), AI 진입점은 루트 [AGENTS.md](../AGENTS.md)다.
 
 ## 1. 작업 범위와 승인
 
 - 요청·대화·브랜치로 담당과 승인 범위를 확인한다. 시작 시 `git status --short`, `git diff`로 기존 변경을 구분하고 타인의 작업을 덮어쓰지 않는다.
-- 기본 작업 범위는 2절의 담당 경로다. 그 밖의 코드·공통 아트·Resources·씬·프리팹·설정·패키지·공통 검사·도구·문서는 공통 파일이다. 담당 보스의 전용 도구는 `tools/<보스명>/`에 둔다.
+- 기본 작업 범위는 2절의 담당 경로다. 그 밖의 코드·공통 아트·Resources·씬·프리팹·설정·패키지·도구·문서는 공통 파일이다. 담당 보스의 전용 도구는 `tools/<보스명>/`에 둔다.
 - **공통 파일을 추가·수정·이동·삭제해야 하면, 먼저 대상·이유·변경 내용·영향받는 보스를 설명하고 사용자 승인을 받는다. 승인 전에는 변경하지 않는다.** 보스 수정 요청, 필요성 판단, 사전 공유만으로 승인받은 것으로 간주하지 않는다. 이미지 공용화·문서 갱신·공통 실행기 변경도 같은 기준을 적용한다.
-- 예외: `tests/` 아래의 검사 파일은 공통 검사를 포함해 작업에 필요한 추가·수정·이동·삭제를 별도 승인 없이 진행한다. 보스별 검사 배치·기대값 소유권은 2절을 따른다. 이 예외는 `tests/` 밖의 게임 코드·에셋·설정·문서·실행 도구 변경에는 적용하지 않는다.
 - 사용자가 이미 명시적으로 승인한 대상과 범위는 재승인 없이 구현·검증·정리까지 진행한다. 범위가 추가되거나 승인 여부가 불명확하면 해당 변경을 보류하고 질문한다. 도구의 권한 승인은 별도다.
 - 자신의 임시 생성물 정리는 6절에 따라 진행한다. 이를 공통 소스·에셋 변경의 승인으로 확대하지 않는다.
 
@@ -15,16 +16,16 @@
 
 경로는 저장소 루트 기준이며, 새 파일도 담당 폴더에 둔다.
 
-| 담당 | 코드 | 아트·효과·재질·셰이더 | 검사 |
-|---|---|---|---|
-| RisingSlash · 상승베기 | `Assets/Runtime/RisingSlash/` | `Assets/Arts/RisingSlash/` | `tests/Unity/RisingSlash/` |
-| SwordWave · 검기 | `Assets/Runtime/SwordWave/` | `Assets/Arts/SwordWave/` | `tests/Unity/SwordWave/` |
-| Guard · 방어 | `Assets/Runtime/Guard/` | `Assets/Arts/Guard/` | `tests/Unity/Guard/` |
+| 담당 | 코드 | 아트·효과·재질·셰이더 |
+|---|---|---|
+| RisingSlash · 상승베기 | `Assets/Runtime/RisingSlash/` | `Assets/Arts/RisingSlash/` |
+| SwordWave · 검기 | `Assets/Runtime/SwordWave/` | `Assets/Arts/SwordWave/` |
+| Guard · 방어 | `Assets/Runtime/Guard/` | `Assets/Arts/Guard/` |
 
-- 보스의 공격·선택·이동·방어·피격·자세·효과·수치와 검사 기대값은 그 보스의 담당 폴더에서 수정한다. 다른 보스의 구체 타입·전용 상태·전용 애니메이션 메서드를 참조하지 않는다. `partial`은 공통 호스트 접근 수단이며 다른 보스 상태 접근 허가가 아니다.
+- 보스의 공격·선택·이동·방어·피격·자세·효과·수치은 그 보스의 담당 폴더에서 수정한다. 다른 보스의 구체 타입·전용 상태·전용 애니메이션 메서드를 참조하지 않는다. `partial`은 공통 호스트 접근 수단이며 다른 보스 상태 접근 허가가 아니다.
 - `Behavior`는 공격 목록(`BuildCycle`)·선택(`Eligible`)·이동(`TickMovement`)·공격 주기·연결을 담당한다. 검기 이동은 `KarmaSwordBossMovement.cs`, 개별 공격은 `Patterns/`, 전용 연출은 `Visuals/`, 방어 기본 공격은 `Patterns/GDBasic.cs`다.
 - 공통 호스트는 `BossBehavior`의 피해 경계·피격 효과·접촉 결과·방어·공격 종료·카메라·패링 입력 계약을 호출한다. 보스는 자기 파일의 `[BossKind]`로 등록하고 설정 접근은 `KarmaBossTuning.*.cs`에 둔다. 공통 팩토리에 보스별 분기를 추가하지 않는다.
-- 기존 `EnemyAttack` 숫자는 호환성을 위해 유지한다. 새 전용 패턴은 보스 폴더에서 이름 있는 `const EnemyAttack` 캐스트 상수로 선언한다. 확장 ID는 SwordWave=1000~1999, RisingSlash=2000~2999, Guard=3000~3999이며 공통 enum에 추가하지 않는다. 공격 목록·해금·기대값은 담당 Behavior와 소유권 검사에서 갱신한다.
+- 기존 `EnemyAttack` 숫자는 호환성을 위해 유지한다. 새 전용 패턴은 보스 폴더에서 이름 있는 `const EnemyAttack` 캐스트 상수로 선언한다. 확장 ID는 SwordWave=1000~1999, RisingSlash=2000~2999, Guard=3000~3999이며 공통 enum에 추가하지 않는다. 공격 목록·해금 조건은 담당 Behavior에서 갱신한다.
 
 ### 공통 모듈 의존성
 
@@ -43,7 +44,7 @@
 ### 배치와 연결
 
 - `Assets` 바로 아래에 `Arts`(이미지·애니메이션·재질·셰이더), `Audio`(소리·카탈로그), `Runtime`(코드), `Data`(게임·렌더링 설정), `Scenes`(씬)를 둔다. 새 중간 프로젝트 폴더나 별도의 `Art` 폴더를 만들지 않는다.
-- 동작 이미지는 `Arts/Player/`, `Arts/Master/`, `Arts/Neutral/` 바로 아래에 둔다. 보스는 `Arts/Guard/WardRise/`처럼 보스 아래 외형 한 단계로 나눈다. 캐릭터별 전용 연출은 각각의 `Effects/`, 공용 효과·배경·튜토리얼·UI는 `Arts/Resources/`에 둔다. `Arts/Reference/`에는 GameScale_HD_StageStyle 공식 원화를, `Arts/Backup/`에는 통합 직전 사용 이미지와 이전 사용처 색인을 보관한다. 오디오는 `Audio/<기능>/`에 둔다.
+- 동작 이미지는 `Arts/Player/`, `Arts/Master/`, `Arts/Neutral/` 바로 아래에 둔다. 보스는 `Arts/Guard/WardRise/`처럼 보스 아래 외형 한 단계로 나눈다. 캐릭터별 전용 연출은 각각의 `Effects/`, 공용 효과·배경·튜토리얼·UI는 `Arts/Resources/`에 둔다. `Arts/Reference/`에는 GameScale_HD_StageStyle 공식 원화를 보관한다. 이전 버전은 Git 이력에서 확인한다. 오디오는 `Audio/<기능>/`에 둔다.
 - 코드는 `Runtime/<기능>/`에 둔다. `Game`은 초기화·진행·입력·설정, `Combat`은 공통 전투 계약과 적 호스트, `Presentation`은 공통 연출을 담당한다. 전용 에디터 코드는 해당 기능의 `Editor/`에 두며, `Core`의 독립 어셈블리 경계는 유지한다.
 - 파일·폴더·시트·아틀라스는 보스·캐릭터·동작·효과·배경·UI 등 함께 관리·로딩할 의미 단위를 유지한다. 파일 수를 줄이기 위해 관련 없는 이미지를 섞지 않는다.
 - 몸 동작과 부활은 `Motions12/<외형>/<동작>`, 기본 자세는 `GameScale_HD_StageStyle/<외형>_Idle` 논리 키로 읽는다. 동작과 이펙트 파일에는 용도를 식별할 이름을 붙이고 Sprite 이름과 프레임 순서를 유지한다.
@@ -125,27 +126,12 @@
 - **기본은 최소 검사다.** 변경한 부분의 정상 동작을 짧게 확인하는 데 필요한 검사만 수행하고, 확인되면 마무리한다. 보스 전투는 발동·명중·회복·패링·중단·사망 중 직접 영향받는 동작만 확인한다. 이미지·애니메이션·VFX 제작/전환은 3절의 해당 작업 범위 전체 검증·완료 기준을 적용한다. 문서만 바뀌면 변경 내용과 필요한 경로·링크만 확인한다.
 - **전체 회귀 검사·여러 보스의 일괄 검사·장시간 반복 검사는 사용자가 명시적으로 요청한 경우에만 실행한다.** 공통 파일 변경만을 이유로 검사 범위를 자동으로 넓히지 않는다. 최소 확인에 필요하지 않은 별도 Unity 프로젝트·검증 환경도 새로 준비하지 않는다.
 - 실패하면 실패한 부분만 수정·재확인한다. 새 변경이나 실패 없이 통과한 검사를 반복하지 않는다. 미실행·실패 검증을 통과로 보고하지 않고, 실제로 확인한 범위만 짧게 보고한다.
-- 경계 검사: `python3 -m unittest discover -s tests -p test_boss_boundaries.py`. 공통의 보스 직접 의존·보스 간 구체 타입 참조·전용 상태 접근을 확인한다.
-- Unity 실행기: `python3 tools/run-boss-playchecks.py`. 경계 검사를 먼저 실행하며, `--suite`에 아래 이름을 공백으로 나열하면 같은 복제 프로젝트에서 선택 실행한다. 실행기 자체의 기본값은 전체 실행이므로 기본적으로 인수 없이 실행하지 않는다. 필요한 부분만 직접 확인하는 것을 우선하고, suite 실행이 필요한 경우에만 해당 `--suite`를 명시한다.
+- 정식 릴리스는 저장된 키 설정, 수련, 세 보스, 계승, 재시도, 엔딩, 일시정지, 시연판 P와 공개판 동작을 확인한다. Unity 메뉴의 세 보스 연습 그룹도 확인한다. 검증한 운영체제·브라우저와 실기기 미검증 범위를 기록한다.
 
-| Suite | 확인 범위 |
-|---|---|
-| `artwork` | 배경 원본 해상도·달·카메라 범위·확대 연결 |
-| `isolation` | 보스 등록·공격 연결·설정 분리·아트 참조 |
-| `guard` | 방어형 GD01~GD05 회귀 |
-| `sw05` | 최신 SW05 비행·검 소나기·명중·완료·중단 |
-| `sword` | 검기형 이동·평타·SW01~SW04 회귀 |
-| `rising` | 상승형 기본·UP01~UP05 실행·자세·정리 회귀 |
-| `integration` | 패링·감전·GD04 상태 전환, 리소스 실패 후 재시도, 물리 탐색 결과·할당 비교, 기존 키 설정의 재시작 복원 |
-| `player-cc` | 플레이어 CC·방어·중첩·착지·방 초기화 |
-| `player12` | 모든 플레이어 기본·CC 동작의 12FPS·방향·튜토리얼 아트 |
-| `audio`, `audio-release` | 오디오 카탈로그·수명·실제 패턴 발사/명중·중복 재생 |
-| `tutorial-skip` | 시네마틱 스킵·튜토리얼 재진입 |
-| `rising-barrier` | 상승형 장벽·반사 파편·중단 |
-| `sword-refresh` | SW04 감전·SW05 최종 폭발 |
-| `sword-scar` | SW03 80개 검·이동 병행·중단·패링·사망·후속 패턴 |
-| `build` | macOS Player 빌드 |
+## 8. 배포
 
-플레이어와 수호자·스승의 동작은 `Motions12/<외형>/<동작>`에서 읽고 Idle은 `GameScale_HD_StageStyle` 원화를 쓴다. `player12`는 복제 프로젝트에서 12 FPS 클립을 재생성하고 실제 재생을 검사한다. `--visible`은 화면이 있는 Editor에서 Play Mode 검사를 실행한다. `--work-project`는 실행기가 만든 복제 프로젝트만 재사용하며 열려 있는 Editor의 파일은 교체하지 않는다. `build`는 macOS 모듈이 설치된 환경에서 실행한다. 정적 에셋 검사는 `python3 -m unittest discover -s tests -p test_asset_integrity.py`로 GUID·메타·대소문자·Resources·셰이더 경로를 확인한다.
-
-상승형의 모든 피격·패링 조합과 수동 플레이 전체를 보장하지 않는다. 결과는 `output/validation/`에 생성하며 보존·삭제는 6절을 따른다.
+1. 리팩터링 전에 깨끗한 체크아웃으로 Windows 플레이어를 빌드하고 실행한다. 배포 후보에서는 같은 게임 소스로 Windows·macOS 공개판과 시연판, 공개 WebGL 플레이어를 만든다. Unity 빌드 명령은 루트 README에 있다. 시연판은 팀 내에서 공유한다.
+2. Windows는 `python tools/package-desktop.py windows public Builds/Windows <출력폴더>`, macOS는 `python tools/package-desktop.py macos public Builds/macOS/K4RMA.app <출력폴더>`로 압축한다. 시연판은 `presentation`을 지정한다. 가능한 대상 기기에서 압축을 풀어 실행하고 공개 파일의 SHA-256을 기록한다. 서명·공증·실기기 검증 여부를 릴리스 노트에 적는다.
+3. `python tools/web/package.py Builds/Web <새출력폴더>`로 사이트와 콘텐츠 해시가 붙은 게임을 묶는다. 운영 경로·압축 헤더를 적용해 새 브라우저 프로필에서 게임 시작 클릭부터 첫 입력 안내, 수련장 조작 가능 시점까지 측정한다. 기기·회선·측정값과 모바일 안내, 전투 번들, HTTP 오류, 영상·다운로드 결과를 확인한다.
+4. 리뷰를 마친 후보를 `main`에 병합한다. 병합된 파일과 빌드에 사용한 리비전을 대조하고 검증한 main 커밋에 주석 태그를 단다. 이전 버전과 비교한 변경 사항, 지원 환경·한계, 공개 압축 파일·체크섬을 포함해 정식 릴리스를 게시한다. 이전 프리릴리스 태그는 보존한다.
+5. 패키지의 `site/`와 `game-builds/`를 VPS의 `/home/ubuntu/k4rma-incoming/` 아래 새 폴더에 함께 업로드한다. root 소유로 설치한 `activate.py <사이트버전> --upload <업로드폴더명>`로 전환한다. 공개 HTTPS 매니페스트, WASM MIME·압축 헤더, 첫 플레이, 다운로드·영상을 확인한다. 복구 시 `activate.py <이전사이트버전> --rollback`을 실행하고 같은 항목을 확인한다. 이전 정상 배포는 검증 완료까지 보관한다.

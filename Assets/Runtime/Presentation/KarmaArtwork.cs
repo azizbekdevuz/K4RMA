@@ -20,6 +20,7 @@ namespace KarmaPrototype
         static KarmaArtworkSettings settings;
 #if KARMA_WEB_MOTION_PACKS
         static bool arenaSettingsLoaded;
+        static Sprite[] webPlayerFrames;
 #endif
         const string SwordLibrary = "BossArtwork/KarmaSwordBossSprites";
         const string RisingLibrary = "BossArtwork/KarmaRisingBossSprites";
@@ -83,6 +84,8 @@ namespace KarmaPrototype
                 {
                     settings = arena.LoadAsset<KarmaArtworkSettings>(SettingsResourcePath);
                     arenaSettingsLoaded = settings != null;
+                    if (arenaSettingsLoaded && webPlayerFrames != null)
+                        settings.PlayerFrames().CopyTo(webPlayerFrames, 0);
                 }
                 if (settings == null) settings = Resources.Load<KarmaArtworkSettings>("KarmaWebOpening/Artwork");
 #else
@@ -193,7 +196,12 @@ namespace KarmaPrototype
         }
         public static Sprite[] PlayerFrames()
         {
+#if KARMA_WEB_MOTION_PACKS
+            var current = Settings;
+            return webPlayerFrames ??= current.PlayerFrames();
+#else
             return Settings.PlayerFrames();
+#endif
         }
         public static Transform Player(Transform parent)
         {

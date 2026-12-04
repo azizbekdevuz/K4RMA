@@ -39,6 +39,9 @@ namespace KarmaPrototype
             Time.timeScale = 1; Paused = false;
             Elapsed = DamageTaken = 0;
             LoadRoom(true);
+#if KARMA_WEB_MOTION_PACKS
+            Debug.Log("K4RMA: first guardian ready");
+#endif
         }
 #if KARMA_WEB_MOTION_PACKS
         internal bool WaitingForArena(out bool failed, out float progress)

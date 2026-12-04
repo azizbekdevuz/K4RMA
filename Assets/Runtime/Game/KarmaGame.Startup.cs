@@ -18,21 +18,12 @@ namespace KarmaPrototype
         System.IDisposable startupPress;
         bool continued;
 
-#if UNITY_EDITOR
-        // ProjectSettings are local to each checkout. Apply the branded player setting on import.
-        [UnityEditor.InitializeOnLoadMethod]
-        static void ConfigurePlayerSplash()
-        {
-            if (UnityEditor.PlayerSettings.SplashScreen.show)
-                UnityEditor.PlayerSettings.SplashScreen.show = false;
-        }
-#endif
 
         IEnumerator PrepareTitle()
         {
             if (!Application.isBatchMode)
             {
-                StartupArt = Resources.Load<Texture2D>("UI/K4RMAStartup");
+                StartupArt = KarmaOpeningTextures.Get("UI/K4RMAStartup");
                 ShowingStartup = !Application.isEditor && StartupArt != null;
                 StartupOpacity = 1;
                 startupAt = Time.unscaledTime;
@@ -75,7 +66,7 @@ namespace KarmaPrototype
         {
             startupPress?.Dispose();
             startupPress = null;
-            if (StartupArt != null) Resources.UnloadAsset(StartupArt);
+            KarmaOpeningTextures.Release("UI/K4RMAStartup", StartupArt);
             StartupArt = null;
         }
     }

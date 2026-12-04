@@ -54,6 +54,7 @@ namespace KarmaPrototype
                     "Assets/Arts/Resources/Shared/Props.png",
                     "Assets/Arts/Resources/Shared/ReferencePoses.png",
                     "Assets/Arts/Resources/Shared/Effects/Personalization.png",
+                    "Assets/Arts/Resources/Shared/Effects/Parry.png",
                     "Assets/Arts/Resources/Shared/Effects/Guardian.png",
                     "Assets/Arts/Resources/Shared/Effects/StunStars.png" })
                 .OrderBy(path => path, StringComparer.Ordinal)
@@ -67,6 +68,7 @@ namespace KarmaPrototype
             {
                 CreateOpeningArtwork();
                 CreateOpeningAudio();
+                CreateOpeningScreens();
                 // Keep each original filename. Unity renames ScriptableObjects when their filenames change.
                 var folders = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var directory in files.Select(file => SourceDirectory(file.path)).Distinct(StringComparer.Ordinal))
@@ -86,6 +88,13 @@ namespace KarmaPrototype
                         string tempClips = TemporaryRoot + "/" + folder;
                         Move(clips, tempClips);
                         moves.Add((clips, tempClips));
+                    }
+                    foreach (string key in KarmaOpeningTextures.ResourcePaths)
+                    {
+                        string source = "Assets/Arts/Resources/" + key + ".png";
+                        string temporary = TemporaryRoot + "/" + Path.GetFileName(source);
+                        Move(source, temporary);
+                        moves.Add((source, temporary));
                     }
                     foreach (var file in files)
                     {
@@ -141,9 +150,25 @@ namespace KarmaPrototype
             opening.spriteLibrary = sprites;
             opening.dojoBackground = opening.mountainBackground = null;
             opening.dojoPanorama = opening.mountainPanorama = null;
+            opening.menuBackground = null;
             opening.neutralGuardian = null;
+            opening.playerHurt = opening.playerDeath = null;
             AssetDatabase.CreateAsset(sprites, OpeningAssets + "/Sprites.asset");
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
+        }
+
+        // Preserve the source PNG encoding for the four opaque title and training pictures.
+        // Importing them as raw WebGL textures otherwise inflates the initial network payload.
+        static void CreateOpeningScreens()
+        {
+            AssetDatabase.CreateFolder(OpeningAssets, "Screens");
+            foreach (string key in KarmaOpeningTextures.ResourcePaths)
+            {
+                string source = "Assets/Arts/Resources/" + key + ".png";
+                string encoded = OpeningAssets + "/Screens/" + Path.GetFileName(key) + ".bytes";
+                File.Copy(source, encoded);
+                AssetDatabase.ImportAsset(encoded, ImportAssetOptions.ForceSynchronousImport);
+            }
         }
 
         static void CreateOpeningAudio()
@@ -175,12 +200,14 @@ namespace KarmaPrototype
         static void BuildGame(string output, string[] scenes, string manifest)
         {
             var previous = PlayerSettings.WebGL.compressionFormat;
+            var previousCodegen = PlayerSettings.GetIl2CppCodeGeneration(NamedBuildTarget.WebGL);
 #if UNITY_WEBGL
             var previousOptimization = UnityEditor.WebGL.UserBuildSettings.codeOptimization;
 #endif
             try
             {
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
 #if UNITY_WEBGL
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
 #endif
@@ -196,6 +223,7 @@ namespace KarmaPrototype
             finally
             {
                 PlayerSettings.WebGL.compressionFormat = previous;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, previousCodegen);
 #if UNITY_WEBGL
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = previousOptimization;
 #endif

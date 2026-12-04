@@ -18,7 +18,7 @@ namespace KarmaPrototype
         public static string ForKey(string key)
         {
             if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
-                || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian" or "Shared/Effects/StunStars"
+                || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian" or "Shared/Effects/StunStars" or "Shared/Effects/Parry"
                 || key.StartsWith("Guard/", StringComparison.Ordinal)
                 || key.StartsWith("RisingSlash/", StringComparison.Ordinal)
                 || key.StartsWith("Backgrounds/", StringComparison.Ordinal)

@@ -10,7 +10,7 @@ namespace KarmaPrototype
             var requests = new ResourceRequest[names.Length];
             for (int i = 0; i < names.Length; i++)
                 requests[i] = names[i] == "Master" ? Resources.LoadAsync<KarmaArtResource>(PicturePath(names[i]))
-                    : Resources.LoadAsync<Texture2D>(PicturePath(names[i]));
+                    : KarmaOpeningTextures.Preload(PicturePath(names[i]));
             for (int i = 0; i < requests.Length; i++)
             {
                 yield return requests[i];
@@ -117,7 +117,7 @@ namespace KarmaPrototype
                 renderer.transform.localScale = Vector3.one * (size.y / (idle.rect.height / idle.pixelsPerUnit));
                 return renderer;
             }
-            var texture = Resources.Load<Texture2D>(PicturePath(name));
+            var texture = KarmaOpeningTextures.Get(PicturePath(name));
             if (texture == null) throw new System.InvalidOperationException("Missing tutorial artwork: " + name);
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect);
             var sr = KarmaVisuals.Box(parent, name, at, Vector2.one, Color.white, order);

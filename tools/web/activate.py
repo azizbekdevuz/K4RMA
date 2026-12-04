@@ -79,6 +79,8 @@ def payload_entries(site, builds, installed=False):
         check_installed(payload, recursive=True)
     streaming = payload / "StreamingAssets"
     require_encounters(streaming)
+    if not installed and config.get("streamedMusic") is not True:
+        raise ValueError("New uploads must declare streamed opening media")
     if config.get("streamedMusic"):
         require_opening_media(streaming)
     expected = {path.name for _, path in files}

@@ -8,7 +8,7 @@ namespace KarmaPrototype
     {
         [DllImport("__Internal")] internal static extern void KarmaMusicPlay(string url, int loop, float volume, int held);
         [DllImport("__Internal")] internal static extern void KarmaMusicMix(float volume, int held);
-        [DllImport("__Internal")] internal static extern int KarmaMusicActive();
+        [DllImport("__Internal")] internal static extern int KarmaMusicStatus();
         [DllImport("__Internal")] internal static extern void KarmaMusicStop();
     }
 }

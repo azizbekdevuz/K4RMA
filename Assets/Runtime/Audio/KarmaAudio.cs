@@ -33,7 +33,7 @@ namespace KarmaPrototype
             public bool Live, Held;
 #if KARMA_WEB_MOTION_PACKS
             public bool Streamed;
-            public bool Playing => Streamed ? KarmaWebAmbience.KarmaMusicActive() != 0 : Source.isPlaying;
+            public bool Playing => Streamed ? KarmaWebAmbience.KarmaMusicStatus() > 0 : Source.isPlaying;
 #else
             public bool Playing => Source.isPlaying;
 #endif
@@ -46,6 +46,9 @@ namespace KarmaPrototype
         static readonly Voice[] voices = new Voice[12];
         static KarmaSfxLibrary library;
         static KarmaAudioHost host;
+#if KARMA_WEB_MOTION_PACKS
+        static KarmaSfxId? failedStream;
+#endif
         static KarmaGame game;
         static KarmaPlayer player;
         static RunPhase phase;
@@ -89,6 +92,7 @@ namespace KarmaPrototype
         {
 #if KARMA_WEB_MOTION_PACKS
             KarmaWebAmbience.KarmaMusicStop();
+            failedStream = null;
 #endif
             Array.Clear(voices, 0, voices.Length);
             Array.Clear(readyAt, 0, readyAt.Length);
@@ -319,6 +323,10 @@ namespace KarmaPrototype
             var desired = phase == RunPhase.Title
                 ? MenuCue(library != null ? library.DefaultMenuTrack : 1)
                 : phase == RunPhase.Ending && endingMusic >= 0 ? MenuCue(endingMusic) : KarmaSfxId.AmbArenaLoop;
+#if KARMA_WEB_MOTION_PACKS
+            if (failedStream == desired) return;
+            failedStream = null;
+#endif
             bool bedLive = false;
             foreach (var voice in voices)
                 if (voice != null && voice.Live && voice.Bus == KarmaSfxBus.Ambience)
@@ -422,7 +430,11 @@ namespace KarmaPrototype
         static void Release(Voice voice)
         {
 #if KARMA_WEB_MOTION_PACKS
-            if (voice.Streamed) KarmaWebAmbience.KarmaMusicStop();
+            if (voice.Streamed)
+            {
+                if (KarmaWebAmbience.KarmaMusicStatus() < 0) failedStream = voice.Id;
+                KarmaWebAmbience.KarmaMusicStop();
+            }
             voice.Streamed = false;
 #endif
             voice.Live = voice.Held = false;

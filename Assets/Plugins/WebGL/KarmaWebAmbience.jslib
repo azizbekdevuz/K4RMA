@@ -2,6 +2,8 @@ mergeInto(LibraryManager.library, {
   $KarmaMusic: {
     audio: null,
     held: false,
+    failed: false,
+    attempts: 0,
     retry: null,
     gesture: null,
     clearRetry: function() {
@@ -15,7 +17,7 @@ mergeInto(LibraryManager.library, {
     },
     resume: function() {
       var audio = KarmaMusic.audio;
-      if (!audio || KarmaMusic.held) return;
+      if (!audio || KarmaMusic.held || KarmaMusic.failed || KarmaMusic.retry !== null) return;
       audio.play().catch(function(error) {
         if (audio !== KarmaMusic.audio || error.name === "AbortError" || KarmaMusic.held) return;
         if (error.name === "NotAllowedError" && !KarmaMusic.gesture) {
@@ -35,6 +37,8 @@ mergeInto(LibraryManager.library, {
         audio.load();
       }
       KarmaMusic.audio = null;
+      KarmaMusic.failed = false;
+      KarmaMusic.attempts = 0;
     }
   },
   KarmaMusicPlay__deps: ["$KarmaMusic"],
@@ -50,7 +54,14 @@ mergeInto(LibraryManager.library, {
     audio.src = UTF8ToString(path);
     audio.onerror = function() {
       if (KarmaMusic.audio !== audio || KarmaMusic.retry !== null) return;
-      console.warn("K4RMA music stream interrupted", audio.error && audio.error.code);
+      var code = audio.error && audio.error.code;
+      if (code !== 2 || KarmaMusic.attempts >= 3) {
+        KarmaMusic.failed = true;
+        KarmaMusic.clearRetry();
+        console.warn("K4RMA music stream unavailable", code);
+        return;
+      }
+      var delay = 1000 * Math.pow(2, KarmaMusic.attempts++);
       KarmaMusic.retry = setTimeout(function() {
         KarmaMusic.retry = null;
         if (KarmaMusic.audio !== audio) return;
@@ -58,7 +69,7 @@ mergeInto(LibraryManager.library, {
         audio.load();
         if (at > 0) audio.currentTime = at;
         KarmaMusic.resume();
-      }, 3000);
+      }, delay);
     };
     if (!held) KarmaMusic.resume();
   },
@@ -73,8 +84,9 @@ mergeInto(LibraryManager.library, {
     if (held) audio.pause();
     else KarmaMusic.resume();
   },
-  KarmaMusicActive__deps: ["$KarmaMusic"],
-  KarmaMusicActive: function() {
+  KarmaMusicStatus__deps: ["$KarmaMusic"],
+  KarmaMusicStatus: function() {
+    if (KarmaMusic.failed) return -1;
     return KarmaMusic.audio && !KarmaMusic.audio.ended ? 1 : 0;
   },
   KarmaMusicStop__deps: ["$KarmaMusic"],

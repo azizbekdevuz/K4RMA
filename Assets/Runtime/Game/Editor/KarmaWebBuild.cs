@@ -12,12 +12,14 @@ namespace KarmaPrototype
     {
         const string TemporaryFolder = "KarmaWebBuildTemporary";
         static readonly string TemporaryRoot = "Assets/Data/" + TemporaryFolder;
+        const string OpeningAssets = "Assets/Data/Resources/KarmaWebOpening";
         static readonly string[] StreamCandidates =
         {
             "Assets/Data/Resources/Motions12",
             "Assets/Data/Resources/GameScale_HD_StageStyle",
             "Assets/Data/Resources/BossArtwork",
-            "Assets/Arts/SwordWave/Resources/SwordWave"
+            "Assets/Arts/SwordWave/Resources/SwordWave",
+            "Assets/Arts/Resources/Backgrounds"
         };
 
         // Called by Unity CLI with --execute-method KarmaPrototype.KarmaWebBuild.Run.
@@ -35,9 +37,11 @@ namespace KarmaPrototype
             string output = Path.GetFullPath(arguments[outputFlag + 1]);
             string packing = Path.GetFullPath("Library/KarmaWebBuild/streamed/encounters");
             Directory.CreateDirectory(packing);
-            if (AssetDatabase.IsValidFolder(TemporaryRoot))
+            if (AssetDatabase.IsValidFolder(TemporaryRoot) || AssetDatabase.IsValidFolder(OpeningAssets))
                 throw new BuildFailedException($"Restore the previous build's assets from {TemporaryRoot} first.");
-            var files = StreamCandidates.SelectMany(directory => Directory.GetFiles(directory, "*.asset", SearchOption.AllDirectories))
+            var files = StreamCandidates.SelectMany(directory => Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+                .Where(path => Path.GetExtension(path) is ".asset" or ".swordlook" or ".swordrevival" or ".png")
+                .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset" })
                 .Select(file => file.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal)
                 .Select(path => (path, key: ResourceKey(path)))
                 .Select(file => (file.path, file.key, pack: KarmaWebMotionPacks.ForKey(file.key)))
@@ -47,6 +51,7 @@ namespace KarmaPrototype
             AssetDatabase.CreateFolder("Assets/Data", TemporaryFolder);
             try
             {
+                CreateOpeningArtwork();
                 // Keep each original filename. Unity renames ScriptableObjects when their filenames change.
                 var folders = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var directory in files.Select(file => SourceDirectory(file.path)).Distinct(StringComparer.Ordinal))
@@ -100,11 +105,30 @@ namespace KarmaPrototype
                 AssetDatabase.StartAssetEditing();
                 try
                 {
-                    foreach (var pair in moves) Move(pair.temporary, pair.source);
+                    for (int i = moves.Count - 1; i >= 0; i--) Move(moves[i].temporary, moves[i].source);
                 }
                 finally { AssetDatabase.StopAssetEditing(); }
                 AssetDatabase.DeleteAsset(TemporaryRoot);
+                AssetDatabase.DeleteAsset(OpeningAssets);
             }
+        }
+
+        // The title and training room only need player, tutorial and interface art.
+        // Full-resolution arenas and guardian sheets stay in the encounter bundles.
+        static void CreateOpeningArtwork()
+        {
+            AssetDatabase.CreateFolder("Assets/Data/Resources", "KarmaWebOpening");
+            var full = AssetDatabase.LoadAssetAtPath<KarmaArtworkSettings>("Assets/Data/Resources/KarmaArtworkSettings.asset");
+            var opening = UnityEngine.Object.Instantiate(full);
+            var sprites = UnityEngine.ScriptableObject.CreateInstance<KarmaSpriteLibrary>();
+            sprites.sheets = full.spriteLibrary.sheets.Where(sheet =>
+                sheet.id is "PlayerVFX" or "HitVFX" or "Props" or "UI").ToArray();
+            opening.spriteLibrary = sprites;
+            opening.dojoBackground = opening.mountainBackground = null;
+            opening.dojoPanorama = opening.mountainPanorama = null;
+            opening.neutralGuardian = null;
+            AssetDatabase.CreateAsset(sprites, OpeningAssets + "/Sprites.asset");
+            AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
         }
 
         static string SourceDirectory(string path) => path.Substring(0, path.LastIndexOf('/'));
@@ -113,7 +137,7 @@ namespace KarmaPrototype
         {
             const string resources = "/Resources/";
             int start = path.IndexOf(resources, StringComparison.Ordinal) + resources.Length;
-            return path.Substring(start, path.Length - start - ".asset".Length);
+            return path.Substring(start, path.LastIndexOf('.') - start);
         }
 
         static void Move(string from, string to)

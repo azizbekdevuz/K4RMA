@@ -23,6 +23,9 @@ namespace KarmaPrototype.EditorTools
             if (flag < 0 || flag + 1 >= args.Length)
                 throw new BuildFailedException("Specify the player destination with unity build --output.");
 
+#if UNITY_STANDALONE_OSX
+            UnityEditor.OSXStandalone.UserBuildSettings.architecture = OSArchitecture.x64ARM64;
+#endif
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             if (scenes.Length == 0) throw new BuildFailedException("The build has no enabled scenes.");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

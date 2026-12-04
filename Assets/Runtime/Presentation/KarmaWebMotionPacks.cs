@@ -17,6 +17,9 @@ namespace KarmaPrototype
 
         public static string ForKey(string key)
         {
+            if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary"
+                || key.StartsWith("Backgrounds/", StringComparison.Ordinal)
+                || key.StartsWith("SwordWave/Growth/", StringComparison.Ordinal)) return Arena;
             const string motions = KarmaMotionArt.Root;
             if (key.StartsWith(motions, StringComparison.Ordinal))
             {

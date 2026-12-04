@@ -18,6 +18,9 @@ namespace KarmaPrototype
         // Enlarge the foot-pivoted artwork for the full-arena camera view.
         const float CharacterPictureScale = KarmaSpace.Scale;
         static KarmaArtworkSettings settings;
+#if KARMA_WEB_MOTION_PACKS
+        static bool arenaSettingsLoaded;
+#endif
         const string SwordLibrary = "BossArtwork/KarmaSwordBossSprites";
         const string RisingLibrary = "BossArtwork/KarmaRisingBossSprites";
         const string GuardLibrary = "BossArtwork/KarmaGuardBossSprites";
@@ -61,7 +64,7 @@ namespace KarmaPrototype
                     var arena = KarmaWebMotionPacks.ForResource(SwordLibrary);
                     if (arena == null)
                         return Array.Empty<KarmaSpriteLibrary>();
-                    bossLibraries = arena.LoadAllAssets<KarmaSpriteLibrary>();
+                    bossLibraries = new[] { LoadLibrary(SwordLibrary), LoadLibrary(RisingLibrary), LoadLibrary(GuardLibrary) };
 #else
                     bossLibraries = Resources.LoadAll<KarmaSpriteLibrary>("BossArtwork");
 #endif
@@ -75,7 +78,16 @@ namespace KarmaPrototype
         {
             get
             {
+#if KARMA_WEB_MOTION_PACKS
+                if (!arenaSettingsLoaded && KarmaWebMotionPacks.ForResource(SettingsResourcePath) is AssetBundle arena)
+                {
+                    settings = arena.LoadAsset<KarmaArtworkSettings>(SettingsResourcePath);
+                    arenaSettingsLoaded = settings != null;
+                }
+                if (settings == null) settings = Resources.Load<KarmaArtworkSettings>("KarmaWebOpening/Artwork");
+#else
                 if (settings == null) settings = Resources.Load<KarmaArtworkSettings>(SettingsResourcePath);
+#endif
                 if (settings == null) throw new InvalidOperationException(
                     "이미지 설정이 없습니다: Assets/Data/Resources/KarmaArtworkSettings.asset");
                 return settings;
@@ -86,6 +98,9 @@ namespace KarmaPrototype
         {
             // Imported textures and sprites belong to Unity, not this runtime cache.
             settings = null; bossLibraries = null;
+#if KARMA_WEB_MOTION_PACKS
+            arenaSettingsLoaded = false;
+#endif
             pendingLibraries.Clear(); loadedLibraries.Clear();
             failures.Clear();
         }

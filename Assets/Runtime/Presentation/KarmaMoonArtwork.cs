@@ -9,7 +9,7 @@ namespace KarmaPrototype
         public static void Apply(SpriteRenderer background, bool mountain)
         {
             if (mountain) return;
-            var sprite = Resources.Load<Sprite>("Backgrounds/TrialHall/Moon");
+            var sprite = KarmaArtResource.LoadDirect<Sprite>("Backgrounds/TrialHall/Moon");
             if (sprite == null) return;
             if (material == null) material = Resources.Load<Material>("Shared/Rendering/KarmaMoonBackground");
             if (material == null) return;

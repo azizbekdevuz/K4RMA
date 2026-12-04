@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f3e4c9">
+  <meta name="description" content="내려놓은 기술은, 적이 되어 돌아온다. 세 기술을 고유화하고 다음 수호자의 계승을 지켜보세요.">
+  <meta property="og:title" content="K4RMA | 보스러시">
+  <meta property="og:description" content="내려놓은 기술은, 적이 되어 돌아온다. 세 기술을 고유화하고 다음 수호자의 계승을 지켜보세요.">
+  <meta property="og:image" content="https://trainium.shop/k4rma/assets/splash.webp">
+  <title>K4RMA | 보스러시</title>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="showcase.css">
+  <script defer src="vendor/gsap/gsap.min.js"></script>
+  <script defer src="vendor/gsap/ScrollTrigger.min.js"></script>
+  <script type="module" src="showcase.js"></script>
+  <script type="module" src="motion.js"></script>
+</head>
+<body class="home-page">
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="K4RMA 홈" aria-current="page"><img src="assets/folio/home-wordmark.webp" alt="K4RMA" width="162" height="64"></a>
+    <nav aria-label="주 메뉴"><a href="about/">게임 소개</a><a href="team/">제작진</a><a href="play/">플레이</a></nav>
+  </header>
+  <main id="main">
+    <section class="duel" aria-labelledby="title">
+      <div class="duel-art">
+        <div class="duel-stage">
+          <img class="hero-print" src="assets/folio/home-hero.webp" fetchpriority="high" alt="">
+          <div class="fold-lights" aria-hidden="true"></div>
+          <div class="cord-plate" hidden aria-hidden="true"><div class="cord-silk"></div></div>
+          <button class="cord-grip" hidden type="button" aria-label="인연의 실 당기기"><span>실 당기기</span></button>
+        </div>
+      </div>
+      <div class="duel-copy">
+        <h1 id="title"><img class="title-print" src="assets/folio/home-wordmark.webp" alt="K4RMA"></h1>
+        <p>내려놓은 기술은,<br>적이 되어 돌아온다.</p>
+        <a class="seal" href="play/">게임 시작 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section id="trial" class="trial" aria-labelledby="trial-title">
+      <div class="trial-table">
+        <h2 id="trial-title">계승 체험</h2>
+        <div class="fan" role="group" aria-label="고유화할 기술" data-preview="rise">
+          <button type="button" class="fan-leaf wave" data-skill="wave" aria-controls="trial-result" aria-label="검기 선택 · 관통베기로 고유화">
+            <span class="leaf-print"><span class="leaf-name">검기</span><span class="skill-order" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="fan-leaf rise" data-skill="rise" aria-controls="trial-result" aria-label="상승베기 선택 · 도약베기로 고유화">
+            <span class="leaf-print"><span class="leaf-name">상승베기</span><span class="skill-order" aria-hidden="true"></span></span>
+          </button>
+          <button type="button" class="fan-leaf guard" data-skill="guard" aria-controls="trial-result" aria-label="방어 선택 · 반격으로 고유화">
+            <span class="leaf-print"><span class="leaf-name">방어</span><span class="skill-order" aria-hidden="true"></span></span>
+          </button>
+          <span class="rivet" aria-hidden="true"></span>
+        </div>
+        <div class="trial-result" id="trial-result" data-preview="rise">
+          <img class="strike-print" src="assets/folio/home-strike.webp" alt="" loading="lazy">
+          <div class="strike-layers" aria-hidden="true" hidden><img class="strike-body" alt=""><img class="strike-ink" alt=""></div>
+          <div class="form-plate" aria-hidden="true"><img id="trial-guardian" src="assets/guardian-rise.webp" alt="" loading="lazy"><img id="trial-effect" alt="" hidden></div>
+        </div>
+      </div>
+      <div class="trial-reading">
+        <div class="trial-caption" aria-live="polite" aria-atomic="true">
+          <p class="rubric" id="trial-stage">고유화할 기술 선택</p>
+          <h3 id="trial-form">첫 선택이 수호자를 바꾼다.</h3>
+          <p id="trial-copy">부챗살을 누르거나 옆으로 훑어 기술을 선택하세요. 다음 수호자가 그 원형을 계승합니다.</p>
+          <ol id="trial-choices" aria-label="고유화 순서"></ol>
+        </div>
+        <button id="reset-trial" type="button" class="ink-link" disabled>다시 선택 ↺</button>
+      </div>
+      <noscript><p>첫 기술로 검기를 선택하면 검기형, 상승베기는 상승베기형, 방어는 방어형 수호자가 됩니다.</p></noscript>
+    </section>
+    <section class="film-spread" id="combat" aria-label="플레이 영상">
+      <figure class="film">
+        <figcaption><span class="rubric">계승 안내</span><h2>25초로 보는 계승</h2></figcaption>
+        <video controls playsinline preload="none" poster="assets/walkthrough.webp" aria-label="수호자 격파부터 다음 수호자의 계승까지 보여주는 영상"><source src="assets/walkthrough.mp4" type="video/mp4"><a href="assets/walkthrough.mp4">계승 가이드 영상 열기</a></video>
+        <p>수호자를 쓰러뜨리고 검기를 관통베기로 고유화하면, 다음 수호자가 검기를 계승합니다.</p>
+      </figure>
+      <figure class="film">
+        <figcaption><span class="rubric">공식 트레일러</span><h2>수호자와의 전투</h2></figcaption>
+        <video controls playsinline preload="none" poster="assets/combat.webp" aria-label="K4RMA 수호자 전투 영상"><source src="assets/combat.mp4" type="video/mp4"><a href="assets/combat.mp4">전투 영상 열기</a></video>
+        <p>실제 플레이 영상 · <a href="https://www.scottbuckley.com.au/library/terminus/">“Terminus” — Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+      </figure>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <a class="brand" href="./" aria-label="K4RMA 홈"><img src="assets/folio/home-wordmark.webp" alt="K4RMA" width="162" height="64" loading="lazy"></a>
+    <span>SW설계기초 2조</span>
+    <nav aria-label="하단 메뉴"><a href="about/#sources">출처 및 라이선스</a><a href="about/#credits">엔딩 크레딧</a><a href="https://github.com/azizbekdevuz/K4RMA">GitHub ↗</a></nav>
+  </footer>
+</body>
+</html>

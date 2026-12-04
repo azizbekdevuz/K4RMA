@@ -13,14 +13,18 @@ MonoBehaviour:
   m_Name: KarmaRisingBossProfile
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaRisingBossProfile
   settings:
+    stageTwoHealth: 7975
+    stageThreeHealth: 9225
+    finalHealth: 12600
     preferredDistance: 4.1
     meleeReach: 8.2
     approachSpeedMultiplier: 1.85
     attackDecisionMultiplier: 0.45
-    meleeDamageMultiplier: 0.8
+    meleeDamageMultiplier: 1
     landingDamageMultiplier: 1
-    waveDamageMultiplier: 1.15
-    fragmentDamageMultiplier: 0.85
+    waveDamageMultiplier: 2.3
+    crossingDamageMultiplier: 2
+    fragmentDamageMultiplier: 0.75
     fragmentLifetime: 1.5
     fragmentParryStunSeconds: 2
     riseHeight: 8
@@ -29,7 +33,7 @@ MonoBehaviour:
     crossingWarning: 0.65
     crossingReset: 0.65
     shieldDamageMultiplier: 0.7
-    damageScale: 1
+    damageScale: 0.56
     movementScale: 1
     decisionScale: 1
     recoveryScale: 1

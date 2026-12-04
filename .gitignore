@@ -93,3 +93,7 @@ __pycache__/
 *.py[cod]
 *.rej
 /backups/
+
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/Data/Plugins/lib_burst_generated.*

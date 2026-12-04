@@ -27,15 +27,16 @@ MonoBehaviour:
     warningMultiplier: 0.9
     ultimateCooldown: 20
     patternTimeout: 30
-  playerHealth: 160
+  playerHealth: 640
   moveSpeed: 14
   jumpSpeed: 26
   gravityScale: 6
   hitInvulnerability: 0.7
-  swordDamage: 60
+  swordDamage: 30
   swordCooldown: 0.32
   swordWaveCooldown: 2.2
-  swordWaveDamage: 72
+  swordWaveDamageMultiplier: 1.5
+  swordWaveRange: 16
   swordWaveSpeed: 28
   risingSlashCooldown: 1.6
   guardCooldown: 5
@@ -47,7 +48,9 @@ MonoBehaviour:
     hitStopSeconds: 0.035
     hitShakeSeconds: 0.09
     hitShakeStrength: 0.15
+    pierceDamageMultiplier: 0.5
     pierceDistance: 8
+    airSlashDamage: 60
     airSlashDistance: 2.4
     airSlashDuration: 0.12
     airSlashRecovery: 0.16
@@ -61,8 +64,8 @@ MonoBehaviour:
     airSlashMomentumReturn: 0.35
     counterWindow: 0.18
     counterCooldown: 1.1
-    counterDamage: 85
-    risingDamage: 60
+    counterDamage: 70
+    risingDamageMultiplier: 1.25
     risingSpeed: 30
   enemyDamage: 14
   enemyMoveSpeed: 4.8

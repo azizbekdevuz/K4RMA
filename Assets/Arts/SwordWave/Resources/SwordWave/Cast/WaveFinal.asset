@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f6c3476ff5f62048942b4602c4229f7, type: 3}
+  m_Name: WaveFinal
+  m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaSwordBasicArt
+  idle: {fileID: 21300000, guid: 79f502ba9b5d54d4ea626968fe96ca85, type: 3}
+  poses:
+  - {fileID: 1430861214, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314001, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 1778934011, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314003, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314004, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314005, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: -216101850, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314007, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: -1091644580, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314009, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314010, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 1519413804, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 2095051376, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: 21314013, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: -725083406, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  - {fileID: -1686151651, guid: b09169a929b301443b0be1768ac83c9c, type: 3}
+  blade: {fileID: -2139218696, guid: 36a13b53e63db1245bd6874d8c078112, type: 3}
+  sockets:
+  - {x: 369.5744, y: 264.1744}
+  - {x: 393.4752, y: 197.304}
+  - {x: 379.0608, y: 179.1776}
+  - {x: 343.5664, y: 125.488}
+  - {x: 274.32, y: 83.5312}
+  - {x: 210.616, y: 51.0784}
+  - {x: 195.2848, y: 106.2496}
+  - {x: 219.4768, y: 47.5488}
+  - {x: 297.8704, y: 90.64}
+  - {x: 349.496, y: 139.7776}
+  - {x: 387.3568, y: 246.4032}
+  - {x: 379.4512, y: 281.752}
+  - {x: 370.5168, y: 304.4512}
+  - {x: 378.704, y: 281.4544}
+  - {x: 363.864, y: 323.04}
+  - {x: 363.4416, y: 287.5856}
+  angles:
+  - -38
+  - 13
+  - 65
+  - 94
+  - 129
+  - 151
+  - 200
+  - 147
+  - 121
+  - 83
+  - 32
+  - -23
+  - -29
+  - -22
+  - -27
+  - -8
+  bladeLength: 1.6947806

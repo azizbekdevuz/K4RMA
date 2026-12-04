@@ -26,8 +26,8 @@ MonoBehaviour:
     swordRetreatSpeed: 48
     swordMeleeSpacingMargin: 0.65
     swordApproachStartDistance: 10.5
-    basicDamageMultiplier: 0.5
-    aimedDamageMultiplier: 1.15
+    basicDamageMultiplier: 0.25
+    aimedDamageMultiplier: 0.575
     swordSpeed: 32
     swordLifetime: 1.65
     swordWidth: 2.4

@@ -26,6 +26,12 @@
 | `Assets/Audio/Progression/{Wave,Rise,Guard}_{Copy,Falter,Omen}.wav` (9개) | Azizbek이 ElevenLabs Sound Effects로 생성해 제공 | 2026-12-01 원본 WAV 수령 후 도입부·음량·페이드 편집 | 생성 계정에 적용되는 ElevenLabs 이용약관 | 생성 출처 기록 |
 | `Assets/Arts/Resources/UI/K4RMAStartup.png` | 팀이 OpenAI ImageGen으로 생성 | 2026-11-29 K4RMA 시작 화면용 달밤 수련장 이미지 생성 | 생성 계정에 적용되는 OpenAI 이용약관 | 생성 출처 기록 |
 
+## 웹사이트
+
+- 홍보 영상용으로 편집한 Scott Buckley의 **Terminus**. [원곡](https://www.scottbuckley.com.au/library/terminus/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Karma Hangul 글꼴 고지](../../website/assets/OFL-KarmaHangul.txt) · [Noto Serif KR 기반 웹 글꼴 고지](../../website/assets/folio/OFL-folio-serif.txt)
+- [GSAP · ScrollTrigger](https://gsap.com/standard-license/)
+
 ## 자료 추가 시 필수 절차
 
 1. 파일/디렉터리와 제작자·제공처·원본 URL, 구매·다운로드·생성 근거를 기록합니다.

@@ -26,6 +26,12 @@ These versions come from ProjectVersion.txt and `Packages/manifest.json`; no leg
 | `Assets/Audio/Progression/{Wave,Rise,Guard}_{Copy,Falter,Omen}.wav` (9 files) | Azizbek supplied generations made with ElevenLabs Sound Effects | Original WAVs supplied 2026-12-01; onsets, levels and fades edited for the game | ElevenLabs terms applicable to the generating account | Source recorded |
 | `Assets/Arts/Resources/UI/K4RMAStartup.png` | Team-generated with OpenAI ImageGen | Moonlit dojo artwork generated for K4RMA on 2026-11-29 | OpenAI terms applicable to the generating account | Source recorded |
 
+## Website
+
+- **Terminus** by Scott Buckley, edited for the promotional video. [Original track](https://www.scottbuckley.com.au/library/terminus/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Karma Hangul font notice](../../website/assets/OFL-KarmaHangul.txt) · [Noto Serif KR web font notice](../../website/assets/folio/OFL-folio-serif.txt)
+- [GSAP · ScrollTrigger](https://gsap.com/standard-license/)
+
 ## Before adding materials
 
 1. Record file path, creator/provider, source URL and acquisition or generation evidence.

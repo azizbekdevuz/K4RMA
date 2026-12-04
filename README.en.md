@@ -1,90 +1,56 @@
-<div align="center">
-  <img src="docs/planning/assets/wordmark.png" alt="K4RMA — What you give up comes back" width="470" />
-  <br /><strong>WHAT YOU GIVE UP COMES BACK.</strong>
-  <br /><sub>잃어버린 능력이 다음 적의 힘이 된다.</sub>
-  <br /><br />
-  <img alt="Project status: playable prototype" src="https://img.shields.io/badge/status-playable_prototype-2563eb?style=flat-square" />
-  <img alt="Engine: Unity" src="https://img.shields.io/badge/engine-Unity-222222?style=flat-square&logo=unity" />
-  <img alt="Language: C sharp" src="https://img.shields.io/badge/language-C%23-6b4eff?style=flat-square" />
-  <img alt="Mode: single player first" src="https://img.shields.io/badge/mode-single--player_first-2563eb?style=flat-square" />
-  <br /><br />
-  <a href="README.md"><strong>🇰🇷 한국어</strong></a> &nbsp;|&nbsp; <a href="README.en.md"><strong>🇺🇸 English</strong></a>
-  <br /><sub>GitHub README: choose a language page · Instant in-place switch: <a href="https://azizbekdevuz.github.io/K4RMA/docs/planning/">GitHub Pages</a></sub>
-</div>
+# K4RMA
 
-<div align="center">
-  <img src="docs/planning/assets/concept-arena.png" alt="Illustrative concept art: a player facing a towering boss in a fantasy arena" width="820" />
-  <br /><sub>Concept art / 콘셉트 이미지 · Not actual gameplay / 실제 게임 화면이 아닙니다.</sub>
-</div>
+[한국어](README.md) · [English](README.en.md)
 
-## Current 2D prototype
+**What you give up comes back.** K4RMA is a single-player 2D boss rush. A disciple trains with their master, then faces the guardian in four encounters. After each of the first three victories, choose Sword Wave, Rising Slash, or Guard at the gate. The choice transforms the disciple’s technique and gives the guardian a new pattern. The order of the three choices creates six routes.
 
-Open the project in **Unity 6000.6.2f1** and play [KarmaPrototype](Assets/Scenes/KarmaPrototype.unity). Move with A/D or the arrow keys, jump with Space, and attack with J. The K4RMA Editor menu contains guardian practice modes. See the [project structure](docs/STRUCTURE.MD) and [collaboration rules](docs/RULES.MD).
+[Play in your browser](https://trainium.shop/k4rma/play/) · [Desktop releases](https://github.com/azizbekdevuz/K4RMA/releases) · [Meet the team](https://trainium.shop/k4rma/team/)
 
-## Original planning record
+## Playing
 
-The following sections describe the initial project plan. For the first integrated prototype, see the [v0.1.0 run notes](docs/planning/PROTOTYPE.md).
+Use a laptop or desktop with a keyboard. Once the opening screen finishes loading, press any key. Press Enter on the title screen to begin training with the master.
 
-## Overview
+| Default key | Action |
+| --- | --- |
+| A / D or ← / → | Move left / right |
+| W / S or ↑ / ↓ | Aim up / down. Press W at the gate to open the selection screen |
+| Space | Jump or advance dialogue |
+| J | Basic attack |
+| L | Sword Wave, then Pierce after personalization |
+| Left Shift | Rising Slash |
+| K | Guard, then Counter after personalization |
+| 1 / 2 / 3, Enter | Select Sword Wave / Rising Slash / Guard, then confirm |
+| Esc / O | Pause / open settings from the title or pause screen |
+| Hold F | Skip an eligible cinematic |
 
-**K4RMA** is a **single-player-first action / boss-combat game** in which each victory forces the player to sacrifice one ability. That ability becomes available to future enemies. As the player loses options, opponents inherit the consequences of earlier choices. Survive by combining the remaining skills, basic attacks, movement, and progression.
+Movement and combat bindings can be changed in Settings. Follow the on-screen dialogue during training.
 
-**The central question:** *Which ability will you surrender, knowing a later enemy can use it against you?*
+## Running from source
 
-### Core game loop
+1. Install **Unity 6000.6.2f1** through Unity Hub and open the repository root as a project.
+2. When Unity finishes importing packages and artwork, open `Assets/Scenes/KarmaPrototype.unity` and press Play.
+3. To practice a specific encounter, open the Unity **K4RMA** menu, select a guardian, and choose a pattern. The three groups are 검기형 (Sword Wave), 상승베기형 (Rising Slash), and 방어형 (Guard).
 
-<div align="center"><img src="docs/planning/assets/game-loop.svg" alt="Game loop: select abilities, fight, earn score, sacrifice an ability, strengthen a later enemy, repeat" width="850" /></div>
+## Building
 
-1. **Begin:** Start with baseline stats (HP, attack, movement speed, attack speed) and multiple special abilities. Dash, Fireball, Shield, and Heal are **examples**, not a final skill list.
-2. **Fight:** Use basic attacks and remaining abilities. Enemies use basic movement/tracking/attack AI; later enemies may use previously surrendered skills.
-3. **Score:** The team is considering kills, clear time, remaining HP, and hits taken as performance inputs. Spending score on baseline stat growth is also under discussion.
-4. **Sacrifice:** After a clear, surrender one owned ability. It disappears from the player and enters the pool of abilities available to subsequent enemies.
-5. **Repeat:** Face the consequences of earlier choices. Endgame difficulty and beatability will be balanced through playtesting.
+Install Unity Build Support for the target platform. Run the Unity CLI from the repository root.
 
-### Scope and decision status
+```sh
+unity build . --target StandaloneWindows64 --execute-method KarmaPrototype.EditorTools.KarmaDesktopBuild.Public --output Builds/Windows/K4RMA.exe
+unity build . --target StandaloneOSX --execute-method KarmaPrototype.EditorTools.KarmaDesktopBuild.Public --output Builds/macOS/K4RMA.app
+unity build . --target WebGL --execute-method KarmaPrototype.KarmaWebBuild.Run --output Builds/Web
+python tools/web/package.py Builds/Web output/web-release
+```
 
-| Area | Current direction |
-| :--- | :--- |
-| Signature mechanic | **Agreed direction:** sacrifice a skill → later enemy/boss may use it |
-| Game mode | **Complete single-player combat first** |
-| Engine | **Unity**; Unity C# is the expected implementation language |
-| Presentation | Investigate third-person 3D feasibility first; fall back to 2D if scope, performance, or skills require it |
-| Content counts | Starting loadout, total abilities, stages, and boss count **not decided** |
-| Secondary systems | Skill synergies and score-driven base-stat upgrades **under consideration** |
-| Multiplayer | **Out of current scope**; preserve reasonable extension points only |
+For the Windows or macOS presentation build, use `KarmaDesktopBuild.Presentation` as the method on the same class and select a separate output folder. During combat, P takes the current guardian through its defeat and into the next sequence.
 
-### First playable slice
+## Team and documentation
 
-Validate the actual hook with **one player → one arena → basic attack and a few skills → one boss → surrender a skill → fight an enemy that can use it**. Multiplayer, numerous stages, custom high-end models, and advanced physics are not prerequisites for this prototype.
+| Contributor | Work |
+| --- | --- |
+| 김정민 | Team lead, player, personalization and inheritance systems, story |
+| 곽현성 | Sword Wave guardian |
+| 김민재 | Guard guardian |
+| Azizbek Arzikulov | Rising Slash guardian, transition sound effects, web release |
 
-### Engineering principles
-
-- **Keep it simple without closing off future options.** “Multiplayer-ready” does **not** mean building networking now. Avoid tying all players, abilities, enemies, scores, and UI to one global game object; keep responsibilities explicit and reusable.
-- **Apply this beyond code.** Keep player input separate from combat behaviors; design UI so extra player/state displays can be added; prefer reusable character models and animations over assets inseparable from one hard-coded player. Do not overengineer today's MVP for hypothetical features.
-- **Give AI the whole relevant context.** Before using AI, include [`docs/planning/PROJECT_CONTEXT.md`](docs/planning/PROJECT_CONTEXT.md), the actual files, agreed Unity version, task boundaries, and related interfaces. Ask technical questions with the desired behavior, current architecture, attempted steps, exact errors, and constraints. Understand, run, and verify generated work before merging it.
-- **Build in small, testable increments.** Prove the essential loop, add features progressively, record decisions, and integrate early.
-
-### Collaboration and version control
-
-- **GitHub:** Shared source repository and change history. Aziz owns repository/collaboration setup and integration; implementation roles remain to be assigned.
-- **Unity Version Control (formerly Plastic SCM):** Evaluate where asset locking/large binaries require it. **Do not run Git and Unity Version Control as two competing sources of truth.** Agree on and document the authoritative repository and asset workflow first.
-- **Notion:** Planned shared workspace for design, meeting notes, assignments, schedule, and decisions.
-- **Team workflow:** [`docs/collaboration/CONTRIBUTING.md`](docs/collaboration/CONTRIBUTING.md) · **Decision log:** [`docs/planning/DECISIONS.md`](docs/planning/DECISIONS.md)
-
-### Setup
-
-**There is no verified runnable build yet** if the Unity project or selected editor version has not been committed. Once the team selects a version, target platform, and project location, replace this section with tested setup/run instructions. Do not assume an unverified Unity version or invent a run command.
-
-### Roadmap
-
-| Phase | Outcome | Status |
-| :--- | :--- | :--- |
-| Discovery | Specify core rules, assess 2D/3D, assign roles | In progress |
-| Core prototype | Test sacrifice → enemy inheritance loop | Planned |
-| Playable MVP | Integrate input, combat, enemy AI, UI, transitions | Planned |
-| Content and balance | Expand skills/bosses; decide scoring, upgrades, synergies | Planned |
-| Verification and demo | Playtest, fix defects, prepare demonstration/docs | Planned |
-
-### Team, assets, and license
-
-**SW Basic Design · four-person university team.** All four members' Korean names begin with ㄱ/K, and `4` represents the four members. **K4RMA is a working title pending team approval.** Do not share private plans, code, or assets externally without team consent. Record attribution and license terms for third-party assets. **A license for the repository as a whole has not yet been selected.**
+[Source tree](docs/STRUCTURE.MD) · [Development rules (Korean)](docs/RULES.MD) · [Contributing](docs/collaboration/CONTRIBUTING.en.md) · [Terms of use](docs/legal/LICENSE.en.md) · [Third-party notices](docs/legal/THIRD_PARTY_NOTICES.en.md)

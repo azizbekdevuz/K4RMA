@@ -16,11 +16,9 @@ namespace KarmaPrototype
         [UnityEngine.Scripting.Preserve]
         sealed class SwordBossBehavior : BossBehavior
         {
-            // One basic per four completed skills for the uncombined SwordWave guardian.
-            const int BaseSkillsBetweenBasics = 4;
-            const float BaseBasicDamage = 0.45f, BaseVolleyDamage = 0.8f, BaseAimedDamage = 1.2f;
-            // The shield cuts incoming damage during the Guard-only room.
-            const float SwordRouteHealthMultiplier = 1.46f, GuardInheritanceHealthMultiplier = 1.22f;
+            const int BaseSkillsBetweenBasics = 1;
+            const float BaseBasicDamage = 0.225f, BaseVolleyDamage = 0.4f, BaseAimedDamage = 0.6f;
+            const float SwordRouteHealthMultiplier = 1.7025f, GuardInheritanceHealthMultiplier = 1.7475f;
 
             public Vector2 WaveSize { get { return new Vector2(Mathf.Max(KarmaSpace.Units(0.2f), Settings.swordWidth), Mathf.Clamp(Settings.swordHeight, KarmaSpace.Units(0.2f), KarmaSpace.Units(0.8f))); } }
             public Vector2 SwordSize(EnemyAttack attack)
@@ -46,6 +44,7 @@ namespace KarmaPrototype
             public float BasicSwordLife { get { return KarmaSpace.Units(5) / BasicSwordSpeed; } }
             public float BasicWaveRange { get { return BasicSwordSpeed * BasicSwordLife; } }
             public bool BaseForm { get; private set; }
+            bool guardInheritanceOnly;
             public float BasicDamageMultiplier => BaseForm ? BaseBasicDamage : Settings.basicDamageMultiplier;
             public float AimedDamageMultiplier => BaseForm ? BaseAimedDamage : Settings.aimedDamageMultiplier;
             // Reuse the common opening ground slash's size and forward offset.
@@ -71,7 +70,7 @@ namespace KarmaPrototype
             {
                 var visual = AttackVisual(EnemyAttack.SW01, velocity);
                 var shot = KarmaBossAttack.Spawn(owner.game, owner, persistentRoot, origin, velocity, size, life,
-                    owner.Damage * (BaseForm ? BaseVolleyDamage : 1), visual.Color, null, 0, visual.Pose, visual.Restrained, true,
+                    owner.Damage * (BaseForm ? BaseVolleyDamage : 0.5f), visual.Color, null, 0, visual.Pose, visual.Restrained, true,
                     "SW01_CrescentWave_v4",
                     visual.Sheet, sourcePattern: EnemyAttack.SW01);
                 KarmaSwordAttackPolish.Projectile(owner.game, owner, shot, velocity, size);
@@ -147,6 +146,7 @@ namespace KarmaPrototype
                     float weight = candidate == EnemyAttack.SW01 ? Settings.Weights.sw01Weight
                         : candidate == EnemyAttack.SW02 ? Settings.Weights.sw02Weight
                         : candidate == EnemyAttack.SW03 ? Settings.Weights.sw03Weight : Settings.Weights.sw04Weight;
+                    if (guardInheritanceOnly && candidate == EnemyAttack.SW04) weight *= 2f;
                     weight = Mathf.Max(0, weight);
                     if (weight <= 0) continue;
                     total += weight;
@@ -168,6 +168,12 @@ namespace KarmaPrototype
                     || candidate == EnemyAttack.SW03 && (skillsSinceGround < 3 || Settings.Weights.sw03Weight <= 0)
                     || candidate == EnemyAttack.SW04 && Settings.Weights.sw04Weight <= 0) return false;
                 if (candidate == EnemyAttack.SW04 && (counter.Formed || owner.FightSeconds < counter.NextReadyAt)) return false;
+                // A basic between casts does not reset the base guardian's SW01/SW02 alternation.
+                if (BaseForm && candidate == lastBaseSkill && Settings.Weights.sw01Weight > 0 && Settings.Weights.sw02Weight > 0)
+                {
+                    var otherSkill = candidate == EnemyAttack.SW01 ? EnemyAttack.SW02 : EnemyAttack.SW01;
+                    if (owner.attacks.Contains(otherSkill)) return false;
+                }
                 // Keep the defensive overlay readable: its four committed counters
                 // can accompany ordinary waves, while larger set pieces wait for it.
                 if (counter.Formed && candidate != EnemyAttack.SW01 && candidate != EnemyAttack.SW02) return false;
@@ -195,6 +201,7 @@ namespace KarmaPrototype
             readonly SW04Pattern counter;
             readonly SW05Pattern ultimate;
             readonly SW03Pattern ground;
+            EnemyAttack? lastBaseSkill;
             int swordSkillsSinceBasic;
             int skillsSinceGround;
             int consecutiveBasics;
@@ -233,9 +240,9 @@ namespace KarmaPrototype
             public override void Initialize()
             {
                 var essences = owner.game.Player.Essences;
-                bool guardOnly = essences.Count == 2 && essences.HasRemnant(Essence.Guard);
+                guardInheritanceOnly = essences.Count == 2 && essences.HasRemnant(Essence.Guard);
                 owner.MaxHealth = owner.Tuning.HealthFor(owner.game.StageIndex)
-                    * (guardOnly ? GuardInheritanceHealthMultiplier : SwordRouteHealthMultiplier);
+                    * (guardInheritanceOnly ? GuardInheritanceHealthMultiplier : SwordRouteHealthMultiplier);
                 owner.Health = owner.MaxHealth;
                 BaseForm = essences.Count == 1;
                 swordBasicDue = !BaseForm;
@@ -496,6 +503,8 @@ namespace KarmaPrototype
             public override void OnSelected()
             {
                 skillAfterRetreat = false;
+                if (BaseForm && (owner.selected == EnemyAttack.SW01 || owner.selected == EnemyAttack.SW02))
+                    lastBaseSkill = owner.selected;
                 if (owner.selected == EnemyAttack.SW03) skillsSinceGround = 0;
                 movement.OnSelected();
                 if (owner.selected == EnemyAttack.SWBasic)

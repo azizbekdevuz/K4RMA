@@ -53,7 +53,7 @@ namespace KarmaPrototype
         [Tooltip("이 거리에서 접근을 시작하고 선호 교전 거리까지 이동한 뒤 공격합니다.")]
         [Range(10, 12)] public float swordApproachStartDistance = 10.5f;
         [Header("검기형 · 공격")]
-        [Min(0.1f)] public float basicDamageMultiplier = 0.5f, aimedDamageMultiplier = 1.15f;
+        [Min(0.1f)] public float basicDamageMultiplier = 0.25f, aimedDamageMultiplier = 0.575f;
         [Min(1)] public float swordSpeed = 16 * KarmaSpace.Scale;
         [Min(0.2f)] public float swordLifetime = 1.65f;
         [Min(0.1f)] public float swordWidth = 1.2f * KarmaSpace.Scale, swordHeight = 0.5f * KarmaSpace.Scale;

@@ -248,7 +248,7 @@ class Player{public Vector2 Position=new Vector2(24,2);}
 class Game{public Player Player=new Player();}
 class Owner{public EnemyAttack previous=EnemyAttack.SW02,selected;public Vector2 Position=new Vector2(20,2);public float FightSeconds;public Game game=new Game();public List<EnemyAttack> attacks=new List<EnemyAttack>{EnemyAttack.SW01,EnemyAttack.SW02};}
 class Ground{public bool Running=false;}
-class Counter{public bool Formed=false;}
+class Counter{public bool Formed=false;public float NextReadyAt;}
 class Ultimate{public bool ThresholdPending=false;}
 class Weights{ WEIGHTS public bool allowRepeatFallback=true;}
 class SettingsData{VALUES public int swordSkillsBetweenBasics=1;public Weights Weights=new Weights();}
@@ -256,7 +256,7 @@ class Movement{public void OnSelected(){}public void OnCompleted(){}}
 public class SelectionProbe{
  Owner owner=new Owner();Ground ground=new Ground();Counter counter=new Counter();Ultimate ultimate=new Ultimate();SettingsData Settings=new SettingsData();Movement movement=new Movement();
  bool swordBasicDue=true,basicAfterRetreat=false,skillAfterRetreat=false,BasicMeleeSelected=true;float nextSwordBasic;int consecutiveBasics,swordSkillsSinceBasic,skillsSinceGround;
- const int BaseSkillsBetweenBasics=4;bool BaseForm=false;bool WantsBasicBackstep{get{return BaseForm && swordBasicDue && BasicMeleeSelected && Settings.Weights.swBasicWeight>0;}}
+ BASE_INTERVAL EnemyAttack? lastBaseSkill;bool BaseForm=false,guardInheritanceOnly=false;bool WantsBasicBackstep{get{return BaseForm && swordBasicDue && BasicMeleeSelected && Settings.Weights.swBasicWeight>0;}}
  SelectionProbe behavior{get{return this;}}public bool CloseBasicReady{get{return CLOSE;}}
  public float BasicMeleeRange=6.6f,BasicWaveRange=10;public bool EvasionOnly{get{return ground.Running;}}
  float swordRetreatRemaining=0,swordPressureTarget=0,nextSwordRetreat=0;bool swordPressurePending=false,swordAttackedSinceRetreat=false;
@@ -266,8 +266,10 @@ public class SelectionProbe{
  void SelectBasicMode(){BasicMeleeSelected=true;}void ClearFinalDetonation(){}
  bool BasicMeleeCanReach(Vector2 a,Vector2 b){return Math.Abs(a.x-b.x)<=6;}
  bool SwordAttackCanReach(EnemyAttack a,Vector2 b){return true;}
- // This fixture unlocks only SW01/SW02; SW01 lacks room at a four-unit gap.
- bool SwordCandidateAvailable(EnemyAttack a,Vector2 from,float distance,bool sight,bool escape){return a==EnemyAttack.SW02;}
+ bool SwordAttackCanReachFrom(EnemyAttack a,Vector2 from,Vector2 target){return true;}
+ bool Eligible(EnemyAttack a,float distance,bool sight,bool escape){return a==EnemyAttack.SW01 ? HasWaveRoom(distance) : a==EnemyAttack.SW02 && sight;}
+ WAVE_ROOM
+ CANDIDATE
  SELECTION
  BASELINE
  SELECTED
@@ -297,6 +299,26 @@ public class SelectionProbe{
  Check(skills>0,"special attacks still available");return new[]{basics,skills};
  }
  public static void Run(){
+ var baseBoss=new SelectionProbe{BaseForm=true,swordBasicDue=false};
+ baseBoss.owner.previous=(EnemyAttack)(-1);
+ Random.rng=new System.Random(72);
+ int volleys=0,aimed=0,basics=0;
+ for(int turn=0;turn<8;turn++){
+   EnemyAttack cast;
+   Check(baseBoss.TrySelectSwordAttack(18,true,true,out cast),"open-range base attack");
+   Check((cast==EnemyAttack.SWBasic)==(turn%2==1),"one basic after each skill");
+   if(cast==EnemyAttack.SW01)volleys++;else if(cast==EnemyAttack.SW02)aimed++;else basics++;
+   baseBoss.owner.selected=cast;baseBoss.OnSelected();baseBoss.owner.previous=cast;
+   baseBoss.OnCompleted();baseBoss.owner.FightSeconds+=4;
+ }
+ Check(volleys==2 && aimed==2 && basics==4,"equal base skill frequency across intervening basics");
+ baseBoss.lastBaseSkill=EnemyAttack.SW02;
+ EnemyAttack closeCast;
+ Check(baseBoss.TrySelectSwordAttack(3,true,true,out closeCast)&&closeCast==EnemyAttack.SWBasic,"use a basic when the next volley needs room");
+ Check(baseBoss.TrySelectSwordAttack(18,true,true,out closeCast)&&closeCast==EnemyAttack.SW01,"resume the pending volley at range");
+ baseBoss.Settings.Weights.sw01Weight=0;
+ Check(baseBoss.TrySelectSwordAttack(18,true,true,out closeCast)&&closeCast==EnemyAttack.SW02,"a disabled volley cannot block the only enabled skill");
+ Console.WriteLine("PASS base picks: 4 basics, 2 SW01, 2 SW02; close-range fallback and return to range");
  int before=0,after=0;for(int seed=0;seed<20;seed++){var b=Sim(false,seed);var a=Sim(true,seed);before+=b[0];after+=a[0];}
  Console.WriteLine("aggregate melee "+before+" -> "+after);Check(after>before*1.05f,"close-frequency increase before retreat gating");
  var p=new SelectionProbe();EnemyAttack next;p.ground.Running=true;Check(!p.TrySelectSwordAttack(4,true,true,out next),"no basics during SW03");
@@ -316,6 +338,9 @@ public class SelectionProbe{
         for token,value in [("SELECTION",selection),("BASELINE",baseline),("BEFORE_RETREAT",before_retreat),("RETREAT",retreat),("CLOSE",close_ready),
                             ("SELECTED",method(source,"public override void OnSelected()").replace(" override", "")),
                             ("COMPLETED",method(source,"public override void OnCompleted()").replace(" override", "")),
+                            ("BASE_INTERVAL",re.search(r"const int BaseSkillsBetweenBasics = \d+;",source)[0]),
+                            ("WAVE_ROOM",method(source,"public bool HasWaveRoom(")),
+                            ("CANDIDATE",method(source,"bool SwordCandidateAvailable(")),
                             ("VALUES",values),("WEIGHTS",weight_values)]:
             code=code.replace(token,value)
         print(run_cs(code,"SelectionProbe").strip())
@@ -340,7 +365,7 @@ class SettingsData{public Weights Weights=new Weights();}
 class Base{protected virtual bool Eligible(EnemyAttack attack,float distance,bool sight,bool escape){return true;}}
 class ScarSelectionProbe:Base{
  Owner owner=new Owner();Ground ground=new Ground();Counter counter=new Counter();Ultimate ultimate=new Ultimate();SettingsData Settings=new SettingsData();
- float nextSwordBasic=float.PositiveInfinity;bool BaseForm=false,skillAfterRetreat=true,swordBasicDue,basicAfterRetreat,reachable=true;int consecutiveBasics,skillsSinceGround;
+ float nextSwordBasic=float.PositiveInfinity;EnemyAttack? lastBaseSkill;bool BaseForm=false,guardInheritanceOnly,skillAfterRetreat=true,swordBasicDue,basicAfterRetreat,reachable=true;int consecutiveBasics,skillsSinceGround;
  bool BasicMeleeCanReach(Vector2 from,Vector2 target){return true;}
  bool SwordAttackCanReach(EnemyAttack attack,Vector2 target){return true;}
  bool SwordAttackCanReachFrom(EnemyAttack attack,Vector2 from,Vector2 target){return reachable;}
@@ -350,6 +375,20 @@ class ScarSelectionProbe:Base{
  SELECT
  static void Check(bool value,string why){if(!value)throw new Exception(why);}
  public static void Run(){var p=new ScarSelectionProbe();EnemyAttack next;int closeCount=0;
+  var ward=new ScarSelectionProbe();ward.owner.attacks.Remove(EnemyAttack.SW03);ward.owner.attacks.Remove(EnemyAttack.SW05);
+  foreach(bool boosted in new[]{false,true}){
+   ward.guardInheritanceOnly=boosted;int casts=0;
+   for(int i=0;i<3000;i++){
+    Check(ward.TrySelectSwordAttack(12,true,true,out next),"eligible skill pick");
+    if(next==EnemyAttack.SW04)casts++;
+   }
+   Check(Math.Abs(casts/3000f-(boosted?.5f:1f/3f))<.04f,"guard inheritance SW04 share");
+   Console.WriteLine("Eligible SW04 selections, guard-only bonus "+boosted+": "+casts+"/3000");
+  }
+  ward.counter.NextReadyAt=11;
+  Check(!ward.SwordCandidateAvailable(EnemyAttack.SW04,ward.owner.Position,12,true,true),"bonus respects cooldown");
+  ward.counter.NextReadyAt=0;ward.counter.Formed=true;
+  Check(!ward.SwordCandidateAvailable(EnemyAttack.SW04,ward.owner.Position,12,true,true),"no duplicate active ward");
   foreach(float distance in new[]{2f,4f,7.99f,8f,12f}){
    for(int n=0;n<3;n++){p.skillsSinceGround=n;Check(!p.SwordCandidateAvailable(EnemyAttack.SW03,p.owner.Position,distance,true,true),"SW03 unavailable before three other skills");}
    p.skillsSinceGround=3;

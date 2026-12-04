@@ -11,6 +11,9 @@ import re
 import subprocess
 import unittest
 
+from source_files import read_sw05_energy
+
+
 ROOT = Path(__file__).resolve().parents[3]
 ENERGY = ROOT / "Assets/Runtime/SwordWave/Visuals/KarmaSW05Energy.cs"
 HISTORICAL_REVISION = "036c22b"
@@ -176,7 +179,7 @@ def samples(source):
 class SW05RestoredExplosionChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = ENERGY.read_text(encoding="utf-8")
+        cls.source = read_sw05_energy(ENERGY)
         cls.samples = samples(cls.source)
         if len(cls.samples) != 90:
             raise AssertionError("Expected 90 production samples")
@@ -312,7 +315,7 @@ class SW05RestoredExplosionChecks(unittest.TestCase):
 class PooledSplinterChecks(unittest.TestCase):
     def test_actual_fragments_have_bounded_geometry_expiry_and_no_frame_allocations(self):
         from test_sword_presentation import run_cs
-        source = ENERGY.read_text(encoding="utf-8")
+        source = read_sw05_energy(ENERGY)
         shim = SHIM[:SHIM.index("static class KarmaSW05RainBlade")]
         shim = shim.replace("public static Vector2 up", "public static Vector2 down {get{return new Vector2(0,-1);}}public static Vector2 up")
         start = source.index("        struct Splinter")

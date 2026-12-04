@@ -4,13 +4,16 @@ import re
 import unittest
 from test_sword_presentation import method, run_cs
 
+from source_files import read_wave_visual
+
+
 ROOT = Path(__file__).resolve().parents[3]
 SWORD = ROOT / 'Assets/Runtime/SwordWave'
 
 
 class BasicTorsoChecks(unittest.TestCase):
     def test_basic_facing_matches_flight_in_all_quadrants(self):
-        source=(SWORD/'Visuals/KarmaSwordWaveAnimation.cs').read_text(encoding='utf-8-sig')
+        source=read_wave_visual(SWORD/'Visuals/KarmaSwordWaveAnimation.cs')
         angle=re.search(r'internal static float BasicFlightAngle\([^;]+;',source)[0]
         code=r'''
 using System;
@@ -52,7 +55,7 @@ class Probe{
         self.assertIn('PASS speed and cadence',run_cs(code,'Probe',modern=True))
 
     def test_production_warning_and_projectile_share_aimed_path(self):
-        wave=(SWORD/'Visuals/KarmaSwordWaveAnimation.cs').read_text(encoding='utf-8-sig')
+        wave=read_wave_visual(SWORD/'Visuals/KarmaSwordWaveAnimation.cs')
         pattern=(SWORD/'Patterns/SWBasic.cs').read_text(encoding='utf-8-sig')
         behavior=(SWORD/'KarmaSwordBossBehavior.cs').read_text(encoding='utf-8-sig')
         geometry=(SWORD/'Patterns/KarmaBossProjectileGeometry.cs').read_text(encoding='utf-8-sig')
@@ -96,7 +99,7 @@ public class Probe{
         self.assertIn('PASS 18 production warning/launch/player-intersection paths',run_cs(code,'Probe',modern=True))
 
     def test_actual_origin_and_render_offset(self):
-        source = (SWORD / "Visuals/KarmaSwordWaveAnimation.cs").read_text(encoding="utf-8-sig")
+        source = read_wave_visual(SWORD / "Visuals/KarmaSwordWaveAnimation.cs")
         code = r'''
 using System;
 struct Vector2 {
@@ -208,7 +211,7 @@ class KarmaSwordWaveAnimation {
         self.assertIn('owner.PathMark(origin, origin + velocity * flightLife, sword.BasicSwordSize)',source)
         self.assertIn('SwordAim(origin, sword.SwordPlayerBounds.center, owner.direction)',source)
         self.assertNotIn('AlignBasicVisual(',source.split('IEnumerator Melee()')[1])
-        flight=(SWORD/'Visuals/KarmaSwordWaveAnimation.cs').read_text(encoding='utf-8-sig')
+        flight=read_wave_visual(SWORD/'Visuals/KarmaSwordWaveAnimation.cs')
         self.assertIn('FlightDrawings[', method(flight, 'void ApplyFlight()'))
         self.assertIn('picture.transform.position = shown', method(flight, 'void ApplyBasicVisualOrigin()'))
 

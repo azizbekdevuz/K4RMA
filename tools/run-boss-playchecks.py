@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate boss ownership and Guard/Sword combat in a disposable project."""
 import argparse
+import os
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,10 +19,16 @@ parser.add_argument('--licensing-ipc')
 parser.add_argument('--visible', action='store_true', help='Run Play Mode checks in a visible Editor when batch mode cannot advance frames')
 parser.add_argument('--suite', choices=('all', 'isolation', 'guard', 'sw05', 'sword', 'rising', 'integration', 'player-cc', 'player12', 'audio', 'audio-release', 'tutorial-skip', 'rising-barrier', 'sword-refresh', 'sword-scar', 'build', 'artwork'), nargs='+', default=['all'])
 args = parser.parse_args()
-subprocess.run(['python3', '-m', 'unittest', 'discover', '-s', str(root / 'tests'),
+subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(root / 'tests'),
                 '-p', 'test_boss_boundaries.py'], check=True)
 version = (root / 'ProjectSettings/ProjectVersion.txt').read_text().splitlines()[0].split(': ')[1]
-editor = args.unity or Path(f'/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity')
+if sys.platform == 'win32':
+    default_editor = Path(os.environ['ProgramFiles']) / 'Unity/Hub/Editor' / version / 'Editor/Unity.exe'
+elif sys.platform == 'darwin':
+    default_editor = Path(f'/Applications/Unity/Hub/Editor/{version}/Unity.app/Contents/MacOS/Unity')
+else:
+    default_editor = Path.home() / 'Unity/Hub/Editor' / version / 'Editor/Unity'
+editor = args.unity or default_editor
 output = root / 'output/validation'
 suites = [('artwork', 'KarmaEndingMoonChecks', 'ending-moon/result.txt'),
           ('isolation', 'KarmaBossIsolationChecks', 'boss-isolation-validation.txt'),
@@ -82,7 +90,7 @@ with (nullcontext(str(args.work_project)) if args.work_project else tempfile.Tem
         try:
             # A client closes its pipe when the last Editor disconnects. Give each
             # suite its own client instead of reusing a closed or stale channel.
-            if not channel:
+            if sys.platform == 'darwin' and not channel:
                 channel = 'LicenseClient-k4rma-' + uuid.uuid4().hex
                 client = editor.parents[1] / 'Helpers/UnityLicensingClient.app/Contents/MacOS/Unity.Licensing.Client'
                 licensing = subprocess.Popen([str(client), '--namedPipe', 'Unity-' + channel],
@@ -93,8 +101,9 @@ with (nullcontext(str(args.work_project)) if args.work_project else tempfile.Tem
             if key == 'audio-release':
                 (project / 'output/validation/sfx-completion.txt').unlink(missing_ok=True)
             command = [str(editor), '-batchmode', '-projectPath', str(project),
-                       '-executeMethod', f'{check}.{method}', '-logFile', str(log),
-                       '-licensingIpc', channel]
+                       '-executeMethod', f'{check}.{method}', '-logFile', str(log)]
+            if channel:
+                command.extend(['-licensingIpc', channel])
             if args.visible and key not in ('isolation', 'build'):
                 command.remove('-batchmode')
             if key == 'isolation':

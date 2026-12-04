@@ -6,6 +6,9 @@ from pathlib import Path
 from test_sword_presentation import method, run_cs
 from test_sw05_eruption_mesh import SHIM
 
+from source_files import read_sw05_energy
+
+
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / "Assets/Runtime/SwordWave"
 ENERGY = BASE / "Visuals/KarmaSW05Energy.cs"
@@ -64,7 +67,7 @@ class KarmaSW05RainBlade {
         self.assertIn("internal float FallWarningAge => age", rain)
 
     def test_production_batch_clocks_geometry_pool_and_lifecycle(self):
-        source = ENERGY.read_text(encoding="utf-8-sig")
+        source = read_sw05_energy(ENERGY)
         shim = SHIM.split("static class KarmaSW05RainBlade", 1)[0]
         shim = shim.replace("public struct Color", "struct Color")
         shim = shim.replace("public float r,g,b,a;", "public static Color clear;public float r,g,b,a;")
@@ -180,7 +183,7 @@ class KarmaSW05Energy{
 
 
     def test_grounded_landing_geometry_and_independent_expiry(self):
-        source=ENERGY.read_text(encoding="utf-8-sig")
+        source=read_sw05_energy(ENERGY)
         from test_sw05_eruption_mesh import method as mesh_method
         shim=SHIM.split("static class KarmaSW05RainBlade",1)[0]
         shim=shim.replace("public static Vector2 left", "public static Vector2 down{get{return new Vector2(0,-1);}}public static Vector2 left")

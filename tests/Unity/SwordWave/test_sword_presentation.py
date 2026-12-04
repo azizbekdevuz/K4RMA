@@ -12,6 +12,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from source_files import read_wave_visual
+
+
 ROOT = Path(__file__).resolve().parents[3]
 SWORD = ROOT / "Assets/Runtime/SwordWave"
 
@@ -471,7 +474,7 @@ class ScarSelectionProbe:Base{
 
     def test_basic_selected_image_keeps_flight_footprint(self):
         source = (SWORD / "Visuals/KarmaSwordAttackPolish.cs").read_text(encoding="utf-8-sig")
-        wave = (SWORD / "Visuals/KarmaSwordWaveAnimation.cs").read_text(encoding="utf-8-sig")
+        wave = read_wave_visual(SWORD / "Visuals/KarmaSwordWaveAnimation.cs")
         code = r'''
 using System;using System.Collections.Generic;
 public struct Vector2{public float x,y;public float sqrMagnitude=>x*x+y*y;public Vector2(float x,float y){this.x=x;this.y=y;}public static implicit operator Vector2(Vector3 v){return new Vector2(v.x,v.y);}}
@@ -639,7 +642,7 @@ public class FlashProbe {
         polish=(SWORD/"Visuals/KarmaSwordAttackPolish.cs").read_text()
         basic=polish.split("public sealed class KarmaSwordBasicPresentation",1)[1].split("// SW04-only",1)[0]
         self.assertIn("KarmaSwordWaveAnimation.Flight(", method(basic, "public static void Ranged("))
-        wave=(SWORD/"Visuals/KarmaSwordWaveAnimation.cs").read_text(encoding="utf-8-sig")
+        wave=read_wave_visual(SWORD/"Visuals/KarmaSwordWaveAnimation.cs")
         self.assertIn("picture.color = KarmaSwordAttackPolish.WaveTint;", method(wave, "void Initialize("))
         self.assertIn("sr.sharedMaterial = e.material; e.surface.Restart(4);",polish)
 

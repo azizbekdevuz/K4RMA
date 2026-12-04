@@ -8,6 +8,9 @@ from PIL import Image
 from test_sword_presentation import method, run_cs
 from test_sw05_eruption_mesh import SHIM, method as mesh_method
 
+from source_files import read_sw05_energy
+
+
 ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / 'Assets/Arts/SwordWave/Effects'
 CODE = ROOT / 'Assets/Runtime/SwordWave/Visuals'
@@ -80,7 +83,7 @@ class ScarPolishChecks(unittest.TestCase):
         self.assertIn('PASS continuous sinking', run_cs(code, 'Probe', modern=True))
 
     def test_actual_mesh_capacity_finite_colors_and_no_allocations(self):
-        source = (CODE / 'KarmaSW05Energy.cs').read_text(encoding='utf-8-sig')
+        source = read_sw05_energy(CODE / 'KarmaSW05Energy.cs')
         rise = (CODE / 'KarmaSwordScarRise.cs').read_text(encoding='utf-8-sig')
         shim = SHIM.split('static class KarmaSW05RainBlade')[0]
         shim = shim.replace('public static float Sin', 'public static float Sqrt(float v){return (float)Math.Sqrt(v);}public static float Sin')

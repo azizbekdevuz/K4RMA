@@ -5,6 +5,9 @@ import unittest
 from pathlib import Path
 from PIL import Image
 
+from source_files import read_wave_visual
+
+
 ROOT = Path(__file__).resolve().parents[3]
 VISUAL = ROOT / "Assets/Runtime/SwordWave/Visuals/KarmaSwordWaveAnimation.cs"
 MOTIONS = ROOT / "Assets/Arts/Resources/Motions12"
@@ -25,7 +28,7 @@ def blade_endpoints():
 
 
 def combat_blade_points():
-    source = VISUAL.read_text(encoding="utf-8-sig")
+    source = read_wave_visual(VISUAL)
     entries = re.findall(r'\["(Wave(?:Ward|Final|Rise)?/\w+_\d+)"\] = \((.*?)\),$', source, re.MULTILINE)
     return {key: [tuple(map(float, xy)) for xy in re.findall(r"new\(([\d.]+)f, ([\d.]+)f\)", points)]
             for key, points in entries}
@@ -234,7 +237,7 @@ class EnergyChecks(unittest.TestCase):
                     self.assertLess(max(color[:3]) - min(color[:3]), 55, (key, x, y))
 
     def test_forward_ready_swords_match_their_skill_bindings(self):
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         art = ROOT / "Assets/Arts/SwordWave"
         for form in FORMS:
             with self.subTest(form=form):
@@ -259,7 +262,7 @@ class EnergyChecks(unittest.TestCase):
                     self.assertAlmostEqual(math.dist(heel, tip) / ppu, length, delta=.002)
 
     def test_restored_volley_charge_covers_the_curved_steel(self):
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         table = source.split("volleyBlades = new()", 1)[1].split("};", 1)[0]
         entries = re.findall(r'\["([^"]+)"\] = \((.*?)\),$', table, re.MULTILINE)
         self.assertEqual(len(entries), 24)
@@ -288,7 +291,7 @@ class EnergyChecks(unittest.TestCase):
     def test_charge_mesh_clips_at_both_walls_without_moving_anchor(self):
         from test_sword_presentation import method, run_cs
         from test_sw05_eruption_mesh import SHIM
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         shim = SHIM.split("static class KarmaSW05RainBlade", 1)[0]
         code = shim + "static class KarmaStage {public const float ArenaLeft=-15,ArenaRight=55;}"
         code += r"""
@@ -315,7 +318,7 @@ class ClipProbe {
 
     def test_transparent_dedicated_projectile(self):
         from test_sword_presentation import method
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         drawing_ids = re.search(r"FlightDrawings = \{ ([\d, ]+) \}", source)[1]
         library = (ROOT / "Assets/Data/Resources/BossArtwork/KarmaSwordBossSprites.asset").read_text()
         group = library.split("  - id: SwordBossVFX\n", 1)[1].split("  - id:", 1)[0]
@@ -383,8 +386,10 @@ class ClipProbe {
         self.assertIn("sword.ChargeDash(", method(sw01, "static IEnumerator TrackSW01("))
 
     def test_charge_uses_blade_and_actual_release(self):
-        source = VISUAL.read_text(encoding="utf-8-sig")
-        charge = source.split("void Charge(float t)", 1)[1].split("void Flight()", 1)[0]
+        source = read_wave_visual(VISUAL)
+        from test_sword_presentation import method
+
+        charge = method(source, "void Charge(float t)")
         self.assertIn("ChargeCore(at, axis, radius", charge)
         self.assertNotIn("Glint(", charge)
         self.assertIn("2.1f - u * 1.25f", charge)
@@ -467,7 +472,7 @@ public class SpeedProbe{
 
     def test_basic_core_isolated_from_progressive_skill_blade_fill(self):
         from test_sword_presentation import method
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         charge = method(source, "void Charge(float t)")
         self.assertIn("if (!smallCharge) { BladeFill(t); return; }", charge)
         self.assertIn("if (!smallCharge) { BladeFill(1, 1-t); BladeChargeDischarge(t); return; }", method(source,"void ChargeRelease("))
@@ -493,7 +498,7 @@ public class SpeedProbe{
 
     def test_charge_geometry_converges_on_transformed_blades(self):
         from test_sword_presentation import method, run_cs
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         catalog = motion_catalog()
         sockets = blade_endpoints()
         rows = []
@@ -653,7 +658,7 @@ public class ChargeProbe{
 
     def test_charge_release_events_and_immediate_cleanup(self):
         from test_sword_presentation import method, run_cs
-        source = VISUAL.read_text(encoding="utf-8-sig")
+        source = read_wave_visual(VISUAL)
         code = r'''
 using System;using System.Collections.Generic;
 public struct Vector2{
@@ -858,7 +863,7 @@ class BasicChecks(unittest.TestCase):
         self.assertNotIn("Projectile(game", ranged)
         self.assertNotIn("0.95f", ranged)
         self.assertNotIn("AddComponent", ranged)
-        charge = VISUAL.read_text(encoding="utf-8-sig")
+        charge = read_wave_visual(VISUAL)
         self.assertIn("BladePoints(swordPicture, out var heel", charge)
         self.assertIn("transform.position = heel", charge)
         motion = (ROOT / "Assets/Runtime/SwordWave/Visuals/KarmaWaveMotion.cs").read_text(encoding="utf-8-sig")

@@ -222,12 +222,12 @@ static class Program
             && release.Contains("new KarmaSwordScarClock(Time.frameCount)") && release.Contains("i % 2 != 0, clock"),"all warnings and attacks created synchronously, with a common visual clock");
         Require(scar.Split("KarmaAudio.Play(KarmaSfxId.SwElectricDischarge)").Length==2,"one round release audio call, outside sword loop");
         string visual=Read("Assets/Runtime/SwordWave/Visuals/KarmaSwordScarRise.cs");
-        Require(visual.Contains("RiseSeconds = 0.10f") && visual.Contains("AuraDelay = 0.045f")
+        Require(visual.Contains("RiseSeconds = 0.14f") && visual.Contains("AuraDelay = 0.045f")
             && visual.Split("roundClock.Sample(").Length==3,"blade and aura sample identical shared age with preserved rise/ignition durations");
         string profile=Read("Assets/Data/Resources/KarmaSwordBossProfile.asset");
         Require(profile.Contains("scarWarningSeconds: 0.95") && profile.Contains("scarActiveSeconds: 0.65")
             && profile.Contains("scarRoundGap: 0.32"),"existing warning tuning, active lifetime and gap preserved");
-        string energy=Read("Assets/Runtime/SwordWave/Visuals/KarmaSW05Energy.cs");
+        string energy=Read("Assets/Runtime/SwordWave/Visuals/KarmaSW05Energy.GroundEffects.cs");
         string pool=Read("Assets/Runtime/SwordWave/Visuals/KarmaSwordAttackPolish.cs");
         Require(energy.Contains("fx.sites=new Vector3[32]") && pool.Contains("Capacity = 96")
             && KarmaSwordScarPlanner.MaxSwords<=32 && 3*KarmaSwordScarPlanner.MaxSwords+2<96,

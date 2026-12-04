@@ -5,6 +5,8 @@ namespace KarmaPrototype
     public sealed partial class KarmaCharacterAnimator
     {
         KarmaHeavyStrikeMotion heavyStrike;
+        const float GuardFinalDisplayScale = 1.04f;
+        float guardDisplayScale = 1f;
         Sprite guardStagger;
         Vector3 staggerScale;
         Sprite guardDamageSprite;
@@ -79,6 +81,8 @@ namespace KarmaPrototype
             {
                 case KarmaGuardianGrowth.Beat.Revive:
                     form = previousMotionForm;
+                    // The final body first appears after the previous form stands up.
+                    if (guardDisplayScale != 1f) picture.transform.localScale = pictureScale / guardDisplayScale;
                     int tick = Mathf.Min(Mathf.FloorToInt(progress * KarmaGuardianGrowth.Revived * KarmaBootstrap.FramesPerSecond + 0.0001f), GrowthRevival.Length - 1);
                     var revive = GrowthRevival[tick];
                     picture.sprite = displaySprite = tick < 3 && fallen != null
@@ -339,6 +343,13 @@ namespace KarmaPrototype
                 if (sprite != null && !poses.ContainsKey(sprite.name)) poses[sprite.name] = sprite;
             guardianPose = GuardGuardianPose;
             onActionEnded = EndHeavyStrike;
+            float displayScale = order.Count >= 3 ? GuardFinalDisplayScale : 1f;
+            if (displayScale != guardDisplayScale)
+            {
+                pictureScale *= displayScale / guardDisplayScale;
+                picture.transform.localScale = pictureScale;
+                guardDisplayScale = displayScale;
+            }
             heavyStrike = new KarmaHeavyStrikeMotion(picture, pictureHome, pictureScale, poses["Idle"], order);
             if (heavyStrike.FormKey == "Ward" || heavyStrike.FormKey == "WardWave")
                 motionArt.Frames(heavyStrike.FormKey, "GD01");
@@ -527,6 +538,14 @@ namespace KarmaPrototype
         }
         public void EndHeavyStrike() { if (heavyStrike != null) heavyStrike.Stop(); }
         internal Bounds GuardDamageBounds(SpriteRenderer renderer)
+        {
+            Bounds bounds = GuardPoseDamageBounds(renderer);
+            if (guardDisplayScale == 1f || !renderer.transform.IsChildOf(picture.transform)) return bounds;
+            // Undo only the final form's visual enlargement about its foot pivot.
+            Vector3 foot = picture.transform.parent.TransformPoint(pictureHome);
+            return new Bounds(foot + (bounds.center - foot) / guardDisplayScale, bounds.size / guardDisplayScale);
+        }
+        Bounds GuardPoseDamageBounds(SpriteRenderer renderer)
         {
             var overlayDrawing = heavyStrike?.OverlayBoundsDrawing(renderer);
             if (overlayDrawing != null) return GuardHomeBounds(overlayDrawing.bounds, pictureScale);

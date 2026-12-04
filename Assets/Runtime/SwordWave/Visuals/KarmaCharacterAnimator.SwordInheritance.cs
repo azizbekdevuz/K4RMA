@@ -83,7 +83,7 @@ namespace KarmaPrototype
             if (!hasMount) return;
             if (rehearsalBlade == null)
             {
-                learnerArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/Wave");
+                learnerArt = KarmaArtResource.LoadDirect<KarmaSwordBasicArt>("SwordWave/Basic/Wave");
                 rehearsalBlade = CreateShieldMantlePart(learnerArt.blade, picture.transform);
                 rehearsalBlade.enabled = picture.enabled;
             }

@@ -162,6 +162,9 @@ namespace KarmaPrototype
             KarmaGrowthFocus.Begin(this, fallenGuardian);
             KarmaPersonalizationVFX.Play(this, Player.transform, essence, PersonalizationDuration, false);
             KarmaArtwork.PrepareLibrary(KarmaPatternCatalog.Primary(Player.Essences.PersonalizationOrder));
+#if KARMA_WEB_MOTION_PACKS
+            KarmaWebMotionPacks.Begin(Player.Essences.PersonalizationOrder[0]);
+#endif
         }
         void UpdatePersonalization()
         {
@@ -175,6 +178,13 @@ namespace KarmaPrototype
             transitionLeft = Mathf.Max(0, transitionLeft - Time.deltaTime);
             if (transitionLeft > 0) return;
             if (guardianInheriting) return;
+#if KARMA_WEB_MOTION_PACKS
+            if (!NextGuardianArtReady)
+            {
+                Elapsed -= Time.deltaTime;
+                return;
+            }
+#endif
             var fallenAppearance = LoadNextGuardian();
             CurrentEncounterPrompt = EncounterPrompt.BossName;
             var previous = new List<Essence>(Player.Essences.PersonalizationOrder);
@@ -211,6 +221,9 @@ namespace KarmaPrototype
 
         void SkipStageTransition()
         {
+#if KARMA_WEB_MOTION_PACKS
+            if (!guardianInheriting && !NextGuardianArtReady) return;
+#endif
             if (!guardianInheriting) LoadNextGuardian();
             if (guardianGrowth != null) guardianGrowth.Finish();
             guardianGrowth = null;
@@ -218,6 +231,18 @@ namespace KarmaPrototype
             transitionLeft = GrowthReturnDuration;
             CurrentEncounterPrompt = EncounterPrompt.BossName;
         }
+
+#if KARMA_WEB_MOTION_PACKS
+        bool NextGuardianArtReady => KarmaWebMotionPacks.Check(Player.Essences.PersonalizationOrder[0], out _, out _);
+        internal bool WaitingForGuardianArt(out bool failed, out float progress)
+        {
+            failed = false;
+            progress = 0f;
+            return Phase == RunPhase.Transition && !guardianInheriting && transitionLeft <= 0
+                && !KarmaWebMotionPacks.Check(Player.Essences.PersonalizationOrder[0], out failed, out progress);
+        }
+        internal void RetryGuardianArt() => KarmaWebMotionPacks.Begin(Player.Essences.PersonalizationOrder[0]);
+#endif
 
         internal bool EncounterPromptReady => GuardianInheriting && transitionLeft <= 0;
         internal bool AwaitingBossNameConfirmation => EncounterPromptReady && CurrentEncounterPrompt == EncounterPrompt.BossName;

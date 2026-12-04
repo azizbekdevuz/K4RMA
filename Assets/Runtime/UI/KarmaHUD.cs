@@ -24,6 +24,10 @@ namespace KarmaPrototype
         Font ResolveFont()
         {
             if (game.Config.koreanFont != null) return game.Config.koreanFont;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Browsers do not expose operating-system fonts to Unity.
+            return Resources.Load<Font>("UI/KarmaHangul");
+#else
             if (runtimeFont != null) return runtimeFont;
 
             var installed = new HashSet<string>(Font.GetOSInstalledFontNames(), StringComparer.OrdinalIgnoreCase);
@@ -46,6 +50,7 @@ namespace KarmaPrototype
             }
             Debug.LogWarning("K4RMA: 사용 가능한 한글 UI 폰트를 찾지 못했습니다. KarmaConfig의 한글 UI 폰트를 연결하세요.", this);
             return null;
+#endif
         }
         void Styles()
         {
@@ -105,7 +110,16 @@ namespace KarmaPrototype
                 else switch (game.Phase)
                 {
                     case RunPhase.Choosing: ChoiceScreen(); break;
-                    case RunPhase.Transition: StageTransitionScreen(); break;
+                    case RunPhase.Transition:
+#if KARMA_WEB_MOTION_PACKS
+                        if (game.WaitingForGuardianArt(out bool failed, out float progress))
+                        {
+                            DrawContentWait("다음 수호자", failed, progress, game.RetryGuardianArt);
+                            break;
+                        }
+#endif
+                        StageTransitionScreen();
+                        break;
                     case RunPhase.PlayerFallen: PlayerDefeatScreen(); break;
                     case RunPhase.Defeat: EndScreen(false); break;
                     case RunPhase.Victory: EndScreen(true); break;
@@ -129,6 +143,15 @@ namespace KarmaPrototype
             GUI.matrix = saved;
         }
 
+#if KARMA_WEB_MOTION_PACKS
+        void DrawContentWait(string title, bool failed, float progress, Action retry)
+        {
+            Panel(new Rect(400, 293, 480, 134));
+            Label(420, 310, 440, 38, failed ? $"{title} 데이터를 받지 못했습니다." :
+                $"{title} 준비 중 · {Mathf.FloorToInt(progress * 100f)}%", centered);
+            if (failed && GUI.Button(new Rect(490, 362, 300, 42), "다시 시도", menuButton)) retry();
+        }
+#endif
         void OnDestroy()
         {
             ((IDisposable)keycapText).Dispose();

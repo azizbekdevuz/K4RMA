@@ -13,7 +13,15 @@ namespace KarmaPrototype
             var t = game.Tutorial;
             if (game.Paused) return;
             // Skip enters Fade at alpha zero, before a lesson may have been selected.
-            if (t.Step == KarmaTutorialStep.Fade) { Fill(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, t.Fade)); return; }
+            if (t.Step == KarmaTutorialStep.Fade)
+            {
+                Fill(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, t.Fade));
+#if KARMA_WEB_MOTION_PACKS
+                if (t.Fade >= 1 && game.WaitingForArena(out bool failed, out float progress))
+                    DrawContentWait("첫 시련", failed, progress, game.RetryArena);
+#endif
+                return;
+            }
             if (t.WaitingForGuard)
             {
                 Fill(new Rect(0, 0, 1280, 720), new Color(0.01f, 0.02f, 0.04f, 0.4f));

@@ -1,0 +1,66 @@
+@font-face {
+  font-family: "K4RMA Myeongjo";
+  src: url("assets/folio/folio-serif.woff") format("woff");
+  font-display: swap;
+  font-weight: 400 900;
+}
+:root {
+  color-scheme: light;
+  --ink: #221e19;
+  --navy: #1d2a39;
+  --paper: #f4e5cb;
+  --red: #a6331d;
+  --rule: #79634268;
+  --serif: "K4RMA Myeongjo", "Noto Serif KR", Batang, Georgia, serif;
+  --sans: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --paper-field: linear-gradient(#f6e8d052,#f6e8d052), var(--paper) url("assets/folio/paper.webp") repeat;
+  --indigo-field: var(--navy) url("assets/folio/indigo.webp") repeat;
+}
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; background: var(--paper-field) }
+body { margin: 0; font: 1rem/1.65 var(--sans); color: var(--ink); word-break: keep-all; overflow-wrap: break-word }
+body, .masthead, .site-footer { background: var(--paper-field) }
+h1,h2,h3,p,figure,dl,dd,ol { margin: 0 }
+h1,h2,h3,summary { font-family: var(--serif); text-wrap: balance }
+h1,h2,h3 { font-weight: 850; line-height: 1.2; letter-spacing: -.055em }
+a { color: inherit; text-decoration: none }
+button,summary { cursor: pointer }
+button { font: inherit; color: inherit }
+button:disabled { cursor: default }
+img { display: block; max-width: 100% }
+[hidden] { display: none !important }
+:focus-visible { outline: 3px solid #007d85; outline-offset: 4px }
+.skip { position: fixed; z-index: 40; top: .4rem; left: .4rem; padding: .6rem 1rem; color: white; background: var(--navy); transform: translateY(-170%) }
+.skip:focus { transform: none }
+.masthead { position: relative; z-index: 4; min-height: 48px; padding: .3rem clamp(1.1rem,3vw,4rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 3px solid var(--red) }
+.brand { display: inline-flex; align-items: center; flex: none; min-height: 40px }
+.brand img { width: clamp(72px,7vw,112px); height: clamp(24px,2.2vw,36px); object-fit: fill }
+.masthead nav,.site-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(.75rem,3vw,3rem) }
+.masthead nav a { position: relative; display: grid; place-items: center; min-height: 42px; font: 850 clamp(1rem,1.5vw,1.42rem)/1.2 var(--serif); letter-spacing: -.055em }
+.masthead nav a::after { content: ""; position: absolute; bottom: 1px; height: 3px; background: var(--red); inset-inline: -2px; clip-path: polygon(1% 50%,65% 0,100% 45%,95% 92%,0 80%); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out }
+.masthead nav a:is(:hover,[aria-current="page"])::after { transform: scaleX(1) }
+.seal { display: inline-flex; align-items: center; justify-content: center; gap: .75em; width: fit-content; min-height: 44px; padding: .38em 1.02em .48em; border: 1px solid #842715; border-radius: 2px 3px 1px; background: #b2371c; color: #fff3d9; font: 800 clamp(1.05rem,1.8vw,1.75rem)/1.3 var(--serif); letter-spacing: -.04em; box-shadow: inset 0 0 10px #68210b32; transition: background .2s, transform .2s }
+.seal:is(:hover,:focus-visible) { background: #8f2919; transform: translateY(-2px) }
+.ink-link { padding: .35rem .1rem; min-height: 42px; font: 700 1rem var(--serif); background: none; border: 0; border-bottom: 1px solid currentColor }
+.ink-link:disabled { opacity: .45 }
+.rubric { display: block; font: 750 .9rem/1.5 var(--serif); letter-spacing: .025em; color: var(--red) }
+.site-footer { min-height: 78px; padding: 1rem 4%; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 1.4rem; font-size: .86rem }
+.site-footer .brand img { width: 70px; height: 24px }
+.site-footer nav { margin-left: auto; gap: 1.4rem }
+.site-footer a:hover, .ink-link:hover { text-decoration: underline; text-underline-offset: .28em }
+@view-transition { navigation: auto }
+@keyframes page-out { to { opacity: .3; transform: translateX(-.65%) } }
+@keyframes page-in { from { clip-path: polygon(0 0,1% 0,0 100%,0 100%) } to { clip-path: polygon(0 0,105% 0,100% 100%,0 100%) } }
+::view-transition-old(root) { animation: .24s ease both page-out }
+::view-transition-new(root) { animation: .43s cubic-bezier(.25,.75,.2,1) both page-in }
+@media (max-width: 620px) {
+  .masthead { padding: .15rem 4%; gap: .55rem }
+  .masthead nav { gap: clamp(.7rem,4vw,1.3rem) }
+  .site-footer { gap: .5rem 1rem; flex-wrap: wrap; padding: .8rem 5% }
+  .site-footer nav { margin: 0; flex-basis: 100%; gap: 1.1rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none }
+}

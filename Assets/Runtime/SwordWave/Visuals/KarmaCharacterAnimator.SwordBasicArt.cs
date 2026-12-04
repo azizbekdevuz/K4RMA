@@ -12,7 +12,7 @@ namespace KarmaPrototype
 
         void ConfigureSwordBasicArt()
         {
-            swordBasicArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Basic/" + motionForm);
+            swordBasicArt = KarmaArtResource.LoadDirect<KarmaSwordBasicArt>("SwordWave/Basic/" + motionForm);
             if (swordBasicArt == null || swordBasicArt.idle == null || swordBasicArt.blade == null
                 || swordBasicArt.poses.Length != 6 || swordBasicArt.sockets.Length != 6 || swordBasicArt.angles.Length != 6)
                 throw new System.InvalidOperationException("Missing SwordWave basic artwork: " + motionForm);

@@ -26,6 +26,7 @@ namespace KarmaPrototype
                 : new[] { FullScreenMode.FullScreenWindow, FullScreenMode.Windowed };
             activeDisplayMode = Screen.fullScreenMode;
             activeDisplaySize = new Vector2Int(Screen.width, Screen.height);
+#if !UNITY_WEBGL || UNITY_EDITOR
             if (!Application.isEditor)
             {
                 var native = NativeDisplaySize();
@@ -39,6 +40,7 @@ namespace KarmaPrototype
                 activeDisplaySize = displayResolutions[SelectedDisplayResolution];
                 SetDisplay(activeDisplaySize, activeDisplayMode);
             }
+#endif
             SelectActiveDisplay();
         }
         static Vector2Int NativeDisplaySize()

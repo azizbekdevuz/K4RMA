@@ -9,6 +9,9 @@ namespace KarmaPrototype
         int openingSpeechDismissFrame = -1;
         public void StartOpening()
         {
+#if KARMA_WEB_MOTION_PACKS
+            KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Arena);
+#endif
             openingRequested = true;
             try { StartRun(); } finally { openingRequested = false; }
         }
@@ -25,12 +28,20 @@ namespace KarmaPrototype
         internal void FinishOpening()
         {
             if (Tutorial == null || Phase != RunPhase.Tutorial) return;
+#if KARMA_WEB_MOTION_PACKS
+            if (!KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Arena, out _, out _)) return;
+#endif
             Tutorial = null; OpeningArrivalFade = 1;
             OpeningArrivalSpeech = "내 검을 보고 배운다라… 일단 부딪쳐 보면 알겠지.";
             Time.timeScale = 1; Paused = false;
             Elapsed = DamageTaken = 0;
             LoadRoom(true);
         }
+#if KARMA_WEB_MOTION_PACKS
+        internal bool WaitingForArena(out bool failed, out float progress)
+            => !KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Arena, out failed, out progress);
+        internal void RetryArena() => KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Arena);
+#endif
         void UpdateOpeningArrivalSpeech()
         {
             if (OpeningArrivalSpeech == null || OpeningArrivalFade >= 0.45f || Paused || SettingsOpen

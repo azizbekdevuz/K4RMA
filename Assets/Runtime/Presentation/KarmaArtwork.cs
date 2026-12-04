@@ -34,16 +34,18 @@ namespace KarmaPrototype
         }
         internal static void PrepareLibrary(Essence? primary)
         {
+#if !KARMA_WEB_MOTION_PACKS
             if (!primary.HasValue) return;
             string path = primary == Essence.Guard ? GuardLibrary : primary == Essence.RisingSlash ? RisingLibrary : SwordLibrary;
             if (!loadedLibraries.ContainsKey(path) && !pendingLibraries.ContainsKey(path))
                 pendingLibraries.Add(path, Resources.LoadAsync<KarmaSpriteLibrary>(path));
+#endif
         }
         static KarmaSpriteLibrary LoadLibrary(string path)
         {
             if (loadedLibraries.TryGetValue(path, out var library)) return library;
             library = pendingLibraries.TryGetValue(path, out var request) && request.isDone
-                ? (KarmaSpriteLibrary)request.asset : Resources.Load<KarmaSpriteLibrary>(path);
+                ? (KarmaSpriteLibrary)request.asset : KarmaArtResource.LoadDirect<KarmaSpriteLibrary>(path);
             pendingLibraries.Remove(path);
             if (library == null) throw new InvalidOperationException("Missing boss sprite library " + path);
             return loadedLibraries[path] = library;
@@ -55,7 +57,14 @@ namespace KarmaPrototype
             {
                 if (bossLibraries == null)
                 {
+#if KARMA_WEB_MOTION_PACKS
+                    var arena = KarmaWebMotionPacks.ForResource(SwordLibrary);
+                    if (arena == null)
+                        return Array.Empty<KarmaSpriteLibrary>();
+                    bossLibraries = arena.LoadAllAssets<KarmaSpriteLibrary>();
+#else
                     bossLibraries = Resources.LoadAll<KarmaSpriteLibrary>("BossArtwork");
+#endif
                     Array.Sort(bossLibraries, (a, b) => string.CompareOrdinal(a.name, b.name));
                 }
                 return bossLibraries;

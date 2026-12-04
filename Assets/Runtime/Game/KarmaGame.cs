@@ -33,6 +33,15 @@ namespace KarmaPrototype
         Transform runRoot;
         float transitionLeft;
         bool ownsConfig;
+#if KARMA_WEB_MOTION_PACKS
+        bool webPausePending;
+
+        [UnityEngine.Scripting.Preserve]
+        public void WebPause()
+        {
+            if (!ShowingStartup) webPausePending = true;
+        }
+#endif
 
         // Damage and defeat callbacks can remove enemies or start a nested attack during iteration.
         internal PooledObject<List<KarmaEnemy>> GetEnemySnapshot(out List<KarmaEnemy> targets)
@@ -83,10 +92,15 @@ namespace KarmaPrototype
             OpeningArrivalFade = Mathf.Max(0, OpeningArrivalFade - Time.unscaledDeltaTime * 1.5f);
             UpdateOpeningArrivalSpeech();
             UpdateHitFeedback();
+            bool pausePressed = KarmaInput.Pressed(KarmaAction.Pause);
+#if KARMA_WEB_MOTION_PACKS
+            pausePressed |= webPausePending;
+            webPausePending = false;
+#endif
             if (SettingsOpen)
             {
                 ResetCinematicSkip();
-                if (!KarmaInput.RebindingThisFrame && KarmaInput.Pressed(KarmaAction.Pause))
+                if (!KarmaInput.RebindingThisFrame && pausePressed)
                 {
                     if (DisplayConfirmationPending) RevertDisplaySettings(); else CloseSettings();
                 }
@@ -104,7 +118,7 @@ namespace KarmaPrototype
                 if (KarmaInput.Pressed(KarmaAction.Confirm)) StartOpening();
                 return;
             }
-            if (KarmaInput.Pressed(KarmaAction.Pause))
+            if (pausePressed)
             {
                 if (Phase == RunPhase.Choosing && !Paused) CancelChoice(); else TogglePause();
             }

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f3e4c9">
+  <meta name="description" content="스승과 제자의 마지막 시험, K4RMA의 제작 과정과 출처를 살펴보세요.">
+  <meta property="og:title" content="게임 소개 | K4RMA">
+  <meta property="og:description" content="스승과 제자의 마지막 시험, K4RMA의 제작 과정과 출처를 살펴보세요.">
+  <meta property="og:image" content="https://trainium.shop/k4rma/assets/splash.webp">
+  <title>게임 소개 | K4RMA</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../showcase.css">
+  <script type="module" src="../showcase.js"></script>
+</head>
+<body class="about-page">
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="masthead">
+    <a class="brand" href="../" aria-label="K4RMA 홈"><img src="../assets/folio/home-wordmark.webp" alt="K4RMA" width="162" height="64"></a>
+    <nav aria-label="주 메뉴"><a href="../about/" aria-current="page">게임 소개</a><a href="../team/">제작진</a><a href="../play/">플레이</a></nav>
+  </header>
+  <main id="main">
+    <section class="book" aria-labelledby="book-title">
+      <img src="../assets/folio/about-book.webp" class="book-art" alt="수련장 툇마루에서 마주 선 스승과 제자" fetchpriority="high">
+      <div class="book-copy">
+        <h1 id="book-title">스승과 제자<span>.</span></h1>
+        <p>스승이 준 세 기술을 자신의 검술로<br class="wide-break"> 완성하는 마지막 시험.</p>
+        <details class="ending"><summary>결말 보기</summary><div><strong>마지막 가르침</strong><p>마지막 수호자를 쓰러뜨린 제자에게 스승이 묻습니다. “이제 그 기술들은 누구의 것이냐?” 제자는 스승에게 배웠지만 이제 자신의 방식으로 쓸 수 있다고 답합니다. 그렇게 세 가르침은 제자만의 검술이 됩니다.</p></div></details>
+      </div>
+    </section>
+    <nav class="chapter-index" aria-label="책갈피">
+      <a href="#story">이야기</a><a href="#making">제작 과정</a><a href="#sources">출처와 도구</a><a href="#credits">크레딧</a>
+    </nav>
+    <div class="book-desk">
+      <div class="chapters">
+        <section id="story" class="chapter">
+          <h2>게임은 이렇게 만들어졌습니다.</h2>
+          <div class="story-preview">
+            <div class="technique"><div><span>검기</span><span aria-hidden="true">⟶</span><strong>관통베기</strong></div><img src="../assets/folio/about-technique.webp" alt="검기를 관통베기로 고유화하는 과정" loading="lazy"></div>
+            <div class="colophon"><h3><a href="#sources">출처와 도구</a></h3><p>Unity · C#</p><p>ElevenLabs · 전환음</p></div>
+          </div>
+          <details class="story-text"><summary>마지막 가르침 읽기</summary><div><p>오랫동안 스승 아래 수련한 제자는 검기, 상승베기, 방어를 익혔습니다. 자신이 모든 가르침을 배웠다고 여긴 날, 스승은 마지막 시험을 내립니다.</p>
+        <blockquote>“이제는 나의 기술을 따라 하는 데서 벗어나, 너의 기술을 완성할 때다.”</blockquote>
+        <p>오래된 수련장에는 네 수호자가 기다립니다. 제자는 앞선 세 수호자를 쓰러뜨릴 때마다 기술 하나를 고유화합니다. 검기는 적을 가로지르는 관통베기로, 상승베기는 도약베기로, 방어는 적의 힘을 돌려주는 반격으로 바뀝니다.</p>
+        <p>수련장은 제자가 내려놓은 원형을 다음 수호자에게 전합니다. 첫 원형이 수호자의 전투 방식을 정하고, 이후 원형이 공격과 외형을 더해 갑니다. 시험의 끝에서 제자는 자신이 남긴 세 원형을 모두 이어받은 마지막 수호자와 마주합니다.</p></div></details>
+        </section>
+        <section id="making" class="chapter"><h2>선택을 전투로 옮기다.</h2><p>SW설계기초 2조가 기획하고 구현한 4인 팀 프로젝트입니다.</p><dl class="process">
+        <div><dt>전투 설계</dt><dd>고유화 한 번이 제자의 기술과 다음 수호자의 패턴을 함께 바꾸도록 설계했습니다. 첫 계승 세 가지와 뒤따르는 기술 순서를 조합하면 여섯 가지 진행 경로가 만들어집니다.</dd></div>
+        <div><dt>모션과 판정</dt><dd>각 수호자의 준비 동작, 공격 프레임, 피격 판정, 회복 구간을 연결했습니다. 2D 스프라이트 모션과 검기·낙하·방패 효과는 플레이테스트에서 읽기 쉬운 타이밍으로 다듬었습니다.</dd></div>
+        <div><dt>계승과 사운드</dt><dd>수호자가 제자를 관찰하고 흉내 내다가 자기 방식으로 응용하는 과정을 대사, 애니메이션과 효과음으로 보여 줍니다.</dd></div>
+        <div><dt>브라우저 공개</dt><dd>Unity의 WebGL 빌드로 전체 싱글플레이 게임을 실행합니다. 소개 사이트는 HTML, CSS, JavaScript로 제작했습니다.</dd></div>
+      </dl></section>
+        <section id="sources" class="chapter"><h2>출처와 도구</h2><div class="sources">
+        <article><h3>게임과 기획</h3><ul>
+          <li>SW설계기초 팀 Notion · 프로젝트 개요, 스승과 제자, 보스 패턴 v0.2, 요구사항 명세서, 개발 회의록</li>
+          <li><a href="https://docs.unity.com/en-us/engine/6000.6/manual">Unity 6000.6.2f1</a> · C#, 2D Sprite, Input System, Universal Render Pipeline</li>
+          <li><a href="https://github.com/azizbekdevuz/K4RMA/blob/main/Packages/manifest.json">Unity 패키지 구성</a></li>
+        </ul></article>
+        <article><h3>아트와 사운드</h3><ul>
+          <li>수호자 원화, 스킬 효과, 수련장 배경 및 전투 영상 · K4RMA 프로젝트 자료</li>
+          <li><a href="https://openai.com/index/introducing-4o-image-generation/">OpenAI ImageGen</a> · 달밤 수련장 시작 화면과 웹사이트 판화 콘셉트</li>
+          <li><a href="https://elevenlabs.io/docs/overview/capabilities/sound-effects">ElevenLabs Sound Effects</a> · 수호자 유형별 스테이지 전환음 9개</li>
+          <li>트레일러의 음악은 영상에 맞게 편집했습니다. <a href="https://www.scottbuckley.com.au/library/terminus/">“Terminus” — Scott Buckley</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+          <li><a href="../assets/OFL-KarmaHangul.txt">Karma Hangul 글꼴 · SIL Open Font License</a> · Noto Sans KR 기반</li>
+          <li><a href="../assets/folio/OFL-folio-serif.txt">웹 명조 글꼴 · SIL Open Font License</a> · Noto Serif KR 기반</li>
+        </ul></article>
+        <article><h3>초기 에셋 조사</h3><ul>
+          <li><a href="https://kaylousberg.itch.io/kaykit-adventurers">KayKit Adventurers</a> · <a href="https://kaylousberg.itch.io/kaykit-dungeon-pack">KayKit Dungeon Pack</a></li>
+          <li><a href="https://kaylousberg.com/game-assets/character-animations">KayKit Character Animations</a> · <a href="https://quaternius.com/">Quaternius</a></li>
+        </ul><p>팀 Notion의 초기 에셋 조사 목록입니다.</p></article>
+        <article><h3>권리 및 고지</h3><ul>
+          <li><a href="https://github.com/azizbekdevuz/K4RMA/blob/main/docs/legal/THIRD_PARTY_NOTICES.md">프로젝트 에셋 출처 등록부</a> · 자료별 확인 상태 포함</li>
+          <li>웹사이트 애니메이션 · <a href="https://gsap.com/standard-license/">GSAP 및 ScrollTrigger 라이선스</a></li>
+          <li><a href="https://github.com/azizbekdevuz/K4RMA/blob/main/docs/legal/LICENSE.md">프로젝트 저작권 및 사용 조건</a></li>
+        </ul></article>
+      </div></section>
+      </div>
+      <aside id="credits" class="credits-console" aria-labelledby="credits-title">
+        <h2 id="credits-title">크레딧</h2>
+        <div id="credits-roll" class="credits-window" tabindex="0" role="region" aria-label="제작 크레딧">
+          <div id="credits-track"><dl class="credits">
+              <div><dt>팀 리드 · 플레이어 · 계승 시스템 · 스토리</dt><dd>김정민</dd></div>
+              <div><dt>검기형 수호자 · 공격 패턴 · 전투 연출</dt><dd>곽현성</dd></div>
+              <div><dt>방어형 수호자 · 방패 패턴 · 전투 연출</dt><dd>김민재</dd></div>
+              <div><dt>상승베기형 수호자 · 전환음 · 웹 릴리스</dt><dd>Azizbek Arzikulov</dd></div>
+            </dl><p>플레이해 주셔서 감사합니다.</p></div>
+        </div>
+        <div class="credits-controls"><button id="credits-play" class="seal" type="button" aria-pressed="false">크레딧 재생</button><button id="credits-replay" class="ink-link" type="button">처음부터</button></div>
+        <a class="credit-team" href="../team/">제작진 보기 ↗</a>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <a class="brand" href="../" aria-label="K4RMA 홈"><img src="../assets/folio/home-wordmark.webp" alt="K4RMA" width="162" height="64" loading="lazy"></a>
+    <span>SW설계기초 2조</span>
+    <nav aria-label="하단 메뉴"><a href="../about/#sources">출처 및 라이선스</a><a href="../about/#credits">엔딩 크레딧</a><a href="https://github.com/azizbekdevuz/K4RMA">GitHub ↗</a></nav>
+  </footer>
+</body>
+</html>

@@ -40,6 +40,17 @@ namespace KarmaPrototype
                 string motion = motions[i];
                 if (Has(form, motion) && !loaded.ContainsKey((form, motion)))
                 {
+#if KARMA_WEB_MOTION_PACKS
+                    var pack = KarmaWebMotionPacks.Get(form);
+                    if (pack != null)
+                    {
+                        var bundleRequest = pack.LoadAssetAsync<KarmaArtResource>(Root + form + "/" + motion);
+                        yield return bundleRequest;
+                        if (bundleRequest.asset != null) Frames(form, motion);
+                        yield return null;
+                        continue;
+                    }
+#endif
                     var request = Resources.LoadAsync<KarmaArtResource>(Root + form + "/" + motion);
                     yield return request;
                     if (request.asset != null) Frames(form, motion);

@@ -6,6 +6,8 @@
 
 [Play in your browser](https://trainium.shop/k4rma/play/) · [Desktop releases](https://github.com/azizbekdevuz/K4RMA/releases) · [Meet the team](https://trainium.shop/k4rma/team/)
 
+![K4RMA opening screen overlooking the moonlit dojo](docs/screenshots/startup-ready.jpg)
+
 ## Playing
 
 Use a laptop or desktop with a keyboard. Once the opening screen finishes loading, press any key. Press Enter on the title screen to begin training with the master.
@@ -24,6 +26,8 @@ Use a laptop or desktop with a keyboard. Once the opening screen finishes loadin
 | Hold F | Skip an eligible cinematic |
 
 Movement and combat bindings can be changed in Settings. Follow the on-screen dialogue during training.
+
+After the fourth guardian, the results screen shows your time, damage taken and technique order. [Watch the 33-second combat trailer](https://trainium.shop/k4rma/assets/combat.mp4) · [View the results screen](docs/screenshots/victory-stats.jpg)
 
 ## Running from source
 

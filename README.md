@@ -6,6 +6,8 @@
 
 [브라우저에서 플레이](https://trainium.shop/k4rma/play/) · [데스크톱 릴리스](https://github.com/azizbekdevuz/K4RMA/releases) · [제작진](https://trainium.shop/k4rma/team/)
 
+![K4RMA의 달빛 도장 시작 화면](docs/screenshots/startup-ready.jpg)
+
 ## 플레이
 
 키보드가 연결된 노트북이나 데스크톱에서 실행하세요. 시작 화면에서 로딩이 끝나면 아무 키나 누르고, 제목 화면에서 Enter를 누르면 스승과 함께하는 수련이 시작됩니다.
@@ -24,6 +26,8 @@
 | F 길게 누르기 | 건너뛸 수 있는 연출 넘기기 |
 
 설정에서 이동과 전투 키를 바꿀 수 있습니다. 수련 중에는 화면에 표시되는 대사를 따라 진행하세요.
+
+네 번째 수호자를 쓰러뜨리면 시간, 누적 피해와 고유화 순서를 확인할 수 있습니다. [33초 전투 영상](https://trainium.shop/k4rma/assets/combat.mp4) · [클리어 화면 보기](docs/screenshots/victory-stats.jpg)
 
 ## 소스에서 실행
 

@@ -168,12 +168,12 @@ namespace KarmaPrototype
                 {
                     float safeGap = Mathf.Max(swordPressureTarget, SwordSpacingDistance());
                     bool pressure = swordPressurePending && Mathf.Abs(dx) < safeGap;
-                    if (chargeRemaining < 0 && !behavior.EvasionOnly && !pressure && behavior.CloseBasicReady
+                    if (chargeRemaining < 0 && !behavior.EvasionOnly && (!pressure || behavior.BaseForm) && behavior.CloseBasicReady
                         && SwordRetreatClearance(-1, 6) >= 6 && SwordRetreatClearance(1, 6) >= 6) return false;
                     float distance = Mathf.Abs(dx);
                     bool tooClose = distance < behavior.BasicMeleeRange * 0.55f;
                     bool nearMelee = tooClose || distance < Settings.pressureRetreatStartDistance
-                        && !behavior.BasicMeleeCanReach(owner.Position, owner.game.Player.Position);
+                        && (behavior.WantsBasicBackstep || !behavior.BasicMeleeCanReach(owner.Position, owner.game.Player.Position));
                     bool repositionOpportunity = !pressure && !nearMelee && distance <= behavior.BasicWaveRange + 3;
                     // The live SW03 timeline allows more frequent spacing, while
                     // retaining the same route checks and a planted recovery beat.
@@ -259,7 +259,7 @@ namespace KarmaPrototype
                 }
                 // A new hit during this move remains queued behind the cooldown;
                 // starting the move already consumed the previous request.
-                if(!chargeDashing) behavior.RequestSkillAfterRetreat();
+                if (!chargeDashing) behavior.FinishRetreatSelection();
                 owner.timer = 0;
                 float attackWindow = Mathf.Clamp(Settings.swordRetreatAttackWindow, 0.5f, 0.8f);
                 nextSwordRetreat = Mathf.Max(nextSwordRetreat, owner.FightSeconds + attackWindow);

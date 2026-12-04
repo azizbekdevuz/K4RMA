@@ -68,15 +68,15 @@ class Animator{public bool RangedBasicBody;public void PrepareBasicAttack(float 
 enum ActionState{Telegraph,Attack}class KarmaBossAttack{}
 class KarmaEnemy{public Vector2 Position,markFrom,markTo,markSize,shotFrom,shotVelocity,shotSize;public float direction,damage,shotLife;public int shots;public ActionState state;public KarmaGame game=new KarmaGame();public object art;public Animator animator=new Animator();public float Warning(float n)=>n;public Marker PathMark(Vector2 a,Vector2 b,Vector2 size){markFrom=a;markTo=new SwordBossBehavior().WarningEndpoint(a,b);markSize=size;return new Marker();}public object Wait(float n)=>n;public object Recovery(float n)=>n;public KarmaBossAttack Attack(Vector2 a,Vector2 b,Vector2 size,float life,float d,object parent){shotFrom=a;shotVelocity=b;shotSize=size;shotLife=life;damage=d;shots++;return new KarmaBossAttack();}}
 struct Bounds{public Vector2 center;}
-enum EnemyAttack{SW01}class Settings{public float basicDamageMultiplier=1.2f;}
-class SwordBossBehavior{public bool BasicMeleeSelected;public Vector2 BasicSwordSize=new Vector2(2,3);public float BasicSwordSpeed=41.6f,BasicSwordLife=10f/41.6f,BasicReleaseWait=.390625f,BasicWaveRange=30;public Vector2 reachOrigin,reachVelocity;public bool BasicMeleeCanReach(Vector2 a,Vector2 b)=>false;public bool SwordShotCanReach(Vector2 a,Vector2 b,Vector2 z,float life,Vector2 target){reachOrigin=a;reachVelocity=b;return true;}public Bounds SwordPlayerBounds;public object PersistentRoot;AIM ENDPOINT public Vector2 SwordSize(EnemyAttack e)=>new Vector2(3,4);}
+enum EnemyAttack{SW01}
+class SwordBossBehavior{public bool BaseForm,BasicMeleeSelected;public float BasicDamageMultiplier=1.2f;public Vector2 BasicSwordSize=new Vector2(2,3);public float BasicSwordSpeed=41.6f,BasicSwordLife=10f/41.6f,BasicReleaseWait=.390625f,BasicWaveRange=30;public Vector2 reachOrigin,reachVelocity;public bool BasicMeleeCanReach(Vector2 a,Vector2 b)=>false;public bool SwordShotCanReach(Vector2 a,Vector2 b,Vector2 z,float life,Vector2 target){reachOrigin=a;reachVelocity=b;return true;}public Bounds SwordPlayerBounds;public object PersistentRoot;AIM ENDPOINT public Vector2 SwordSize(EnemyAttack e)=>new Vector2(3,4);}
 static class KarmaSwordAttackPolish{public static object marker; public static void Warning(object m){marker=m;}}
 static class KarmaSwordBasicPresentation{public static void Ranged(object g,object o,object s,Vector2 v,Vector2 a,Vector2 b){}}
 enum KarmaSfxId{SwWaveLaunch}static class KarmaAudio{public static void Play(KarmaSfxId id,object lifetimeOwner){}}
 static class KarmaSwordWaveAnimation{ORIGIN public static Vector2 BasicLaunchOrigin(KarmaEnemy o,Vector2 from,float facing)=>BasicTorsoOrigin(from,4,facing);public static void AlignBasicVisual(object s){}public static void Charge(object g,object o,object a,object m,float w,bool h,bool basicRanged){}}
 GEOMETRY
 public class Probe{
- KarmaEnemy owner;SwordBossBehavior sword=new SwordBossBehavior();Settings Settings=new Settings();static void Destroy(object n){}IEnumerator Melee(){yield break;}
+ KarmaEnemy owner;SwordBossBehavior sword=new SwordBossBehavior();static void Destroy(object n){}IEnumerator Melee(){yield break;}
  EXECUTE
  CAN_REACH
  static void Check(bool b,string m){if(!b)throw new Exception(m);}
@@ -200,7 +200,7 @@ class KarmaSwordWaveAnimation {
     def test_attack_and_asset_wiring(self):
         source=(SWORD/'Patterns/SWBasic.cs').read_text(encoding='utf-8-sig')
         self.assertIn('owner.Attack(origin, velocity, sword.BasicSwordSize, flightLife,',source)
-        self.assertIn('Settings.basicDamageMultiplier, parent: sword.PersistentRoot)',source)
+        self.assertIn('sword.BasicDamageMultiplier, parent: sword.PersistentRoot)',source)
         self.assertIn('AlignBasicVisual(shot)',source)
         self.assertEqual(source.count('AlignBasicVisual('),1)
         self.assertIn('BasicLaunchOrigin(owner, owner.Position, owner.direction)',source)

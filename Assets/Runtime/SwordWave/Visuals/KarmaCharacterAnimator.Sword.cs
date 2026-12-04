@@ -50,6 +50,8 @@ namespace KarmaPrototype
             if (!growthActive)
             {
                 swordMasteryCasts = null;
+                swordRainHints = null;
+                plantedPreviewX = null;
                 if (rehearsalBlade != null) rehearsalBlade.enabled = false;
             }
             bool empowering = Time.time < empowermentUntil;

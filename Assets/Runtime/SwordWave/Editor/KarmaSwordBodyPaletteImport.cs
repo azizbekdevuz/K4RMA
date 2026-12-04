@@ -223,6 +223,48 @@ namespace KarmaPrototype.EditorTools
             texture.SetPixels32(pixels);
         }
 
+        // Faceplate centre and rim-to-chin height in the four firing drawings, in
+        // source-cell pixels after the armour fit. The upright poses already match Ready.
+        static readonly Dictionary<string, (float readyHeight, (Vector2 centre, float height)[] cast)> volleyFaces = new()
+        {
+            ["Wave"] = (42, new (Vector2, float)[] { (new(423,126),44), (new(199,113),43), (new(189,114),45), (new(217,116),48) }),
+            ["WaveRise"] = (43, new (Vector2, float)[] { (new(431,130),43), (new(284,137),41), (new(256,137),44), (new(280,135),46) }),
+            ["WaveWard"] = (49, new (Vector2, float)[] { (new(428,128),46), (new(238,117),44), (new(228,119),47), (new(257,120),50) }),
+            ["WaveFinal"] = (48, new (Vector2, float)[] { (new(431,128),46), (new(276,127),45), (new(249,127),47), (new(274,125),50) })
+        };
+
+        static void FitVolleyFaces(Texture2D texture, TextureImporter importer, string form)
+        {
+            var (readyHeight, cast) = volleyFaces[form];
+            var regions = FrameRegions(texture, importer, out var sprites);
+            var pixels = texture.GetPixels32();
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                int frame = sprites[i].name switch { "SW01_00" => 0, "SW01_01" => 1, "SW01_02" => 2, "SW01_03" => 3, _ => -1 };
+                if (frame < 0) continue;
+                var (centre, height) = cast[frame];
+                if (height == readyHeight) continue;
+                var cell = regions[i];
+                Vector2 density = cell.size / sprites[i].rect.size;
+                Vector2 radius = new(34, Mathf.Max(height, readyHeight) * .5f + 9);
+                Vector2 from = (centre - radius) * density, to = (centre + radius) * density;
+                for (int y = Mathf.Max(0, Mathf.FloorToInt(from.y)); y < Mathf.Min(cell.height, to.y); y++)
+                for (int x = Mathf.Max(0, Mathf.FloorToInt(from.x)); x < Mathf.Min(cell.width, to.x); x++)
+                {
+                    Vector2 point = new Vector2(x + .5f, y + .5f) / density;
+                    Vector2 d = point - centre;
+                    // Feather the edge where the plate meets the plume and gorget.
+                    float edge = Mathf.Min(radius.x - Mathf.Abs(d.x), radius.y - Mathf.Abs(d.y));
+                    if (edge <= 0) continue;
+                    float weight = Mathf.SmoothStep(0, 1, Mathf.Clamp01(edge / 9));
+                    Vector2 source = (point + d * (weight * (height / readyHeight - 1))) * density;
+                    pixels[(cell.yMax - 1 - y) * texture.width + cell.xMin + x] =
+                        texture.GetPixelBilinear((cell.xMin + source.x) / texture.width, (cell.yMax - source.y) / texture.height);
+                }
+            }
+            texture.SetPixels32(pixels);
+        }
+
         static string VolleyUnderpainting(string form, string motion) =>
             motion == "SW01Cast" && form is ("WaveWard" or "WaveFinal")
                 ? Root + (form == "WaveWard" ? "Wave" : "WaveRise") + "/SW01Cast.png" : null;
@@ -371,7 +413,7 @@ namespace KarmaPrototype.EditorTools
             return "Assets/Arts/Reference/" + form + "_Idle.png";
         }
 
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         static bool IsAttackSheet(string motion) => motion is "BasicDowncut" or "SW01Cast"
             or "CastDowncut" or "SW02Downcut" or "CastWindup" or "GroundLift" or "GroundReverse"
@@ -419,6 +461,7 @@ namespace KarmaPrototype.EditorTools
             if (path != null) GradeTexture(texture, importer, motion, path);
             if (form is ("Wave" or "WaveRise") && motion is ("SW01Cast" or "SW02Downcut" or "CastDowncut"))
                 FitCastArmour(texture, importer, form, motion);
+            if (motion == "SW01Cast") FitVolleyFaces(texture, importer, form);
             if (assetPath == RainSheet) MatchRainTassets(texture, importer);
             string sheet = assetPath == RainSheet ? "Rain/SW05" : form + "/" + motion;
             KarmaSwordWeaponPaint.Apply(texture, importer, sheet);

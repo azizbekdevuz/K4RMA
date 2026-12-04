@@ -45,27 +45,20 @@ namespace KarmaPrototype
         bool DrawSwordGroundArt(EnemyAttack attack)
         {
             if (swordGroundArt == null || attack != EnemyAttack.SW03 || SwordBodyAction != "Summon") return false;
-            float step = KarmaBootstrap.Step;
-            int frame;
-            if (SwordBodyReleased)
-            {
-                float age = SwordReleaseAge;
-                // Reuse the higher descent pose on the way out, keeping the
-                // blade pointed at the plant while the trailing foot draws in.
-                frame = age < SwordGroundPlantSeconds ? 4 : age < SwordGroundPlantSeconds + step ? 5 : 3;
-            }
-            else
-            {
-                float elapsed = SwordGroundProgress * SwordBodyDuration;
-                float remaining = SwordBodyDuration - elapsed;
-                // Raise and lower the sword during the windup. The plant starts the ground sequence.
-                int lift = Mathf.FloorToInt(elapsed / step);
-                frame = remaining <= step ? 3 : lift == 0 ? 0 : lift == 1 ? 1
-                    : lift < 5 ? lift + 4 : 2;
-            }
+            int frame = SwordBodyReleased ? GroundRecoveryDrawing(SwordReleaseAge)
+                : GroundWindupDrawing(SwordGroundProgress * SwordBodyDuration, SwordBodyDuration);
             ShowSwordGroundDrawing(frame);
             return true;
         }
+
+        static int GroundWindupDrawing(float elapsed, float windup)
+        {
+            int lift = Mathf.FloorToInt(elapsed / KarmaBootstrap.Step);
+            return windup - elapsed <= KarmaBootstrap.Step ? 3 : lift < 2 ? lift : lift < 5 ? lift + 4 : 2;
+        }
+
+        static int GroundRecoveryDrawing(float age) =>
+            age < SwordGroundPlantSeconds ? 4 : age < SwordGroundPlantSeconds + KarmaBootstrap.Step ? 5 : 3;
 
         void ShowSwordGroundDrawing(int frame)
         {
@@ -108,13 +101,6 @@ namespace KarmaPrototype
                 picture.sprite = displaySprite = risePreviousIdle;
                 RegisterSwordAppearance();
             }
-            else if (beat == KarmaGuardianGrowth.Beat.Adapt)
-            {
-                // Demonstrate the acquired technique with its actual body, hand sockets and rigid blade.
-                int frame = tick < 2 ? tick : tick < 5 ? tick + 4 : tick < 8 ? 2 : tick == 8 ? 3 : tick < 15 ? 4 : 5;
-                ShowSwordGroundDrawing(frame);
-                picture.transform.localPosition = pictureHome;
-            }
             else if (beat == KarmaGuardianGrowth.Beat.Imitate)
             {
                 // The strip opens on the learner's combat idle and keeps its planted foot pivot.
@@ -122,16 +108,6 @@ namespace KarmaPrototype
                 picture.sprite = displaySprite = riseImitation[Mathf.Min(tick, riseImitation.Length - 1)];
                 RegisterSwordAppearance();
                 picture.transform.localPosition = pictureHome;
-            }
-            else if (beat == KarmaGuardianGrowth.Beat.Inspect && CurrentPose == "Growth/InspectWeapon")
-            {
-                // GrowthKeyPose selected the original Wave drawing with the hand above the blade.
-                // Both single sprites are foot-pivoted; use the learner's combat size for the hold.
-                displaySprite = picture.sprite;
-                RegisterSwordAppearance();
-                float bodyHeight = displaySprite.rect.height * (1230f / 1333) / displaySprite.pixelsPerUnit;
-                picture.transform.localScale = pictureScale * (SwordStandingHeight(previousMotionForm) / bodyHeight);
-                PlantSwordGrowthSole(1287f / 1333);
             }
             else if (beat == KarmaGuardianGrowth.Beat.Stagger || beat == KarmaGuardianGrowth.Beat.Falter)
                 RegisterSwordGrowthFall(beat);

@@ -42,7 +42,7 @@ public static class KarmaSwordBodyFrameChecks
             }
             var paths = motions.Select(motion => folder + motion + ".png");
             if (selectedMotions == null && form == "WaveFinal")
-                paths = paths.Append("Assets/Arts/SwordWave/Resources/SwordWave/WaveFinal/SW05.png");
+                paths = paths.Append("Assets/Arts/SwordWave/WaveFinal/Rain/SW05.png");
             foreach (string path in paths)
             {
                 if (!System.IO.File.Exists(path) && selectedMotions == null) continue;

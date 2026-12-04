@@ -157,8 +157,7 @@ namespace KarmaPrototype
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
         }
 
-        // Preserve the source PNG encoding for the four opaque title and training pictures.
-        // Importing them as raw WebGL textures otherwise inflates the initial network payload.
+        // Only these four opaque illustrations use JPEG. Original sprites and animation frames retain their import settings.
         static void CreateOpeningScreens()
         {
             AssetDatabase.CreateFolder(OpeningAssets, "Screens");
@@ -166,7 +165,14 @@ namespace KarmaPrototype
             {
                 string source = "Assets/Arts/Resources/" + key + ".png";
                 string encoded = OpeningAssets + "/Screens/" + Path.GetFileName(key) + ".bytes";
-                File.Copy(source, encoded);
+                var texture = new UnityEngine.Texture2D(2, 2, UnityEngine.TextureFormat.RGB24, false);
+                try
+                {
+                    if (!UnityEngine.ImageConversion.LoadImage(texture, File.ReadAllBytes(source)))
+                        throw new BuildFailedException("Could not decode opening artwork: " + source);
+                    File.WriteAllBytes(encoded, UnityEngine.ImageConversion.EncodeToJPG(texture, 95));
+                }
+                finally { UnityEngine.Object.DestroyImmediate(texture); }
                 AssetDatabase.ImportAsset(encoded, ImportAssetOptions.ForceSynchronousImport);
             }
         }
@@ -178,6 +184,15 @@ namespace KarmaPrototype
             var first = (int)KarmaSfxId.MenuMainTheme;
             for (int index = first; index <= (int)KarmaSfxId.MenuFourGuardiansB; index++)
                 if (index != first + full.DefaultMenuTrack) opening.Clips[index] = null;
+            for (int index = 0; index < opening.Clips.Length; index++)
+            {
+                var cue = (KarmaSfxId)index;
+                bool guardianAttack = cue >= KarmaSfxId.RsDashStart && cue <= KarmaSfxId.GdUltimate
+                    || cue >= KarmaSfxId.SwPerSwordThunder && cue <= KarmaSfxId.GdDomeFailure;
+                if (guardianAttack && cue is not (KarmaSfxId.SwWaveLaunch or KarmaSfxId.SwWaveImpact
+                    or KarmaSfxId.GdShieldActivate or KarmaSfxId.GdBasicSwing))
+                    opening.Clips[index] = null;
+            }
             opening.Clips[(int)KarmaSfxId.CombatBossSpinningStars] = null;
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Audio.asset");
         }
@@ -209,7 +224,7 @@ namespace KarmaPrototype
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
                 PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
 #if UNITY_WEBGL
-                UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
+                UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
 #endif
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {

@@ -19,7 +19,7 @@ namespace KarmaPrototype.EditorTools
         const string WardCast = Root + "WaveWard/CastDowncut.png";
         const string BareCast = Root + "WaveRise/CastDowncut.png";
         const string ShieldInterior = Root + "WaveFinal/GroundShieldInside.png";
-        const string RainSheet = Root + "Resources/SwordWave/WaveFinal/SW05.png";
+        const string RainSheet = Root + "WaveFinal/Rain/SW05.png";
 
         // Top-left cell coordinates. Register the tassets to the belt and both
         // planted boots so each rain drawing keeps its own stance.
@@ -84,7 +84,7 @@ namespace KarmaPrototype.EditorTools
 
         string SwordForm()
         {
-            // The final aerial cast is stored with its Resources binding.
+            // The final aerial cast uses the rain-specific palette and registration.
             if (assetPath == RainSheet) return "WaveFinal";
             if (!assetPath.StartsWith(Root, StringComparison.Ordinal)) return null;
             string directory = Path.GetDirectoryName(assetPath).Replace('\\', '/');

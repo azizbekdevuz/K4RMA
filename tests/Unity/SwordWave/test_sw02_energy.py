@@ -35,7 +35,7 @@ def combat_blade_points():
 
 
 def sword_rain_geometry():
-    sheet = ROOT / "Assets/Arts/SwordWave/Resources/SwordWave/WaveFinal/SW05.png"
+    sheet = ROOT / "Assets/Arts/SwordWave/WaveFinal/Rain/SW05.png"
     meta = sheet.with_suffix(".png.meta").read_text()
     ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", meta)[1])
     with Image.open(sheet) as image:

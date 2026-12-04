@@ -103,6 +103,7 @@ namespace KarmaPrototype
             settings = null; bossLibraries = null;
 #if KARMA_WEB_MOTION_PACKS
             arenaSettingsLoaded = false;
+            webPlayerFrames = null;
 #endif
             pendingLibraries.Clear(); loadedLibraries.Clear();
             failures.Clear();

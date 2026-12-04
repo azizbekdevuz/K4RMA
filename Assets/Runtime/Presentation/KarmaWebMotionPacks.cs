@@ -18,11 +18,14 @@ namespace KarmaPrototype
         public static string ForKey(string key)
         {
             if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
-                || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian"
+                || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian" or "Shared/Effects/StunStars"
                 || key.StartsWith("Guard/", StringComparison.Ordinal)
                 || key.StartsWith("RisingSlash/", StringComparison.Ordinal)
                 || key.StartsWith("Backgrounds/", StringComparison.Ordinal)
-                || key.StartsWith("SwordWave/Growth/", StringComparison.Ordinal)) return Arena;
+                || key.StartsWith("SwordWave/Growth/", StringComparison.Ordinal)
+                || key.StartsWith("SwordWave/Shared/", StringComparison.Ordinal)
+                || key.StartsWith("SwordWave/SW03/", StringComparison.Ordinal)
+                || key.StartsWith("SwordWave/SW05/", StringComparison.Ordinal)) return Arena;
             const string motions = KarmaMotionArt.Root;
             if (key.StartsWith(motions, StringComparison.Ordinal))
             {

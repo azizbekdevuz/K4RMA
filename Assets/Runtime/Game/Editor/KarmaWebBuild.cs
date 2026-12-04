@@ -54,7 +54,8 @@ namespace KarmaPrototype
                     "Assets/Arts/Resources/Shared/Props.png",
                     "Assets/Arts/Resources/Shared/ReferencePoses.png",
                     "Assets/Arts/Resources/Shared/Effects/Personalization.png",
-                    "Assets/Arts/Resources/Shared/Effects/Guardian.png" })
+                    "Assets/Arts/Resources/Shared/Effects/Guardian.png",
+                    "Assets/Arts/Resources/Shared/Effects/StunStars.png" })
                 .OrderBy(path => path, StringComparer.Ordinal)
                 .Select(path => (path, key: ResourceKey(path)))
                 .Select(file => (file.path, file.key, pack: KarmaWebMotionPacks.ForKey(file.key)))
@@ -174,9 +175,15 @@ namespace KarmaPrototype
         static void BuildGame(string output, string[] scenes, string manifest)
         {
             var previous = PlayerSettings.WebGL.compressionFormat;
+#if UNITY_WEBGL
+            var previousOptimization = UnityEditor.WebGL.UserBuildSettings.codeOptimization;
+#endif
             try
             {
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+#if UNITY_WEBGL
+                UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
+#endif
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     target = BuildTarget.WebGL, scenes = scenes, locationPathName = output,
@@ -186,7 +193,13 @@ namespace KarmaPrototype
                 if (report.summary.result != BuildResult.Succeeded)
                     throw new BuildFailedException($"K4RMA Web build failed: {report.summary.result}.");
             }
-            finally { PlayerSettings.WebGL.compressionFormat = previous; }
+            finally
+            {
+                PlayerSettings.WebGL.compressionFormat = previous;
+#if UNITY_WEBGL
+                UnityEditor.WebGL.UserBuildSettings.codeOptimization = previousOptimization;
+#endif
+            }
         }
     }
 }

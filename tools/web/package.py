@@ -23,6 +23,13 @@ def read_unity_config(build):
     return {"loaderUrl": loaders[0], **files}
 
 
+def require_encounters(streaming):
+    for name in ("arena", "wave", "rise", "ward"):
+        bundle = streaming / "encounters" / (name + ".bundle")
+        if not bundle.is_file() or bundle.stat().st_size == 0:
+            raise ValueError(f"Missing encounter bundle: {name}")
+
+
 def content_id(entries):
     digest = hashlib.sha256()
     for name, path in entries:
@@ -39,7 +46,8 @@ def package(build, destination):
         raise FileExistsError(f"Choose a fresh destination: {destination}")
     files = read_unity_config(build)
     streaming = build / "StreamingAssets"
-    streamed_files = sorted(path for path in streaming.rglob("*") if path.is_file())
+    require_encounters(streaming)
+    streamed_files = sorted((path for path in streaming.rglob("*") if path.is_file()), key=lambda path: path.as_posix())
     release = content_id((p.relative_to(build).as_posix(), p) for p in [*files.values(), *streamed_files])
     site = destination / "site"
     payload = destination / "game-builds" / release

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: KarmaGuardBossProfile
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaGuardBossProfile
   settings:
-    stageTwoHealth: 1650
-    stageThreeHealth: 2150
+    stageTwoHealth: 3300
+    stageThreeHealth: 4300
+    finalHealth: 5600
     preferredDistance: 6
     heavyStrikeReach: 8
     heavyStrikeDamageMultiplier: 1.5

@@ -40,9 +40,14 @@ namespace KarmaPrototype
             public override void Initialize()
             {
                 int stage = owner.game.StageIndex;
-                if (stage == 1 || stage == 2)
+                if (stage >= 1 && stage <= 3)
                 {
-                    float baseHealth = stage == 1 ? Settings.stageTwoHealth : Settings.stageThreeHealth;
+                    float baseHealth = stage switch
+                    {
+                        1 => Settings.stageTwoHealth,
+                        2 => Settings.stageThreeHealth,
+                        _ => Settings.finalHealth
+                    };
                     owner.MaxHealth = Mathf.Max(1, baseHealth * Mathf.Max(0.05f, owner.Tuning.healthMultiplier));
                     owner.Health = owner.MaxHealth;
                 }

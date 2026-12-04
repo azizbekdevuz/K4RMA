@@ -9,7 +9,7 @@ namespace KarmaPrototype
         [NonSerialized] KarmaGuardPatternWeights.GuardPatternWeightValues patternWeights;
         public KarmaGuardPatternWeights.GuardPatternWeightValues Weights => patternWeights ?? (patternWeights = KarmaGuardPatternWeights.LoadCopy());
         [Header("방어형 · 스테이지 체력")]
-        [Min(1)] public float stageTwoHealth = 1650, stageThreeHealth = 2150;
+        [Min(1)] public float stageTwoHealth = 3300, stageThreeHealth = 4300, finalHealth = 5600;
         [Header("방어형 · 이동 및 사거리")]
         [Min(0.1f)] public float preferredDistance = 3 * KarmaSpace.Scale;
         [Min(0.1f)] public float heavyStrikeReach = 4 * KarmaSpace.Scale;

@@ -21,6 +21,9 @@ namespace KarmaPrototype
 
         IEnumerator PrepareTitle()
         {
+#if KARMA_WEB_MOTION_PACKS
+            KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Training);
+#endif
             if (!Application.isBatchMode)
             {
                 StartupArt = KarmaOpeningTextures.Get("UI/K4RMAStartup");

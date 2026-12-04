@@ -163,6 +163,9 @@ namespace KarmaPrototype
                 int next = Lesson + 1;
                 if (next < 4 && Game.Player.Position.x >= Stations[next] - (next == 0 ? 10 : 14))
                 {
+#if KARMA_WEB_MOTION_PACKS
+                    if (WaitingForTraining(out _, out _)) return;
+#endif
                     Lesson = next; Successes = 0; Step = KarmaTutorialStep.Lesson;
                     for (int i = 0; i < targets.Length; i++) targets[i].enabled = i == next;
                     Game.Player.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
@@ -178,6 +181,18 @@ namespace KarmaPrototype
                 Time.timeScale = 0;
             }
         }
+#if KARMA_WEB_MOTION_PACKS
+        internal bool WaitingForTraining(out bool failed, out float progress)
+        {
+            failed = false;
+            progress = 1;
+            int next = Lesson + 1;
+            return Step == KarmaTutorialStep.Travel && next > 0 && next < Stations.Length
+                && Game.Player.Position.x >= Stations[next] - 14
+                && !KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Training, out failed, out progress);
+        }
+        internal void RetryTraining() => KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Training);
+#endif
         void TickTrainingStrike()
         {
             if (strike == null)

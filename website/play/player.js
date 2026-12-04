@@ -67,7 +67,16 @@ function resetPlayer(message, retry = false) {
   launch.textContent = retry ? "다시 시도" : "게임 시작";
 }
 
+// Unlock the reusable music element in the same user gesture that launches Unity.
+function unlockMusic() {
+  const music = canvas.k4rmaMusic ??= new Audio();
+  music.src = "data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const silence = music.src;
+  music.play().then(() => { if (music.src === silence) music.pause(); }).catch(() => {});
+}
+
 async function start() {
+  unlockMusic();
   player.dataset.phase = "loading";
   launch.disabled = true;
   launch.hidden = true;

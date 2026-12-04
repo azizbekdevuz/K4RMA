@@ -27,7 +27,30 @@ namespace KarmaPrototype
             counts = null;
         }
 
+#if KARMA_WEB_MOTION_PACKS
+        internal static IEnumerator PreparePlayer(Action<float> progress = null)
+        {
+            var pending = new ResourceRequest[playerOpening.Length];
+            for (int index = 0; index < playerOpening.Length; index++)
+            {
+                string key = Root + "Player/" + playerOpening[index];
+                if (KarmaWebMotionPacks.ForKey(key) == null)
+                    pending[index] = Resources.LoadAsync<KarmaArtResource>(key);
+            }
+            for (int index = 0; index < pending.Length; index++)
+            {
+                var request = pending[index];
+                if (request != null)
+                {
+                    if (!request.isDone) yield return request;
+                    if (request.asset != null) commonPlayer.Frames("Player", playerOpening[index]);
+                }
+                progress?.Invoke((index + 1f) / pending.Length);
+            }
+        }
+#else
         internal static IEnumerator PreparePlayer(Action<float> progress = null) => commonPlayer.Prepare("Player", playerOpening, progress);
+#endif
         internal static bool TryPreparedPlayer(string motion, out Sprite[] frames)
             => commonPlayer.loaded.TryGetValue(("Player", motion), out frames);
 

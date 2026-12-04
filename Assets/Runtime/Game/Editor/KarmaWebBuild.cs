@@ -12,7 +12,9 @@ namespace KarmaPrototype
     {
         const string TemporaryFolder = "KarmaWebBuildTemporary";
         static readonly string TemporaryRoot = "Assets/Data/" + TemporaryFolder;
-        const string OpeningAssets = "Assets/Data/Resources/KarmaWebOpening";
+        const string ResourceRoot = "Assets/Data/Resources";
+        const string OpeningFolder = "KarmaWebOpening";
+        const string OpeningAssets = ResourceRoot + "/" + OpeningFolder;
         static readonly string[] StreamCandidates =
         {
             "Assets/Data/Resources/Motions12",
@@ -51,6 +53,7 @@ namespace KarmaPrototype
                     || path.StartsWith("Assets/Arts/Resources/Backgrounds/", StringComparison.Ordinal) && Path.GetExtension(path) == ".png")
                 .Concat(new[] { "Assets/Data/Resources/KarmaArtworkSettings.asset", "Assets/Data/Resources/KarmaSpriteLibrary.asset",
                     "Assets/Audio/Resources/KarmaSfxLibrary.asset",
+                    "Assets/Data/Resources/Shared/Effects/ParrySuccess.asset",
                     "Assets/Arts/Resources/Shared/Props.png",
                     "Assets/Arts/Resources/Shared/ReferencePoses.png",
                     "Assets/Arts/Resources/Shared/Effects/Personalization.png",
@@ -89,6 +92,11 @@ namespace KarmaPrototype
                         Move(clips, tempClips);
                         moves.Add((clips, tempClips));
                     }
+                    string gate = "Assets/Data/Resources/" + KarmaWebMotionPacks.GateScreen + ".bytes";
+                    string stagedGate = TemporaryRoot + "/04_Boss_Gate.bytes";
+                    Move(gate, stagedGate);
+                    moves.Add((gate, stagedGate));
+                    packs.Add(KarmaWebMotionPacks.Training, new List<(string, string)> { (stagedGate, KarmaWebMotionPacks.GateScreen) });
                     foreach (string key in KarmaOpeningTextures.ResourcePaths)
                     {
                         string source = "Assets/Arts/Resources/" + key + ".png";
@@ -114,7 +122,7 @@ namespace KarmaPrototype
                     assetNames = pack.Value.Select(asset => asset.path).ToArray(),
                     addressableNames = pack.Value.Select(asset => asset.key).ToArray()
                 }).ToArray();
-                if (definitions.Length != 4 || BuildPipeline.BuildAssetBundles(packing, definitions,
+                if (definitions.Length != 5 || BuildPipeline.BuildAssetBundles(packing, definitions,
                     BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode, BuildTarget.WebGL) == null)
                     throw new BuildFailedException("Could not build the K4RMA encounter packs.");
 
@@ -123,6 +131,10 @@ namespace KarmaPrototype
                 Directory.CreateDirectory(streaming);
                 foreach (var pack in definitions)
                     File.Copy(Path.Combine(packing, pack.assetBundleName), Path.Combine(streaming, pack.assetBundleName), true);
+                string music = Path.Combine(output, "StreamingAssets", "music");
+                Directory.CreateDirectory(music);
+                foreach (string name in new[] { "title.flac", "arena.flac" })
+                    File.Copy(Path.Combine("Library/KarmaWebBuild/music", name), Path.Combine(music, name), true);
             }
             finally
             {
@@ -141,7 +153,7 @@ namespace KarmaPrototype
         // Full-resolution arenas and guardian sheets stay in the encounter bundles.
         static void CreateOpeningArtwork()
         {
-            AssetDatabase.CreateFolder("Assets/Data/Resources", "KarmaWebOpening");
+            AssetDatabase.CreateFolder(ResourceRoot, OpeningFolder);
             var full = AssetDatabase.LoadAssetAtPath<KarmaArtworkSettings>("Assets/Data/Resources/KarmaArtworkSettings.asset");
             var opening = UnityEngine.Object.Instantiate(full);
             var sprites = UnityEngine.ScriptableObject.CreateInstance<KarmaSpriteLibrary>();
@@ -157,24 +169,42 @@ namespace KarmaPrototype
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Artwork.asset");
         }
 
-        // Only these four opaque illustrations use JPEG. Original sprites and animation frames retain their import settings.
+        [Serializable]
+        sealed class OpeningMedia
+        {
+            public string screens, music, title, arena;
+            public string[] images;
+        }
+
         static void CreateOpeningScreens()
         {
             AssetDatabase.CreateFolder(OpeningAssets, "Screens");
-            foreach (string key in KarmaOpeningTextures.ResourcePaths)
+            var audio = AssetDatabase.LoadAssetAtPath<KarmaSfxLibrary>("Assets/Audio/Resources/KarmaSfxLibrary.asset");
+            var settings = new OpeningMedia
             {
-                string source = "Assets/Arts/Resources/" + key + ".png";
-                string encoded = OpeningAssets + "/Screens/" + Path.GetFileName(key) + ".bytes";
-                var texture = new UnityEngine.Texture2D(2, 2, UnityEngine.TextureFormat.RGB24, false);
-                try
-                {
-                    if (!UnityEngine.ImageConversion.LoadImage(texture, File.ReadAllBytes(source)))
-                        throw new BuildFailedException("Could not decode opening artwork: " + source);
-                    File.WriteAllBytes(encoded, UnityEngine.ImageConversion.EncodeToJPG(texture, 95));
-                }
-                finally { UnityEngine.Object.DestroyImmediate(texture); }
-                AssetDatabase.ImportAsset(encoded, ImportAssetOptions.ForceSynchronousImport);
+                screens = OpeningAssets + "/Screens",
+                music = "Library/KarmaWebBuild/music",
+                title = AssetDatabase.GetAssetPath(audio.Clips[(int)KarmaSfxId.MenuMainTheme + audio.DefaultMenuTrack]),
+                arena = AssetDatabase.GetAssetPath(audio.Clips[(int)KarmaSfxId.AmbArenaLoop]),
+                images = KarmaOpeningTextures.ResourcePaths.Select(key => "Assets/Arts/Resources/" + key + ".png").ToArray()
+            };
+            var start = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WindowsEditor ? "python" : "python3",
+                Arguments = "tools/web/prepare-opening.py",
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true
+            };
+            using (var encoder = System.Diagnostics.Process.Start(start))
+            {
+                encoder.StandardInput.WriteLine(UnityEngine.JsonUtility.ToJson(settings));
+                encoder.StandardInput.Close();
+                string error = encoder.StandardError.ReadToEnd();
+                encoder.WaitForExit();
+                if (encoder.ExitCode != 0) throw new BuildFailedException("Could not prepare opening media: " + error);
             }
+            foreach (string source in settings.images)
+                AssetDatabase.ImportAsset(settings.screens + "/" + Path.GetFileNameWithoutExtension(source) + ".bytes",
+                    ImportAssetOptions.ForceSynchronousImport);
         }
 
         static void CreateOpeningAudio()
@@ -194,6 +224,8 @@ namespace KarmaPrototype
                     opening.Clips[index] = null;
             }
             opening.Clips[(int)KarmaSfxId.CombatBossSpinningStars] = null;
+            opening.Clips[first + full.DefaultMenuTrack] = null;
+            opening.Clips[(int)KarmaSfxId.AmbArenaLoop] = null;
             AssetDatabase.CreateAsset(opening, OpeningAssets + "/Audio.asset");
         }
 

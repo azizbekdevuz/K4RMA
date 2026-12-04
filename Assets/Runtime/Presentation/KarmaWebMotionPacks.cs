@@ -5,6 +5,8 @@ namespace KarmaPrototype
     public static class KarmaWebMotionPacks
     {
         internal const string Arena = "arena";
+        public const string Training = "training";
+        public const string GateScreen = "KarmaWebOpening/Screens/04_Boss_Gate";
 
         public static string ForForm(string form)
         {
@@ -17,6 +19,7 @@ namespace KarmaPrototype
 
         public static string ForKey(string key)
         {
+            if (key is GateScreen or "Shared/Effects/ParrySuccess") return Training;
             if (key is "KarmaArtworkSettings" or "KarmaSpriteLibrary" or "KarmaSfxLibrary"
                 || key is "Shared/Props" or "Shared/ReferencePoses" or "Shared/Effects/Personalization" or "Shared/Effects/Guardian" or "Shared/Effects/StunStars" or "Shared/Effects/Parry"
                 || key.StartsWith("Guard/", StringComparison.Ordinal)
@@ -35,7 +38,8 @@ namespace KarmaPrototype
                 if (form != "Player") return ForForm(form);
                 return key.Substring(end + 1) switch
                 {
-                    "Draw" or "Sheathe" or "GD04AirborneHit" or "Death" or "PersonalizeWave" or "PersonalizeRising" or "PersonalizeGuard" or "Pierce" or
+                    "SwordWave" or "Rising" or "Riposte" or "ParrySuccess" => Training,
+                    "AirHorizontal" or "AirDiagonal" or "AirDown" or "AirUp" or "Draw" or "Sheathe" or "GD04AirborneHit" or "Death" or "PersonalizeWave" or "PersonalizeRising" or "PersonalizeGuard" or "Pierce" or
                     "PierceUp" or "PierceDiagonal" or "PierceDown" or "AirHover" or "Kneel" or
                     "StandFromKneel" or "Salute" or "Hurt" or "StunStart" or "StunLoop" or "StunRecovery" or
                     "ShockStart" or "ShockLoop" or "ShockRecovery" or "Knockback" or "AirKnockback" or

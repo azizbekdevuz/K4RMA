@@ -12,6 +12,13 @@ namespace KarmaPrototype
         {
             var t = game.Tutorial;
             if (game.Paused) return;
+#if KARMA_WEB_MOTION_PACKS
+            if (t.WaitingForTraining(out bool practiceFailed, out float practiceProgress))
+            {
+                DrawContentWait("다음 수련", practiceFailed, practiceProgress, t.RetryTraining);
+                return;
+            }
+#endif
             // Skip enters Fade at alpha zero, before a lesson may have been selected.
             if (t.Step == KarmaTutorialStep.Fade)
             {

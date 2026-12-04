@@ -34,7 +34,7 @@ namespace KarmaPrototype
             if (EncodedPath(key) is string path)
             {
                 if (decoded.TryGetValue(key, out var cached)) return cached;
-                var bytes = Resources.Load<TextAsset>(path);
+                var bytes = KarmaArtResource.LoadDirect<TextAsset>(path);
                 if (bytes == null) throw new InvalidOperationException("Missing opening artwork: " + key);
                 var texture = new Texture2D(2, 2, TextureFormat.RGB24, false, false) {
                     name = key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear

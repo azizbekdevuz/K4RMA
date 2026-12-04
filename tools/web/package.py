@@ -30,6 +30,17 @@ def require_encounters(streaming):
             raise ValueError(f"Missing encounter bundle: {name}")
 
 
+def require_opening_media(streaming):
+    training = streaming / "encounters/training.bundle"
+    if not training.is_file() or training.stat().st_size == 0:
+        raise ValueError("Missing later training artwork")
+    for name in ("title", "arena"):
+        path = streaming / "music" / (name + ".flac")
+        with path.open("rb") as media:
+            if media.read(4) != b"fLaC" or path.stat().st_size <= 42:
+                raise ValueError(f"Invalid streaming music: {name}")
+
+
 def content_id(entries):
     digest = hashlib.sha256()
     for name, path in entries:
@@ -47,6 +58,7 @@ def package(build, destination):
     files = read_unity_config(build)
     streaming = build / "StreamingAssets"
     require_encounters(streaming)
+    require_opening_media(streaming)
     streamed_files = sorted((path for path in streaming.rglob("*") if path.is_file()), key=lambda path: path.as_posix())
     release = content_id((p.relative_to(build).as_posix(), p) for p in [*files.values(), *streamed_files])
     site = destination / "site"
@@ -59,6 +71,7 @@ def package(build, destination):
     if streamed_files:
         shutil.copytree(streaming, payload / "StreamingAssets")
         config["streamingAssetsUrl"] = f"../game-builds/{release}/StreamingAssets"
+        config["streamedMusic"] = True
         config["directPause"] = (streaming / "encounters").is_dir()
     startup_bytes = sum(p.stat().st_size for p in files.values())
     config.update(companyName="K4RMA", productName="K4RMA", productVersion=release,

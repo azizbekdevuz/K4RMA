@@ -13,7 +13,7 @@ import subprocess
 import tarfile
 import tempfile
 
-from package import content_id, require_encounters
+from package import content_id, require_encounters, require_opening_media
 
 ROOT = Path("/var/www/k4rma")
 INCOMING = Path("/home/ubuntu/k4rma-incoming")
@@ -79,6 +79,8 @@ def payload_entries(site, builds, installed=False):
         check_installed(payload, recursive=True)
     streaming = payload / "StreamingAssets"
     require_encounters(streaming)
+    if config.get("streamedMusic"):
+        require_opening_media(streaming)
     expected = {path.name for _, path in files}
     if streaming.exists():
         if config.get("streamingAssetsUrl") != f"../game-builds/{game}/StreamingAssets":

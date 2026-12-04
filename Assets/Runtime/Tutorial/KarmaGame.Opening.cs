@@ -32,7 +32,7 @@ namespace KarmaPrototype
         {
             if (Tutorial == null || Phase != RunPhase.Tutorial) return;
 #if KARMA_WEB_MOTION_PACKS
-            if (!KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Arena, out _, out _)) return;
+            if (WaitingForArena(out _, out _)) return;
 #endif
             Tutorial = null; OpeningArrivalFade = 1;
             OpeningArrivalSpeech = "내 검을 보고 배운다라… 일단 부딪쳐 보면 알겠지.";
@@ -45,8 +45,15 @@ namespace KarmaPrototype
         }
 #if KARMA_WEB_MOTION_PACKS
         internal bool WaitingForArena(out bool failed, out float progress)
-            => !KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Arena, out failed, out progress);
-        internal void RetryArena() => KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Arena);
+        {
+            if (!KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Training, out failed, out progress)) return true;
+            return !KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Arena, out failed, out progress);
+        }
+        internal void RetryArena()
+        {
+            KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Training);
+            KarmaWebMotionPacks.Begin(KarmaWebMotionPacks.Arena);
+        }
 #endif
         void UpdateOpeningArrivalSpeech()
         {

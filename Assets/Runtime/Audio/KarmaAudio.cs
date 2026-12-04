@@ -31,6 +31,12 @@ namespace KarmaPrototype
             public float Gain, Life;
             public int Priority, StartedFrame;
             public bool Live, Held;
+#if KARMA_WEB_MOTION_PACKS
+            public bool Streamed;
+            public bool Playing => Streamed ? KarmaWebAmbience.KarmaMusicActive() != 0 : Source.isPlaying;
+#else
+            public bool Playing => Source.isPlaying;
+#endif
             public float Envelope, FadeOut;
         }
 
@@ -81,6 +87,9 @@ namespace KarmaPrototype
 
         static void ClearHostState()
         {
+#if KARMA_WEB_MOTION_PACKS
+            KarmaWebAmbience.KarmaMusicStop();
+#endif
             Array.Clear(voices, 0, voices.Length);
             Array.Clear(readyAt, 0, readyAt.Length);
             Array.Clear(missing, 0, missing.Length);
@@ -107,8 +116,16 @@ namespace KarmaPrototype
                         && current.LifetimeOwner == lifetimeOwner && current.FadeOut <= 0) return;
             float now = cue.Bus == KarmaSfxBus.Ui ? Time.unscaledTime : Time.time;
             if (now < readyAt[(int)id]) return;
+#if KARMA_WEB_MOTION_PACKS
+            EnsureLibrary();
+            string stream = id == KarmaSfxId.AmbArenaLoop ? "arena" :
+                library != null && id == MenuCue(library.DefaultMenuTrack) ? "title" : null;
+            var clip = stream == null ? Clip(id) : null;
+            if (clip == null && stream == null) return;
+#else
             var clip = Clip(id);
             if (clip == null) return;
+#endif
 
             Ensure();
             var voice = Claim(id, cue);
@@ -116,7 +133,7 @@ namespace KarmaPrototype
             if (cue.Bus == KarmaSfxBus.Ui) StopSlot(cue.Slot);
             if (voice.Live) Release(voice);
             float pitch = 1f;
-            if (window > 0f)
+            if (window > 0f && clip != null)
             {
                 // The faded charge edit fits as a whole, even at the shortest warning.
                 float audible = Mathf.Max(0.05f, clip.length - cue.Tail);
@@ -144,6 +161,15 @@ namespace KarmaPrototype
             source.priority = 128 - cue.Priority;
             source.loop = loop;
             source.volume = voice.Gain * BusLevel(cue.Bus) * voice.Envelope;
+#if KARMA_WEB_MOTION_PACKS
+            voice.Streamed = stream != null;
+            if (voice.Streamed)
+            {
+                KarmaWebAmbience.KarmaMusicPlay(Application.streamingAssetsPath + "/music/" + stream + ".flac",
+                    loop ? 1 : 0, source.volume * AudioListener.volume, voice.Held ? 1 : 0);
+                return;
+            }
+#endif
             source.Play();
             if (voice.Held) source.Pause();
         }
@@ -210,6 +236,10 @@ namespace KarmaPrototype
                 }
                 source.volume = voice.Gain * BusLevel(voice.Bus) * voice.Envelope
                     * (voice.Bus == KarmaSfxBus.Ambience ? ambienceDuck * endingAmbience : 1f);
+#if KARMA_WEB_MOTION_PACKS
+                if (voice.Streamed)
+                    KarmaWebAmbience.KarmaMusicMix(source.volume * AudioListener.volume, hold ? 1 : 0);
+#endif
                 if (hold != voice.Held)
                 {
                     voice.Held = hold;
@@ -285,7 +315,7 @@ namespace KarmaPrototype
 
             // The same ambience voice serves title music and the existing combat bed.
             // Fade out before replacing it; never run two candidate tracks together.
-            if (!loadedLibrary) Clip(KarmaSfxId.AmbArenaLoop);
+            EnsureLibrary();
             var desired = phase == RunPhase.Title
                 ? MenuCue(library != null ? library.DefaultMenuTrack : 1)
                 : phase == RunPhase.Ending && endingMusic >= 0 ? MenuCue(endingMusic) : KarmaSfxId.AmbArenaLoop;
@@ -322,7 +352,7 @@ namespace KarmaPrototype
                 if (voice == null) continue;
                 if (voice.Source == null) voices[i] = null;
                 else if (voice.Live && ((voice.FadeOut <= 0 && LifetimeEnded(voice.LifetimeOwner)) ||
-                    (!voice.Held && voice.StartedFrame != Time.frameCount && !voice.Source.isPlaying)))
+                    (!voice.Held && voice.StartedFrame != Time.frameCount && !voice.Playing)))
                     Release(voice);
             }
         }
@@ -368,7 +398,7 @@ namespace KarmaPrototype
         static float Remaining(Voice voice)
         {
             var source = voice.Source;
-            if (source.loop) return float.PositiveInfinity;
+            if (source.loop || source.clip == null) return float.PositiveInfinity;
             var clip = source.clip;
             float seconds = (clip.samples - source.timeSamples) / (clip.frequency * source.pitch);
             return voice.Life < 0f ? seconds : Mathf.Min(seconds, voice.Life);
@@ -391,6 +421,10 @@ namespace KarmaPrototype
 
         static void Release(Voice voice)
         {
+#if KARMA_WEB_MOTION_PACKS
+            if (voice.Streamed) KarmaWebAmbience.KarmaMusicStop();
+            voice.Streamed = false;
+#endif
             voice.Live = voice.Held = false;
             voice.LifetimeOwner = null;
             voice.Slot = null;
@@ -408,9 +442,8 @@ namespace KarmaPrototype
             host = go.AddComponent<KarmaAudioHost>();
         }
 
-        static AudioClip Clip(KarmaSfxId id)
+        static void EnsureLibrary()
         {
-            int index = (int)id;
             if (!loadedLibrary)
             {
 #if KARMA_WEB_MOTION_PACKS
@@ -425,6 +458,12 @@ namespace KarmaPrototype
                 loadedLibrary = true;
 #endif
             }
+        }
+
+        static AudioClip Clip(KarmaSfxId id)
+        {
+            EnsureLibrary();
+            int index = (int)id;
             var clips = library != null ? library.Clips : null;
             var clip = clips != null && index < clips.Length ? clips[index] : null;
             if (clip == null && !missing[index])

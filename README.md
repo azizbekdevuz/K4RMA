@@ -33,7 +33,7 @@
 
 ## 빌드
 
-대상 플랫폼의 Unity Build Support 모듈을 설치하고 저장소 루트에서 Unity CLI를 실행합니다.
+대상 플랫폼의 Unity Build Support 모듈을 설치하고 저장소 루트에서 Unity CLI를 실행합니다. 웹 빌드에는 Python 3, Pillow, FFmpeg가 필요합니다. Windows에서는 `python`, macOS와 Linux에서는 `python3`, 모든 플랫폼에서는 `ffmpeg`가 실행 경로에 있어야 합니다.
 
 ```sh
 unity build . --target StandaloneWindows64 --execute-method KarmaPrototype.EditorTools.KarmaDesktopBuild.Public --output Builds/Windows/K4RMA.exe

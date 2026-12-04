@@ -100,12 +100,17 @@ namespace KarmaPrototype
             public override void Initialize()
             {
                 int stage = owner.game.StageIndex;
-                float routeHealth = owner.Tuning.HealthFor(stage) * Settings.routeHealthMultiplier;
-                owner.MaxHealth = Mathf.Max(1f, routeHealth + (stage == 1 ? Settings.stageTwoBonusHealth : 0f));
+                owner.MaxHealth = Mathf.Max(1f, stage switch
+                {
+                    1 => Settings.stageTwoHealth,
+                    2 => Settings.stageThreeHealth,
+                    3 => Settings.finalHealth,
+                    _ => owner.MaxHealth
+                });
                 owner.Health = owner.MaxHealth;
 #if UNITY_EDITOR
                 Debug.Log($"[Rising Slash] Boss {owner.game.StageIndex + 1}: {owner.MaxHealth:0} HP " +
-                    $"(HP ×{Settings.routeHealthMultiplier:0.##}, damage ×{Settings.damageScale:0.##}).", owner);
+                    $"(damage ×{Settings.damageScale:0.##}).", owner);
 #endif
                 owner.animator.ConfigureRisingPresentation(KarmaArtwork.GuardianFormName(owner.game.Player.Essences.PersonalizationOrder));
                 // The rising boss uses its golden sphere instead of the shared white halo.

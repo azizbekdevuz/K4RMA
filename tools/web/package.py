@@ -23,20 +23,24 @@ def read_unity_config(build):
     return {"loaderUrl": loaders[0], **files}
 
 
+def content_id(entries):
+    digest = hashlib.sha256()
+    for name, path in entries:
+        digest.update(name.encode("utf-8") + b"\0")
+        digest.update(path.stat().st_size.to_bytes(8, "big"))
+        with path.open("rb") as asset:
+            while chunk := asset.read(1024 * 1024):
+                digest.update(chunk)
+    return digest.hexdigest()[:16]
+
+
 def package(build, destination):
     if destination.exists():
         raise FileExistsError(f"Choose a fresh destination: {destination}")
     files = read_unity_config(build)
     streaming = build / "StreamingAssets"
     streamed_files = sorted(path for path in streaming.rglob("*") if path.is_file())
-    digest = hashlib.sha256()
-    for path in [*files.values(), *streamed_files]:
-        digest.update(path.relative_to(build).as_posix().encode("utf-8") + b"\0")
-        digest.update(path.stat().st_size.to_bytes(8, "big"))
-        with path.open("rb") as asset:
-            while chunk := asset.read(1024 * 1024):
-                digest.update(chunk)
-    release = digest.hexdigest()[:16]
+    release = content_id((p.relative_to(build).as_posix(), p) for p in [*files.values(), *streamed_files])
     site = destination / "site"
     payload = destination / "game-builds" / release
     shutil.copytree(ROOT / "website", site)

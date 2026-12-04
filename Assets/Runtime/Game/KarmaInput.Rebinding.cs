@@ -37,6 +37,9 @@ namespace KarmaPrototype
             {
                 if (entry == null || entry.path == null && entry.interactions == null && entry.processors == null)
                     throw new FormatException("Missing binding override.");
+#if KARMA_PRESENTATION
+                if (string.Equals(entry.path, "<Keyboard>/p", StringComparison.OrdinalIgnoreCase)) continue;
+#endif
                 InputAction action = null;
                 int index = -1;
                 if (Guid.TryParse(entry.id, out var id))
@@ -121,8 +124,12 @@ namespace KarmaPrototype
                 || !path.StartsWith("<Keyboard>/", StringComparison.OrdinalIgnoreCase))
             { message = "키보드 키만 지정할 수 있습니다."; return false; }
             string key = path.Substring(path.LastIndexOf('/') + 1).ToLowerInvariant();
-            if (key == "escape" || key == "o" || key == "p" || key == "semicolon" || key == "anykey")
-            { message = "Esc·O·P·;는 메뉴·테스트 조작에 사용합니다."; return false; }
+            if (key == "escape" || key == "o" || key == "anykey")
+            { message = "Esc와 O는 메뉴에 사용합니다."; return false; }
+#if KARMA_PRESENTATION
+            if (key == "p")
+            { message = "P는 발표용 보스 처치에 사용합니다."; return false; }
+#endif
             foreach (var other in ConfigurableActions)
             {
                 if (other == id || SharesTechnique(id, other)) continue;

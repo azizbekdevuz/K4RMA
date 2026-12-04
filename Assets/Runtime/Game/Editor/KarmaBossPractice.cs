@@ -52,8 +52,6 @@ namespace KarmaPrototype.EditorTools
                 Stop(); SessionState.EraseString(RequestKey);
             };
         }
-        [MenuItem("K4RMA/엔딩/캠페인 엔딩 미리보기", false, 1000)]
-        public static void PreviewCampaignEnding() => Request(Essence.SwordWave, Mode.Ending);
 
         public static void Register(Definition definition) { definitions[definition.Kind] = definition; }
         public static void Request(Essence kind, Mode requestedMode, int patternIndex = 0)

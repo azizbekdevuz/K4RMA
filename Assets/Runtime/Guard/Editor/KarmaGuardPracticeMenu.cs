@@ -29,8 +29,6 @@ namespace KarmaPrototype.EditorTools
         public static void Pattern4() => KarmaBossPractice.Request(Essence.Guard, KarmaBossPractice.Mode.Single, 4);
         [MenuItem("K4RMA/방어형/GD05 연습", false, 35)]
         public static void Pattern5() => KarmaBossPractice.Request(Essence.Guard, KarmaBossPractice.Mode.Single, 5);
-        [MenuItem("K4RMA/방어형/전체 패턴 순회 검사", false, 60)]
-        public static void Sequence() => KarmaBossPractice.Request(Essence.Guard, KarmaBossPractice.Mode.Sequence);
         static bool RunPassive(KarmaEnemy target, EnemyAttack pattern)
         {
             if (pattern != EnemyAttack.GD01) return false;

@@ -38,6 +38,7 @@ def verify_build(platform, variant, source, project):
             or build["target"] != target or build["executeMethod"] != method
             or (project / build["outputPath"]).resolve() != output):
         raise ValueError("Unity provenance differs from the requested output, platform or edition")
+    return revision
 
 
 def package(platform, variant, source, destination):
@@ -46,7 +47,7 @@ def package(platform, variant, source, destination):
     if destination.is_relative_to(source):
         raise ValueError("Choose a destination outside the input player")
     project = Path(__file__).resolve().parents[1]
-    verify_build(platform, variant, source, project)
+    revision = verify_build(platform, variant, source, project)
     if platform == "macos":
         with (source / "Contents/Info.plist").open("rb") as file:
             info = plistlib.load(file)
@@ -73,8 +74,10 @@ def package(platform, variant, source, destination):
     if any(marker in assembly for marker in (b"KarmaReleaseCapture", b"ToggleTestInvincibility")):
         raise ValueError("The player includes a retired development command or footage recorder")
 
-    version_file = project / "ProjectSettings/ProjectSettings.asset"
-    version = re.search(r"^  bundleVersion: (\d+\.\d+\.\d+)$", version_file.read_text(), re.M).group(1)
+    settings = subprocess.check_output(
+        ["git", "show", revision + ":ProjectSettings/ProjectSettings.asset"], cwd=project, text=True, encoding="utf-8"
+    )
+    version = re.search(r"^  bundleVersion: (\d+\.\d+\.\d+)$", settings, re.M).group(1)
     label = "Windows-x64" if platform == "windows" else "macOS"
     prefix = "Presentation-" if variant == "presentation" else ""
     destination.mkdir(parents=True, exist_ok=True)

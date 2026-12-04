@@ -1050,8 +1050,8 @@ K4RMA/
 │   │   │   ├── Editor/
 │   │   │   │   ├── KarmaBossPractice.cs
 │   │   │   │   ├── KarmaDesktopBuild.cs
-│   │   │   │   ├── KarmaWebBuild.Opening.cs
-│   │   │   │   └── KarmaWebBuild.cs
+│   │   │   │   ├── KarmaWebBuild.cs
+│   │   │   │   └── KarmaWebBuild.Opening.cs
 │   │   │   ├── KarmaBootstrap.cs
 │   │   │   ├── KarmaBossBalance.cs
 │   │   │   ├── KarmaBossTuning.cs

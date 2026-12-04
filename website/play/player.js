@@ -42,6 +42,19 @@ function setExpanded(expanded) {
   syncFullscreen();
 }
 
+// Warm the desktop launcher first. The Play gesture starts the two large transfers.
+const warmed = new Set();
+function preload(url, as) {
+  if (warmed.has(url)) return;
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = as;
+  if (as === "fetch") link.crossOrigin = "anonymous";
+  link.href = url;
+  warmed.add(url);
+  document.head.append(link);
+}
+
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -86,6 +99,8 @@ async function start() {
   status.textContent = "게임 파일을 확인하고 있습니다.";
   try {
     const {loaderUrl, sizeMB, totalMB, ...config} = await getManifest();
+    preload(config.dataUrl, "fetch");
+    preload(config.codeUrl, "fetch");
     if (!window.createUnityInstance) await loadScript(loaderUrl);
     status.textContent = sizeMB ? `게임을 불러오는 중 · 약 ${sizeMB} MB` : "게임을 불러오는 중";
     canvas.hidden = false;
@@ -120,7 +135,8 @@ if (mobileDevice) {
   status.textContent = "죄송합니다. 이 게임은 키보드가 연결된 노트북과 데스크톱에서만 플레이할 수 있습니다.";
 } else {
   launch.addEventListener("click", start);
-  getManifest().then(({sizeMB, totalMB}) => {
+  getManifest().then(({loaderUrl, sizeMB, totalMB}) => {
+    preload(loaderUrl, "script");
     if (!launch.disabled && sizeMB) {
       status.textContent = totalMB > sizeMB
         ? `첫 실행 약 ${sizeMB} MB · 이후 전투 데이터는 플레이 중 내려받습니다.`

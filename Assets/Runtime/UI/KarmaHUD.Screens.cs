@@ -112,7 +112,7 @@ namespace KarmaPrototype
         static readonly string[] uniqueSkillDescriptions = {
             "여덟 방향으로 돌진하며 적을 관통합니다.",
             "공중에서 방향을 정해 베고 한 번 더 도약합니다.\n아래 방향을 누르면 잠시 체공합니다.",
-            "공격이 닿는 순간 받아내고 상대에게 되돌려줍니다."
+            "공격이 닿는 순간 받아내고 상대에게 되돌려줍니다.\n반격 성공 시 소량의 체력을 회복합니다."
         };
         static readonly string[] uniqueSkillChanges = {
             "검기를 발사하던 기술이 몸으로 돌진하는 기술로 바뀝니다.",

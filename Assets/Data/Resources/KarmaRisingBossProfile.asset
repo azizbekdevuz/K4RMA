@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: KarmaRisingBossProfile
   m_EditorClassIdentifier: Assembly-CSharp::KarmaPrototype.KarmaRisingBossProfile
   settings:
-    stageTwoHealth: 7975
-    stageThreeHealth: 9225
-    finalHealth: 12600
+    stageTwoHealth: 3190
+    stageThreeHealth: 3690
+    finalHealth: 5040
     preferredDistance: 4.1
     meleeReach: 8.2
     approachSpeedMultiplier: 1.85

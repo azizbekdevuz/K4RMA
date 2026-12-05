@@ -15,7 +15,7 @@ namespace KarmaPrototype
         [Min(0.1f)] public float heavyStrikeReach = 4 * KarmaSpace.Scale;
         [Header("방어형 · 미정 항목의 조정 가능한 초기값")]
         [Min(0.1f)] public float heavyStrikeDamageMultiplier = 1.5f, shieldThrowDamageMultiplier = 0.8f;
-        [Min(2)] public float autoShieldPeriod = 8;
+        [Min(2)] public float autoShieldPeriod = 5;
         [Min(0.3f)] public float autoShieldWarning = 0.8f;
         [Min(0.1f)] public float parryStunSeconds = 2;
         [Min(0.1f)] public float heavyParryCueSeconds = 0.3f, heavyHitStunSeconds = 1;

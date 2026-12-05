@@ -22,7 +22,7 @@ MonoBehaviour:
     shieldThrowDamageMultiplier: 0.8
     trialHeavyStrikeDamageMultiplier: 1.15
     trialDamageMultiplier: 0.45
-    autoShieldPeriod: 8
+    autoShieldPeriod: 5
     autoShieldWarning: 0.8
     parryStunSeconds: 2
     heavyParryCueSeconds: 0.3

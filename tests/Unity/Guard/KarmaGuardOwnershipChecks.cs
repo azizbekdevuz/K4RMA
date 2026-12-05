@@ -29,7 +29,7 @@ public sealed class KarmaGuardOwnershipChecks : KarmaBossOwnershipFixture
             var config = ScriptableObject.CreateInstance<KarmaConfig>();
             var clone = UnityEngine.Object.Instantiate(config);
             config.BossTuning.guard.autoShieldPeriod = 123;
-            check(clone.BossTuning.guard.autoShieldPeriod == 8, "Cloned configs have private guard settings");
+            check(clone.BossTuning.guard.autoShieldPeriod == 5, "Cloned configs have private guard settings");
             UnityEngine.Object.DestroyImmediate(config); UnityEngine.Object.DestroyImmediate(clone);
     }
 }

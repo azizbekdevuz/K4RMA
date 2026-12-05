@@ -286,7 +286,7 @@ public static partial class KarmaGuardPlayChecks
             enemy.TryAttackHit(game.Player.Position, game.Player.Position, Vector2.one, 10, new KarmaAttackContact(breaksShieldOnParry: true), 0);
             await Until(() => enemy.Stunned, 1);
             Check(game.Player.ParryCount == parries + 1 && !enemy.Armored, "GD02 real parry interrupts and breaks shield");
-            Check(!enemy.AutoShieldActive && Get<float>(enemy, "nextShield") > enemy.FightSeconds + 7.8f,
+            Check(!enemy.AutoShieldActive && Get<float>(enemy, "nextShield") > enemy.FightSeconds + config.BossTuning.guard.autoShieldPeriod - 0.2f,
                 "GD02 parry starts the regeneration delay with GD01 absent");
 
             await CheckShieldBoomerang();
@@ -492,6 +492,7 @@ public static partial class KarmaGuardPlayChecks
             Reset(new[] { Essence.Guard, Essence.SwordWave });
             int facing = shielded ? 1 : -1;
             if (!shielded) Call(enemy, "BreakAutoShield");
+            float priorDeadline = Get<float>(enemy, "nextShield");
             Vector2 playerAt = new Vector2(20 + facing * 14, KarmaSpace.PlayerHalfHeight);
             Place(playerAt + Vector2.up * 10);
             Force(EnemyAttack.GD03, facing);
@@ -508,9 +509,14 @@ public static partial class KarmaGuardPlayChecks
             Check(game.Player.Health == playerHealth && enemy.Health == bossHealth && !enemy.Stunned
                 && !Get<bool>(enemy, "pendingParry") && game.Projectiles.Count == 0,
                 "GD03 parry protects the player and defers boss damage and stun until the shield returns");
-            Check(!enemy.AutoShieldActive && !Get<SpriteRenderer>(enemy, "shieldHalo").enabled
-                && Get<float>(enemy, "nextShield") >= enemy.FightSeconds + game.Config.BossTuning.guard.autoShieldPeriod - 0.06f,
-                "GD03 outward and return parries immediately break GD01 and start its existing regeneration delay");
+            Check(!enemy.AutoShieldActive && !Get<SpriteRenderer>(enemy, "shieldHalo").enabled,
+                "GD01 is inactive after a GD03 parry");
+            float deadline = Get<float>(enemy, "nextShield");
+            if (shielded)
+                Check(Mathf.Abs(deadline - enemy.FightSeconds - game.Config.BossTuning.guard.autoShieldPeriod) <= 0.06f,
+                    "Parrying GD03 with GD01 active starts the regeneration delay");
+            else
+                Check(deadline == priorDeadline, "Parrying GD03 while GD01 is down preserves its regeneration deadline");
             Check(WholeShield() == shield && shield.name.EndsWith("반사"),
                 "GD03 both passes turn the actual parried shield toward the boss");
             Check(shield.GetComponent<TrailRenderer>().startWidth >= KarmaSpace.Units(0.24f),
@@ -703,7 +709,7 @@ public static partial class KarmaGuardPlayChecks
             Check(Vector3.Distance(halo.transform.localPosition, Vector3.up * KarmaSpace.Units(1.2f)) < 0.001f,
                 "GD01 restores the demo's vertical placement");
             var expectedSize = KarmaSpace.Units(new Vector2(4.4f, 3.8f)) * KarmaSpace.GuardianSizeBoost;
-            Check(Vector2.Distance(halo.bounds.size, expectedSize) < 0.01f && game.Config.BossTuning.guard.autoShieldPeriod == 8,
+            Check(Vector2.Distance(halo.bounds.size, expectedSize) < 0.01f && game.Config.BossTuning.guard.autoShieldPeriod == 5,
                 "GD01 restores the demo's dimensions and preserves its current regeneration period");
             float hp = enemy.Health;
             enemy.TakeDamage(100);

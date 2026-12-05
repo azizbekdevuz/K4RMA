@@ -1408,7 +1408,6 @@ K4RMA/
 │   ├── showcase.js
 │   └── site.css
 ├── .gitignore
-├── AGENTS.md
 ├── README.en.md
 └── README.md
 ```

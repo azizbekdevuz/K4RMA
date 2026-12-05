@@ -162,7 +162,7 @@ namespace KarmaPrototype
 
                 float speed = KarmaSpace.Units(Mathf.Max(1, Settings.trialShieldSpeed));
                 float arcRadius = TrialRadius - radius;
-                var contact = new KarmaAttackContact();
+                var contact = new KarmaAttackContact(healOnParry: false);
                 while (Active && owner.Active)
                 {
                     if (owner.game.Paused) { yield return null; continue; }
@@ -184,7 +184,7 @@ namespace KarmaPrototype
                         Vector2 normal = floor <= arc ? Vector2.up : -position.normalized;
                         velocity = Vector2.Reflect(velocity, normal).normalized;
                         position += normal * 0.001f;
-                        contact = new KarmaAttackContact();
+                        contact = new KarmaAttackContact(healOnParry: false);
                         remaining -= travel;
                     }
                     if (!owner.Active) yield break;

@@ -1,12 +1,14 @@
 # K4RMA
 
+![K4RMA apprentice logo](docs/screenshots/k4rma-logo.png)
+
 [한국어](README.md) · [English](README.en.md)
 
 **What you give up comes back.** K4RMA is a single-player 2D boss rush. A disciple trains with their master, then faces the guardian in four encounters. After each of the first three victories, choose Sword Wave, Rising Slash, or Guard at the gate. The choice transforms the disciple’s technique and gives the guardian a new pattern. The order of the three choices creates six routes.
 
 [Play in your browser](https://trainium.shop/k4rma/play/) · [Desktop releases](https://github.com/azizbekdevuz/K4RMA/releases) · [Meet the team](https://trainium.shop/k4rma/team/)
 
-![K4RMA opening screen overlooking the moonlit dojo](docs/screenshots/startup-ready.jpg)
+![K4RMA opening artwork with the apprentice logo over the moonlit dojo](website/assets/splash.webp)
 
 ## Playing
 
@@ -29,7 +31,7 @@ On Windows x64, extract the whole ZIP and run `K4RMA.exe`. The macOS 12+ app inc
 
 Movement and combat bindings can be changed in Settings. Follow the on-screen dialogue during training.
 
-After the fourth guardian, the results screen shows your time, damage taken and technique order. [Watch the 33-second combat trailer](https://trainium.shop/k4rma/assets/combat.mp4) · [View the results screen](docs/screenshots/victory-stats.jpg)
+After the fourth guardian, the results screen shows your playtime, per-fight times, and technique order. [Watch the 33-second combat trailer](https://trainium.shop/k4rma/assets/combat.mp4)
 
 ## Running from source
 

@@ -7,8 +7,8 @@ namespace KarmaPrototype
         Material startupGleam;
         GUIStyle startupPrompt;
 
-        // UVs of the painted lettering, excluding the ornaments above and below it.
-        static readonly Rect WordmarkUV = new Rect(0.296f, 0.438f, 0.418f, 0.140f);
+        // Crop the painted title for the menu without the apprentice crest or gold rules.
+        static readonly Rect WordmarkUV = new Rect(0.309f, 0.409f, 0.383f, 0.131f);
         static readonly GUIContent continuePrompt = new GUIContent("아무 키나 누르거나 화면을 눌러 계속하세요");
         static readonly Rect FullUV = new Rect(0, 0, 1, 1);
 
@@ -347,9 +347,7 @@ namespace KarmaPrototype
 
         void DrawRunSummary(float top)
         {
-            float combatTime = 0;
-            foreach (float split in game.BossSplits) combatTime += split;
-            Label(300, top, 680, 32, "순수 전투 시간: " + Clock(combatTime) + " · 전체 시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
+            Label(300, top, 680, 32, "플레이타임: " + Clock(game.Elapsed), centered);
             if (game.Phase == RunPhase.Victory)
             {
                 for (int i = 0; i < game.BossSplits.Length; i++)

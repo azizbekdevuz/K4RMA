@@ -34,7 +34,7 @@ img { display: block; max-width: 100% }
 .skip:focus { transform: none }
 .masthead { position: relative; z-index: 4; min-height: 48px; padding: .3rem clamp(1.1rem,3vw,4rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 3px solid var(--red) }
 .brand { display: inline-flex; align-items: center; flex: none; min-height: 40px }
-.brand img { width: clamp(72px,7vw,112px); height: clamp(24px,2.2vw,36px); object-fit: fill }
+.brand img { width: clamp(72px,7vw,112px); height: clamp(24px,2.2vw,36px); object-fit: contain; object-position: left center }
 .masthead nav,.site-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(.75rem,3vw,3rem) }
 .masthead nav a { position: relative; display: grid; place-items: center; min-height: 42px; font: 850 clamp(1rem,1.5vw,1.42rem)/1.2 var(--serif); letter-spacing: -.055em }
 .masthead nav a::after { content: ""; position: absolute; bottom: 1px; height: 3px; background: var(--red); inset-inline: -2px; clip-path: polygon(1% 50%,65% 0,100% 45%,95% 92%,0 80%); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out }

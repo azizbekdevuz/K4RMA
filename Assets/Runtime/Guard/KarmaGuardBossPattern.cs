@@ -7,6 +7,7 @@ namespace KarmaPrototype
         {
             protected KarmaGuardBossSettings Settings { get { return owner.Tuning.guard; } }
             protected GuardBossPattern(KarmaEnemy owner) : base(owner) { }
+            protected float DamageFromPlayerMaxHealth(float fraction) => owner.game.Config.playerHealth * fraction;
             protected void GuardDecoration(string sheet, string pose, Vector2 center, Vector2 size, Color color, int order = 7)
             {
                 if (KarmaArtwork.Sprite(sheet, pose) == null) return;

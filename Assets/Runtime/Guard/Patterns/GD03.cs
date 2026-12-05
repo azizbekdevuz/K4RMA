@@ -96,7 +96,7 @@ namespace KarmaPrototype
                         else
                         {
                             int parries = owner.game.Player.ParryCount;
-                            owner.TryAttackHit(before, to, size, owner.Damage * Settings.shieldThrowDamageMultiplier,
+                            owner.TryAttackHit(before, to, size, DamageFromPlayerMaxHealth(Settings.shieldThrowMaxHealthFraction),
                                 contact, 0, sourcePattern: EnemyAttack.GD03);
                             if (!owner.Active) yield break;
                             if (owner.game.Player.ParryCount != parries)

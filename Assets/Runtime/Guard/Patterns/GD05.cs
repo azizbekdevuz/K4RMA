@@ -121,7 +121,7 @@ namespace KarmaPrototype
                     KarmaAudio.Play(KarmaSfxId.GdDomeFailure, lifetimeOwner: owner);
                     owner.game.PresentationShake(0.3f, 1.7f);
                     var player = owner.game.Player;
-                    float blastDamage = owner.game.Config.playerHealth * Settings.trialExplosionMaxHealthFraction;
+                    float blastDamage = DamageFromPlayerMaxHealth(Settings.trialExplosionMaxHealthFraction);
                     if (player.TakeUnavoidableDamage(blastDamage) && player.Health > 0)
                     {
                         player.Stun(2f);
@@ -178,7 +178,7 @@ namespace KarmaPrototype
                         float travel = Mathf.Min(remaining, boundary);
                         Vector2 next = position + velocity * travel;
                         owner.TryGuardCircleHit(center + position, center + next, radius,
-                            owner.Damage * Settings.trialDamageMultiplier, contact);
+                            DamageFromPlayerMaxHealth(Settings.trialShieldMaxHealthFraction), contact);
                         position = next;
                         if (boundary > remaining) break;
                         Vector2 normal = floor <= arc ? Vector2.up : -position.normalized;

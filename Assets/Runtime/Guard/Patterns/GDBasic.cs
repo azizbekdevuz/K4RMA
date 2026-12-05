@@ -38,7 +38,8 @@ namespace KarmaPrototype
                     yield return owner.Motion(target, 0.16f, Vector2.zero);
                     Destroy(mark.gameObject); owner.animator.Attack(); owner.state = ActionState.Attack;
                     if (owner.Active) KarmaAudio.Play(KarmaSfxId.GdBasicSwing);
-                    owner.Attack(center, Vector2.zero, size, 0.18f, finish ? 1.25f : 0.85f);
+                    owner.Attack(center, Vector2.zero, size, 0.18f, finish ? 1.25f : 0.85f,
+                        new KarmaAttackContact(healOnParry: false));
                     yield return owner.Wait(0.2f);
                 }
                 owner.animator.EndGuardBasicSwing();

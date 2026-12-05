@@ -979,7 +979,7 @@ class Player{
  public Vector2 Position;public Bounds DamageBounds{get{return new Bounds{center=Position,extents=new Vector2(.6f,1.6f)};}}
  public KarmaTechniqueState techniques=new KarmaTechniqueState();Animator animator=new Animator();EssencesStub Essences=new EssencesStub();
  void FaceAction(){}void CancelAirSlash(){}public void Stun(float t){}public void BeginCounterAt(float t){techniques.ArmCounter(t,1);}
- public void TakeCrowdControlHit(float a,int kind,float seconds,Vector2 p,bool c,float? hitAt){throw new Exception("unexpected crowd control");}
+ public void TakeCrowdControlHit(float a,int kind,float seconds,Vector2 p,bool c,float? hitAt,bool healOnParry){throw new Exception("unexpected crowd control");}
  BLOCK_ATTACK
  DAMAGE
  HEAL
@@ -1042,7 +1042,8 @@ public class HealthProbe{
   Check(Math.Abs(o.game.Player.Health-(160+(mode==5?3.2f:0)-o.game.DamageTaken))<.0001f,"only a successful parry restores one percent of maximum health");
   foreach(var h in hits)if(h.contact.Consumed)Check(!h.contact.TryConsume(),"repeat overlap cannot deal a second hit");cases++;
  }
- var game=new Owner().game;
+ var attacker=new Owner();
+ var game=attacker.game;
  game.Config.playerHealth=200;
  var player=game.Player;
  player.BeginCounterAt(Time.time);
@@ -1054,6 +1055,12 @@ public class HealthProbe{
  player.BeginCounterAt(Time.time);
  player.TakeDamageAt(1,false,Time.time);
  Check(player.Health==200,"parry healing caps at maximum health");
+ player.Health=150;
+ player.invulnerableUntil=0;
+ player.BeginCounterAt(Time.time);
+ int beforeParry=player.ParryCount;
+ attacker.TryAttackHit(player.Position,player.Position,new Vector2(1,1),10,new KarmaAttackContact(healOnParry:false),0);
+ Check(player.ParryCount==beforeParry+1&&player.Health==150,"a non-healing parry still prevents damage");
  Console.WriteLine("PASS "+cases+" production health/contact scenarios: early/latest contact, fractional damage, immunity, miss, dodge, guard, parry and interruption");}
 }'''
         for token, path, signature in [

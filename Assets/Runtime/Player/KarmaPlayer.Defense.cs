@@ -32,14 +32,14 @@ namespace KarmaPrototype
         public void TakeDamage(float damage)
         { TakeDamage(damage, true); }
         internal void TakeDamage(float damage, bool counterDamage) => TakeDamageAt(damage, counterDamage, Time.time);
-        internal void TakeDamageAt(float damage, bool counterDamage, float hitAt)
+        internal void TakeDamageAt(float damage, bool counterDamage, float hitAt, bool healOnParry = true)
         {
             if (!game.AllowsPlayerActions || Health <= 0 || damage <= 0) return;
             bool invulnerable = Time.time < invulnerableUntil;
             if ((!invulnerable || !counterDamage) && techniques.ConsumeCounter(hitAt))
             {
                 ParryCount++;
-                Heal(game.Config.playerHealth * 0.01f);
+                if (healOnParry) Heal(game.Config.playerHealth * 0.01f);
                 KarmaAudio.Play(KarmaSfxId.CombatPerfectParry);
                 animator.PlayPlayerAction("Riposte", 0.3f);
                 invulnerableUntil = Time.time + 0.12f;

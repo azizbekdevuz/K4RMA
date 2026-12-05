@@ -18,10 +18,10 @@ MonoBehaviour:
     finalHealth: 5600
     preferredDistance: 6
     heavyStrikeReach: 8
-    heavyStrikeDamageMultiplier: 1.5
-    shieldThrowDamageMultiplier: 0.8
-    trialHeavyStrikeDamageMultiplier: 1.15
-    trialDamageMultiplier: 0.45
+    heavyStrikeMaxHealthFraction: 0.12
+    shieldThrowMaxHealthFraction: 0.05
+    trialHeavyStrikeMaxHealthFraction: 0.08
+    trialShieldMaxHealthFraction: 0.02
     autoShieldPeriod: 5
     autoShieldWarning: 0.8
     parryStunSeconds: 1.5
@@ -44,6 +44,6 @@ MonoBehaviour:
     slamRange: 24
     slamHeight: 2.88
     slamFinalHeight: 8.64
-    slamDamageMultiplier: 1
+    slamMaxHealthFraction: 0.1
     slamKnockUpSpeed: 24
     slamStunSeconds: 0.8

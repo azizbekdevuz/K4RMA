@@ -185,7 +185,8 @@ namespace KarmaPrototype
                 ? new Vector3(TrialCenter, TrialRadius * 0.625f, -10) : (Vector3?)null; } }
             public override float CameraSize(float aspect)
             { return Mathf.Max(TrialRadius * 0.8f, (TrialRadius + KarmaSpace.Units(1)) / Mathf.Max(aspect, 0.01f)); }
-            public override float ParryStunSeconds { get { return Settings.parryStunSeconds; } }
+            public override float ParryStunSeconds => Heavy.LastStrikeWasRearCounter
+                ? Settings.rearCounterParryStunSeconds : Settings.parryStunSeconds;
             public override float PatternTimeout { get { return owner.selected == EnemyAttack.GD05 ? 40 : owner.selected == EnemyAttack.GD03 ? 12 : 5; } }
             public override bool ConsumeQueuedParry() { return Heavy.ConsumeQueuedParry(); }
             public override void OnInterrupted()

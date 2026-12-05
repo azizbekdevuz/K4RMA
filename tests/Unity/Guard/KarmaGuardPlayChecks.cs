@@ -286,6 +286,8 @@ public static partial class KarmaGuardPlayChecks
             enemy.TryAttackHit(game.Player.Position, game.Player.Position, Vector2.one, 10, new KarmaAttackContact(breaksShieldOnParry: true), 0);
             await Until(() => enemy.Stunned, 1);
             Check(game.Player.ParryCount == parries + 1 && !enemy.Armored, "GD02 real parry interrupts and breaks shield");
+            Check(Mathf.Abs(Get<float>(enemy, "stunnedUntil") - enemy.FightSeconds - 1.5f) < 0.08f,
+                "A normal GD02 parry stuns the boss for 1.5 seconds");
             Check(!enemy.AutoShieldActive && Get<float>(enemy, "nextShield") > enemy.FightSeconds + config.BossTuning.guard.autoShieldPeriod - 0.2f,
                 "GD02 parry starts the regeneration delay with GD01 absent");
 
@@ -535,6 +537,8 @@ public static partial class KarmaGuardPlayChecks
             Check(game.Player.Health == playerHealth && !enemy.AutoShieldActive,
                 "GD03 reflected shield cannot damage the player or recreate GD01");
             float stunAt = enemy.FightSeconds;
+            Check(Mathf.Abs(Get<float>(enemy, "stunnedUntil") - stunAt - 1.5f) < 0.08f,
+                "GD03 starts a 1.5-second stun on reflected impact");
             await Seconds(0.3f);
             Check(enemy.Stunned, "GD03 return impact holds a real boss stun rather than one frame of recoil");
             await Until(() => !enemy.Stunned, 3);
@@ -954,6 +958,8 @@ public static partial class KarmaGuardPlayChecks
             float expectedHealth = Mathf.Min(game.Config.playerHealth, health + game.Config.playerHealth * 0.01f);
             Check(Mathf.Approximately(game.Player.Health, expectedHealth) && game.Player.ParryCount == parries + 1 && !enemy.AutoShieldActive,
                 "The chained GD02 retains its shield-breaking parry and boss stun");
+            Check(Mathf.Abs(Get<float>(enemy, "stunnedUntil") - enemy.FightSeconds - 2f) < 0.08f,
+                "The GD04 rear counter retains its two-second parry stun");
         }
         foreach (string scenario in new[] { "no shield", "front", "far rear", "returned front", "shield broken" })
         {

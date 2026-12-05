@@ -24,7 +24,8 @@ MonoBehaviour:
     trialDamageMultiplier: 0.45
     autoShieldPeriod: 5
     autoShieldWarning: 0.8
-    parryStunSeconds: 2
+    parryStunSeconds: 1.5
+    rearCounterParryStunSeconds: 2
     heavyParryCueSeconds: 0.3
     heavyHitStunSeconds: 1
     shieldThrowSpeed: 30

@@ -9,6 +9,7 @@ namespace KarmaPrototype
             public GD02Pattern(KarmaEnemy owner) : base(owner) { }
             float heavyParryUntil, cueOpenedAt, cueClosesAt;
             bool heavyParryQueued;
+            public bool LastStrikeWasRearCounter { get; private set; }
             public bool ParryWindowOpen { get { return owner.Active && !owner.game.Paused && owner.running
                 && (owner.selected == EnemyAttack.GD02 || owner.selected == EnemyAttack.GD05)
                 && owner.state == ActionState.Telegraph && heavyParryUntil > 0; } }
@@ -28,6 +29,7 @@ namespace KarmaPrototype
             public float StrikeDuration { get { return Mathf.Max(CueSeconds, owner.Warning(0.9f)) + 0.24f; } }
             public IEnumerator Strike(bool inDome, bool rearCounter = false)
             {
+                LastStrikeWasRearCounter = rearCounter;
                 Vector2 center = new Vector2(owner.Position.x + owner.direction * (Settings.heavyStrikeReach / 2), KarmaSpace.Units(2.2f));
                 Vector2 size = new Vector2(Settings.heavyStrikeReach, KarmaSpace.Units(4.4f));
                 var mark = owner.Mark("GD02 강공격 · 패링 가능", center, size);

@@ -17,10 +17,11 @@ namespace KarmaPrototype
         [Min(0.1f)] public float heavyStrikeDamageMultiplier = 1.5f, shieldThrowDamageMultiplier = 0.8f;
         [Min(2)] public float autoShieldPeriod = 5;
         [Min(0.3f)] public float autoShieldWarning = 0.8f;
-        [Min(0.1f)] public float parryStunSeconds = 2;
+        [Min(0.1f)] public float parryStunSeconds = 1.5f;
         [Min(0.1f)] public float heavyParryCueSeconds = 0.3f, heavyHitStunSeconds = 1;
         [Min(1)] public float shieldThrowSpeed = 15 * KarmaSpace.Scale;
         [Header("GD04 전방 지면강타")]
+        [Min(0.1f)] public float rearCounterParryStunSeconds = 2;
         [Min(0.1f)] public float slamRange = 12 * KarmaSpace.Scale, slamHeight = 1.44f * KarmaSpace.Scale;
         [Min(0.1f)] public float slamFinalHeight = 4.32f * KarmaSpace.Scale;
         [Min(0.1f)] public float slamDamageMultiplier = 1, slamKnockUpSpeed = 12 * KarmaSpace.Scale;

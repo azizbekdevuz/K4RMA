@@ -9,6 +9,22 @@ namespace KarmaPrototype
         {
             public GDBasicPattern(KarmaEnemy owner) : base(owner) { }
             public override void Interrupt() => owner.animator.EndGuardBasicSwing();
+            static (Vector2 target, Vector2 center, Vector2 size) PlanSwing(Vector2 from, float dx, bool finish)
+            {
+                float facing = dx < 0 ? -1 : 1;
+                float step = Mathf.Clamp(Mathf.Abs(dx) - KarmaSpace.Units(1.8f), 0, KarmaSpace.Units(finish ? 3 : 2));
+                var target = new Vector2(Mathf.Clamp(from.x + facing * step, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), from.y);
+                Vector2 size = KarmaSpace.Units(finish ? new Vector2(4.2f, 2.1f) : new Vector2(3.3f, 1.8f));
+                Vector2 center = target + Vector2.right * facing * KarmaSpace.Units(1.6f);
+                return (target, center, size);
+            }
+            public static bool FirstSwingInHorizontalRange(KarmaEnemy owner)
+            {
+                var player = owner.game.Player;
+                var swing = PlanSwing(owner.Position, player.Position.x - owner.Position.x, false);
+                var body = player.DamageBounds;
+                return Mathf.Abs(body.center.x - swing.center.x) <= body.extents.x + swing.size.x * 0.5f;
+            }
             public override IEnumerator Execute()
             {
                 int count = owner.Enraged ? 3 : 2;
@@ -28,10 +44,7 @@ namespace KarmaPrototype
                     owner.direction = dx < 0 ? -1 : 1;
                     owner.art.localScale = new Vector3(owner.direction * KarmaSpace.GuardianArtScale, KarmaSpace.GuardianArtScale, 1);
                     bool finish = i == count - 1;
-                    float step = Mathf.Clamp(Mathf.Abs(dx) - KarmaSpace.Units(1.8f), 0, KarmaSpace.Units(finish ? 3 : 2));
-                    Vector2 target = new Vector2(Mathf.Clamp(owner.Position.x + owner.direction * step, KarmaStage.BossLeftWall, KarmaStage.BossRightWall), owner.Position.y);
-                    Vector2 size = KarmaSpace.Units(finish ? new Vector2(4.2f, 2.1f) : new Vector2(3.3f, 1.8f));
-                    Vector2 center = target + Vector2.right * owner.direction * KarmaSpace.Units(1.6f);
+                    var (target, center, size) = PlanSwing(owner.Position, dx, finish);
                     var mark = owner.Mark(finish ? "연속 베기 · 마무리" : "연속 베기 · 첫 타", center, size);
 
                     yield return owner.Wait(warning);

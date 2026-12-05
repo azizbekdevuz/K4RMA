@@ -136,6 +136,8 @@ namespace KarmaPrototype
             protected override bool Eligible(EnemyAttack attack, float distance, bool sight, bool escape)
             {
                 if (attack == EnemyAttack.GD05 || !base.Eligible(attack, distance, sight, escape)) return false;
+                if (attack == EnemyAttack.GroundStrike && owner.game.StageIndex == 1 && !AutoShieldActive)
+                    return GDBasicPattern.FirstSwingInHorizontalRange(owner);
                 if (attack == EnemyAttack.GD02) return owner.FightSeconds < owner.shieldUntil && distance <= Settings.heavyStrikeReach;
                 return attack != EnemyAttack.GD04 || escape;
             }

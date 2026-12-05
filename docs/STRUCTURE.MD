@@ -232,6 +232,8 @@ K4RMA/
 │   │   │   │   │   ├── Personalization.png
 │   │   │   │   │   └── StunStars.png
 │   │   │   │   ├── Rendering/
+│   │   │   │   │   ├── GuardGroundRupture.mat
+│   │   │   │   │   ├── GuardGroundRupture.shader
 │   │   │   │   │   ├── KarmaCombatGlow.mat
 │   │   │   │   │   ├── KarmaCombatGlow.shader
 │   │   │   │   │   ├── KarmaInheritanceReveal.shader

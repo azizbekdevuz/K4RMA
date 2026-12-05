@@ -56,11 +56,20 @@ namespace KarmaPrototype
                 eruptionRoot.transform.SetParent(owner.effectsRoot, false);
                 var slabs = new SpriteRenderer[count];
                 var homes = new Vector3[count];
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // Clip the artwork itself on WebGL so the arena-sized mask cannot cover the scene.
+                var slabMaterial = Resources.Load<Material>("Shared/Rendering/GuardGroundRupture");
+                var clipping = new MaterialPropertyBlock();
+                clipping.SetVector("_ArenaBounds", new Vector4(KarmaStage.ArenaLeft, 0, KarmaStage.ArenaRight, 16));
+#endif
                 for (int i = 0; i < count; i++)
                 {
                     var section = new GameObject("GD04 고정 지면 " + i).transform;
                     section.SetParent(eruptionRoot.transform, false);
                     section.position = new Vector2(centers[i].x, 0);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    var slab = KarmaVisuals.Box(section, "GD04 지면 상승 " + i, Vector2.zero, Vector2.one, Color.white, 4);
+#else
                     section.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = 4;
                     // Clip only below the floor and at arena walls, preserving the original wide artwork.
                     var aperture = KarmaVisuals.Box(section, "지면 위 표시 영역",
@@ -70,9 +79,15 @@ namespace KarmaPrototype
                     mask.isCustomRangeActive = true; mask.backSortingOrder = -1; mask.frontSortingOrder = 1;
                     aperture.enabled = false;
                     var slab = KarmaVisuals.Box(section, "GD04 지면 상승 " + i, Vector2.zero, Vector2.one, Color.white);
+#endif
                     if (!KarmaCombatVFX.ApplySprite(slab, "GuardSlamFan", "Impact", Vector2.one, true))
                         throw new System.InvalidOperationException("GD04 지면 상승 이미지가 없습니다.");
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    slab.sharedMaterial = slabMaterial;
+                    slab.SetPropertyBlock(clipping);
+#else
                     slab.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+#endif
                     // Preserve the authored pivot and aspect; center the rupture inside its fixed damage footprint.
                     float pixelsPerUnit = slab.sprite.pixelsPerUnit;
                     float uniformScale = (sizes[i].y + KarmaSpace.Units(0.2f)) / (slab.sprite.rect.height * 0.8f / pixelsPerUnit);

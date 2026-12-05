@@ -1292,6 +1292,7 @@ K4RMA/
 │   ├── screenshots/
 │   │   ├── k4rma-logo.png
 │   │   └── victory-stats.jpg
+│   ├── K4RMA_Requirements_Specification_Team_2_EN.docx
 │   ├── K4RMA_요구사항_명세서_2조.docx
 │   ├── RULES.en.md
 │   ├── RULES.MD

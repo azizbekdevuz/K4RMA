@@ -94,32 +94,32 @@ MonoBehaviour:
     poses:
     - Rise
   - id: RisingStunStars
-    source: Assets/Arts/RisingSlash/Effects/StunStars.png
+    source: Assets/Arts/Resources/Shared/Effects/StunStars.png
     sprites:
-    - {fileID: 21310000, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310002, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310004, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310006, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310008, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310010, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310012, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310014, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310016, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310018, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310020, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310022, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310024, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310026, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310028, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310030, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310032, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310034, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310036, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310038, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310040, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310042, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310044, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
-    - {fileID: 21310046, guid: 94f9b20fb05f44c78f5c1525950f77b7, type: 3}
+    - {fileID: 21310000, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310002, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310004, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310006, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310008, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310010, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310012, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310014, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310016, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310018, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310020, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310022, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310024, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310026, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310028, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310030, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310032, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310034, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310036, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310038, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310040, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310042, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310044, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
+    - {fileID: 21310046, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
     poses:
     - Frame00
     - Frame02

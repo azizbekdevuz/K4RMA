@@ -6,11 +6,15 @@ namespace KarmaPrototype
     {
         internal static System.Collections.IEnumerator PreloadArtwork(System.Action<float> progress = null)
         {
+#if KARMA_WEB_MOTION_PACKS
+            var names = new[] { "01_Dojo_NoMaster", "Master", "TrainingDummy" };
+#else
             var names = new[] { "01_Dojo_NoMaster", "04_Boss_Gate", "Master", "TrainingDummy" };
+#endif
             var requests = new ResourceRequest[names.Length];
             for (int i = 0; i < names.Length; i++)
                 requests[i] = names[i] == "Master" ? Resources.LoadAsync<KarmaArtResource>(PicturePath(names[i]))
-                    : Resources.LoadAsync<Texture2D>(PicturePath(names[i]));
+                    : KarmaOpeningTextures.Preload(PicturePath(names[i]));
             for (int i = 0; i < requests.Length; i++)
             {
                 yield return requests[i];
@@ -30,7 +34,11 @@ namespace KarmaPrototype
         {
             var parent = tutorial.transform;
             Picture(parent, "01_Dojo_NoMaster", new Vector2(0, 9), new Vector2(RoomWidth, RoomWidth * 9 / 16), -30);
-            Picture(parent, "04_Boss_Gate", new Vector2(RoomWidth, 9), new Vector2(RoomWidth, RoomWidth * 9 / 16), -30);
+#if KARMA_WEB_MOTION_PACKS
+            tutorial.StartCoroutine(AddGateWhenReady(parent));
+#else
+            AddGate(parent);
+#endif
             // Place the master on the ground in front of the dojo steps.
             Picture(parent, "Master", new Vector2(-12, MasterGroundCenter(4.8f)), new Vector2(4.39f, 4.8f), 2);
             BuildGround(parent);
@@ -90,6 +98,16 @@ namespace KarmaPrototype
             shadow.gameObject.AddComponent<KarmaTutorialResources>().Own(sprite, texture);
         }
 
+        static void AddGate(Transform parent)
+            => Picture(parent, "04_Boss_Gate", new Vector2(RoomWidth, 9), new Vector2(RoomWidth, RoomWidth * 9 / 16), -30);
+
+#if KARMA_WEB_MOTION_PACKS
+        static System.Collections.IEnumerator AddGateWhenReady(Transform parent)
+        {
+            while (!KarmaWebMotionPacks.Check(KarmaWebMotionPacks.Training, out _, out _)) yield return null;
+            AddGate(parent);
+        }
+#endif
         static void BuildGround(Transform parent)
         {
             float left = -26;
@@ -117,7 +135,7 @@ namespace KarmaPrototype
                 renderer.transform.localScale = Vector3.one * (size.y / (idle.rect.height / idle.pixelsPerUnit));
                 return renderer;
             }
-            var texture = Resources.Load<Texture2D>(PicturePath(name));
+            var texture = KarmaOpeningTextures.Get(PicturePath(name));
             if (texture == null) throw new System.InvalidOperationException("Missing tutorial artwork: " + name);
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect);
             var sr = KarmaVisuals.Box(parent, name, at, Vector2.one, Color.white, order);

@@ -54,7 +54,7 @@ namespace KarmaPrototype
                 if (swordRainFrames.Length != SwordRainChestDrawing || System.Array.Exists(swordRainFrames, sprite => sprite == null))
                     throw new System.InvalidOperationException("Missing WaveFinal SW05 drawings");
             }
-            swordCastArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Cast/" + motionForm);
+            swordCastArt = KarmaArtResource.LoadDirect<KarmaSwordBasicArt>("SwordWave/Cast/" + motionForm);
             const int expectedDrawings = 16;
             if (swordCastArt == null || swordCastArt.idle == null || swordCastArt.blade == null
                 || swordCastArt.poses.Length != expectedDrawings || swordCastArt.sockets.Length != expectedDrawings || swordCastArt.angles.Length != expectedDrawings)

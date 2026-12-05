@@ -1,9 +1,6 @@
 # K4RMA — combined ignore rules
 # Planning files and Unity prototype development.
 
-# Local Unity project settings
-/ProjectSettings/
-
 # Unity-generated folders
 /[Ll]ibrary/
 /[Tt]emp/
@@ -97,5 +94,6 @@ __pycache__/
 *.rej
 /backups/
 
-tests/Unity/RisingSlash/test_rising_preview.py
-tools/RisingSlash
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/Data/Plugins/lib_burst_generated.*

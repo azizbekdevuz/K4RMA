@@ -2,9 +2,9 @@
 
 [한국어](SUPPORT.md) | [English](SUPPORT.en.md)
 
-K4RMA is a university team's in-development 2D action game prototype. Continuous support, response times and compatibility across platforms are not guaranteed.
+K4RMA is a single-player 2D boss rush created by a university team. Continuous support, response times and compatibility across platforms are not guaranteed.
 
-- **Getting started:** [README.en.md](../../README.en.md) and [docs/planning/PROTOTYPE.md](../planning/PROTOTYPE.md).
+- **Getting started:** [Player and build guide](../../README.en.md).
 - **Ordinary game bugs:** [Open an issue](https://github.com/azizbekdevuz/K4RMA/issues/new). Include editor version, OS, reproduction and sanitized logs.
 - **Feature proposals:** [Open an issue](https://github.com/azizbekdevuz/K4RMA/issues/new).
 - **Security vulnerabilities:** Follow [SECURITY.en.md](SECURITY.en.md), not public issues.

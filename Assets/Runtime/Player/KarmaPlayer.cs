@@ -34,8 +34,6 @@ namespace KarmaPrototype
             }
         }
         public bool Shielded { get { return Time.time < guardUntil; } }
-        public bool TestInvincible { get; private set; }
-        public void ToggleTestInvincibility() { TestInvincible = !TestInvincible; }
         public void Initialize(KarmaGame director)
         {
             game = director;
@@ -67,7 +65,6 @@ namespace KarmaPrototype
         {
             if (game == null) return;
             if (game.Phase == RunPhase.Ending) return;
-            if (!game.SettingsOpen && KarmaInput.Pressed(KarmaAction.ToggleInvincibility)) ToggleTestInvincibility();
             if (game.Paused) { airSlashBufferedUntil = 0; return; }
             if (!game.IsCombat) ClearStatus();
             aura.enabled = Shielded;

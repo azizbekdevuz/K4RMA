@@ -2,7 +2,7 @@
 
 [한국어](LICENSE.md) | [English](LICENSE.en.md)
 
-> **Status:** This is a proposed reservation-of-rights notice for materials rightfully owned by K4RMA contributors. Until all contributors' rights and release approvals are verified, do not treat it as a signed team-wide licensing agreement or proof of ownership of third-party assets.
+The team has cleared this release for source asset and game build distribution. The following terms describe ownership and use of the published materials.
 
 Copyright © 2026 K4RMA original authors and respective rights holders. All rights reserved.
 
@@ -16,7 +16,7 @@ Except with express advance authorization from the relevant rights holders or as
 Official game builds may be used under their accompanying release terms. Free distribution of a playable build does not grant permission to reuse the source code or assets. Check any applicable distribution-specific EULA or release notice.
 
 ## Third-party and open-source materials
-Unity, Unity packages, libraries, fonts, externally sourced assets and other third-party components remain governed by **their own terms**. This notice neither overrides nor relicenses them. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for documented and unresolved items.
+Unity, Unity packages, libraries, fonts, externally sourced assets and other third-party components remain governed by **their own terms**. This notice neither overrides nor relicenses them. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.en.md) for documented and unresolved items.
 
 ## AI-assisted material
 The use of generative tools does not itself establish exclusive copyright or redistribution rights. Provenance, tool terms, input rights and human creative contributions must be examined per asset.

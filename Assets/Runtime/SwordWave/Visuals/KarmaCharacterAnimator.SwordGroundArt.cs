@@ -21,7 +21,7 @@ namespace KarmaPrototype
 
         void ConfigureSwordGroundArt()
         {
-            swordGroundArt = Resources.Load<KarmaSwordBasicArt>("SwordWave/Ground/" + motionForm);
+            swordGroundArt = KarmaArtResource.LoadDirect<KarmaSwordBasicArt>("SwordWave/Ground/" + motionForm);
             if (swordGroundArt == null || swordGroundArt.poses.Length != 9 || swordGroundArt.blade == null)
                 throw new System.InvalidOperationException("Missing reverse-grip SW03 art: " + motionForm);
             var node = new GameObject("Ground reverse rigid blade");

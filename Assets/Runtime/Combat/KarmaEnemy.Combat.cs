@@ -58,6 +58,12 @@ namespace KarmaPrototype
             }
             ReceiveDamage(amount);
         }
+#if KARMA_PRESENTATION
+        internal void DefeatForPresentation()
+        {
+            if (Alive && !stopped && game.IsCombat) ReceiveDamage(Health);
+        }
+#endif
         void ReceiveDamage(float amount)
         {
             if (amount <= 0) return;

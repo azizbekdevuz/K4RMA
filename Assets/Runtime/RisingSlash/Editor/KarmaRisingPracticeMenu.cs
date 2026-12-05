@@ -41,7 +41,5 @@ namespace KarmaPrototype.EditorTools
         public static void Pattern4() => KarmaBossPractice.Request(Essence.RisingSlash, KarmaBossPractice.Mode.Single, 5);
         [MenuItem("K4RMA/상승베기형/UP05 연습", false, 36)]
         public static void Pattern5() => KarmaBossPractice.Request(Essence.RisingSlash, KarmaBossPractice.Mode.Single, 6);
-        [MenuItem("K4RMA/상승베기형/전체 패턴 순회 검사", false, 60)]
-        public static void Sequence() => KarmaBossPractice.Request(Essence.RisingSlash, KarmaBossPractice.Mode.Sequence);
     }
 }

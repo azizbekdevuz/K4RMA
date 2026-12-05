@@ -150,7 +150,7 @@ MonoBehaviour:
     poses:
     - Ward
   - id: GuardStunStars
-    source: Assets/Arts/Guard/Effects/StunStars.png
+    source: Assets/Arts/Resources/Shared/Effects/StunStars.png
     sprites:
     - {fileID: 21310000, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}
     - {fileID: 21310002, guid: 4fc97745e01941c1ab8e30b1cb675e0b, type: 3}

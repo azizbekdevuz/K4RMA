@@ -27,7 +27,30 @@ namespace KarmaPrototype
             counts = null;
         }
 
+#if KARMA_WEB_MOTION_PACKS
+        internal static IEnumerator PreparePlayer(Action<float> progress = null)
+        {
+            var pending = new ResourceRequest[playerOpening.Length];
+            for (int index = 0; index < playerOpening.Length; index++)
+            {
+                string key = Root + "Player/" + playerOpening[index];
+                if (KarmaWebMotionPacks.ForKey(key) == null)
+                    pending[index] = Resources.LoadAsync<KarmaArtResource>(key);
+            }
+            for (int index = 0; index < pending.Length; index++)
+            {
+                var request = pending[index];
+                if (request != null)
+                {
+                    if (!request.isDone) yield return request;
+                    if (request.asset != null) commonPlayer.Frames("Player", playerOpening[index]);
+                }
+                progress?.Invoke((index + 1f) / pending.Length);
+            }
+        }
+#else
         internal static IEnumerator PreparePlayer(Action<float> progress = null) => commonPlayer.Prepare("Player", playerOpening, progress);
+#endif
         internal static bool TryPreparedPlayer(string motion, out Sprite[] frames)
             => commonPlayer.loaded.TryGetValue(("Player", motion), out frames);
 
@@ -40,6 +63,17 @@ namespace KarmaPrototype
                 string motion = motions[i];
                 if (Has(form, motion) && !loaded.ContainsKey((form, motion)))
                 {
+#if KARMA_WEB_MOTION_PACKS
+                    var pack = KarmaWebMotionPacks.Get(form);
+                    if (pack != null)
+                    {
+                        var bundleRequest = pack.LoadAssetAsync<KarmaArtResource>(Root + form + "/" + motion);
+                        yield return bundleRequest;
+                        if (bundleRequest.asset != null) Frames(form, motion);
+                        yield return null;
+                        continue;
+                    }
+#endif
                     var request = Resources.LoadAsync<KarmaArtResource>(Root + form + "/" + motion);
                     yield return request;
                     if (request.asset != null) Frames(form, motion);

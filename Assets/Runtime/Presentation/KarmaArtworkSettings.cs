@@ -49,6 +49,14 @@ namespace KarmaPrototype
             return KarmaArtwork.Sprite("BossAppearance", type == Essence.SwordWave ? "Wave" : type == Essence.RisingSlash ? "Rise" : "Ward");
         }
 
-        public Texture2D Texture(string name) { return name == "MenuBackground" ? menuBackground : null; }
+        public Texture2D Texture(string name)
+        {
+            if (name != "MenuBackground") return null;
+#if KARMA_WEB_MOTION_PACKS
+            return KarmaOpeningTextures.Get("UI/MenuBackground");
+#else
+            return menuBackground;
+#endif
+        }
     }
 }

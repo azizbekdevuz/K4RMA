@@ -3,7 +3,7 @@
 [한국어](SECURITY.md) | [English](SECURITY.en.md)
 
 ## 지원 범위
-K4RMA는 현재 개발 중인 Unity 프로토타입입니다. 공개적으로 검증된 보안 유지보수 기간이나 수정 SLA를 제공하지 않습니다. 보안 수정은 유지관리자가 지원 범위를 확인한 후 처리합니다.
+K4RMA의 게임 빌드, 웹 플레이어와 배포 도구에 관한 보안 제보를 받습니다. 공개적으로 검증된 보안 유지보수 기간이나 수정 SLA를 제공하지 않습니다. 보안 수정은 유지관리자가 지원 범위를 확인한 후 처리합니다.
 
 ## 비공개 제보
 1. 저장소에 **Private vulnerability reporting** 기능이 활성화되어 있다면 GitHub의 **Security → Report a vulnerability**를 이용합니다.

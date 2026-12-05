@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
@@ -12,7 +11,7 @@ namespace KarmaPrototype.EditorTools
     [InitializeOnLoad]
     public static class KarmaBossPractice
     {
-        public enum Mode { Combat, Single, Sequence, Ending }
+        public enum Mode { Combat, Single }
         public sealed class Pattern
         {
             public readonly EnemyAttack Attack;
@@ -35,8 +34,6 @@ namespace KarmaPrototype.EditorTools
         const string RequestKey = "K4RMA.Practice.MenuRequest";
         const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly Dictionary<Essence, Definition> definitions = new Dictionary<Essence, Definition>();
-        public static IEnumerable<Definition> Definitions => definitions.Values;
-        public static string Status { get; private set; }
         static Definition active;
         static Mode mode;
         static int index;
@@ -52,8 +49,6 @@ namespace KarmaPrototype.EditorTools
                 Stop(); SessionState.EraseString(RequestKey);
             };
         }
-        [MenuItem("K4RMA/엔딩/캠페인 엔딩 미리보기", false, 1000)]
-        public static void PreviewCampaignEnding() => Request(Essence.SwordWave, Mode.Ending);
 
         public static void Register(Definition definition) { definitions[definition.Kind] = definition; }
         public static void Request(Essence kind, Mode requestedMode, int patternIndex = 0)
@@ -77,44 +72,21 @@ namespace KarmaPrototype.EditorTools
             game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             if (game == null) return;
             active = definition; mode = (Mode)request.mode;
-            index = mode == Mode.Sequence ? 0 : Mathf.Clamp(request.index, 0, active.Patterns.Length - 1);
-            bool endingPreview = mode == Mode.Ending;
-            if (endingPreview && game.SettingsOpen) game.CloseSettings();
+            index = Mathf.Clamp(request.index, 0, active.Patterns.Length - 1);
             game.StartRun();
             var order = new List<Essence> { active.Kind };
             if (mode == Mode.Single) order.AddRange(active.Patterns[index].Inherited);
             else foreach (Essence kind in Enum.GetValues(typeof(Essence))) if (kind != active.Kind) order.Add(kind);
             foreach (var kind in order) { game.Player.Essences.Preview(kind); game.Player.Essences.Confirm(out _); }
             SetProperty(game, "StageIndex", order.Count); Invoke(game, "LoadRoom", true);
-            var roomEnemy = game.Enemies[0];
+            enemy = game.Enemies[0];
             game.Player.ResetForRoom(new Vector2(18, KarmaSpace.PlayerHalfHeight), true);
-            if (endingPreview)
-            {
-                SessionState.EraseString(RequestKey);
-                var director = game;
-                Stop();
-                roomEnemy.StartCoroutine(EnterCampaignEnding(director, roomEnemy));
-                return;
-            }
-            enemy = roomEnemy;
-            game.Player.ToggleTestInvincibility();
             enemy.transform.position = new Vector3(24, KarmaSpace.GuardianGroundY, 0);
             Set(enemy, "engaged", true); SetHold(mode != Mode.Combat);
             SessionState.EraseString(RequestKey); awaiting = starting = false;
             if (mode == Mode.Combat) Report(active.Name + " · 전체 패턴 연습");
             else StartPattern();
         }
-        static IEnumerator EnterCampaignEnding(KarmaGame director, KarmaEnemy target)
-        {
-            // Allow a frame for the new run's audio host state to settle before the defeat cue.
-            yield return null;
-            yield return null;
-            if (target == null || !target.isActiveAndEnabled || !director.IsCombat) yield break;
-            target.TakeDamage(target.MaxHealth * 100);
-            if (director.Phase != RunPhase.Ending)
-                Debug.LogError("K4RMA: Campaign ending preview could not start.");
-        }
-
         static void Tick()
         {
             if (!EditorApplication.isPlaying) return;
@@ -134,8 +106,6 @@ namespace KarmaPrototype.EditorTools
                     && active.Patterns[index].HasPendingEffects?.Invoke(enemy) != true)
                 {
                     awaiting = false;
-                    if (mode == Mode.Sequence && ++index >= active.Patterns.Length)
-                    { Report(active.Name + " · 전체 패턴 순회 완료"); active = null; return; }
                     nextRunAt = enemy.FightSeconds + 0.8;
                 }
                 else if (enemy.FightSeconds > deadline)
@@ -158,7 +128,7 @@ namespace KarmaPrototype.EditorTools
             if (active.Patterns[index].HasPendingEffects?.Invoke(enemy) == true) yield break;
             var pattern = active.Patterns[index]; Invoke(enemy, "InterruptPattern"); SetHold(true);
             awaiting = true; nextRunAt = enemy.FightSeconds + 0.25; deadline = enemy.FightSeconds + 90;
-            Report(active.Name + " · " + pattern.Label + (mode == Mode.Sequence ? " · 순회 " + (index + 1) + "/" + active.Patterns.Length : " 연습"));
+            Report(active.Name + " · " + pattern.Label + " 연습");
             if (active.Passive != null && active.Passive(enemy, pattern.Attack)) { nextRunAt += 2; yield break; }
             Set(enemy, "selected", pattern.Attack); Set(enemy, "previous", (EnemyAttack)(-1));
             float facing = game.Player.Position.x < enemy.Position.x ? -1 : 1;
@@ -175,7 +145,7 @@ namespace KarmaPrototype.EditorTools
             active = null; enemy = null; game = null;
         }
         static void SetHold(bool value) { if (enemy != null) Set(Get(enemy, "behavior"), "PracticeHold", value); }
-        static void Report(string message) { Status = message; Debug.Log(message); GameView()?.ShowNotification(new GUIContent(message)); }
+        static void Report(string message) { Debug.Log(message); GameView()?.ShowNotification(new GUIContent(message)); }
         public static object Get(object target, string name) => Field(target.GetType(), name).GetValue(target);
         static void Set(object target, string name, object value) => Field(target.GetType(), name).SetValue(target, value);
         static FieldInfo Field(Type type, string name)

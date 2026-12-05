@@ -5,7 +5,7 @@
 > 저장소는 공개적으로 열람할 수 있어도 오픈소스 프로젝트로 일반 기여를 허용한다는 뜻이 아닙니다. 외부 기여는 관리자와 **사전 협의**하세요. [LICENSE](../legal/LICENSE.md) · [GOVERNANCE](GOVERNANCE.md)
 
 ## 작업 전
-1. [README](../../README.md), [AGENTS](../../AGENTS.md), [팀 규칙](../RULES.MD), [구조](../STRUCTURE.MD)를 확인하고 실제 코드와 씬을 살핍니다. 초기 기획 문서의 미확정 정보를 현재 동작으로 가정하지 마세요.
+1. [README](../../README.md), [AGENTS](../../AGENTS.md), [팀 규칙](../RULES.MD), [구조](../STRUCTURE.MD)를 확인하고 실제 코드와 씬을 살핍니다.
 2. 작업 범위, 담당자, 이슈, 완료 기준을 정하고 공유 Unity 씬·프리팹·공통 전투 코드 수정은 사전 조율합니다.
 3. Unity `6000.6.2f1` 및 현재 `Packages/manifest.json`의 의존성에 맞춥니다.
 

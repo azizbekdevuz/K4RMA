@@ -5,7 +5,7 @@ namespace KarmaPrototype
 {
     // A rehearsal of existing skills inside Transition. This component never
     // selects/executes an attack, changes progression, or creates a damage object.
-    public sealed class KarmaGuardianGrowth : MonoBehaviour
+    public sealed partial class KarmaGuardianGrowth : MonoBehaviour
     {
         public enum Motion { Sweep, Rise, Surround, Return, Slam, Dash }
         public struct Technique
@@ -385,84 +385,6 @@ namespace KarmaPrototype
         static Vector2 PoseAnchor(Sprite pose, Vector2 normalized) =>
             (Vector2.Scale(normalized, pose.rect.size) - pose.pivot) / pose.pixelsPerUnit;
 
-        void DrawFirstForm(float progress)
-        {
-            if (formReveal == null)
-            {
-                animator.GrowthPose("Recovery", true, Vector2.zero);
-                formPicture = animator.GetComponentInChildren<SpriteRenderer>();
-                var next = animator.GrowthSprite("Idle");
-                Bounds area = formPicture.sprite.bounds;
-                float height = area.size.y;
-                area.Encapsulate(next.bounds);
-                Vector2 grip = PoseAnchor(formPicture.sprite, new Vector2(0.59f, 0.50f));
-                Vector2 oldFace = PoseAnchor(formPicture.sprite, new Vector2(0.393f, 0.878f));
-                Vector2 newFace = PoseAnchor(next, techniques[0].FaceInIdle);
-                Vector2 farthest = Vector2.Max(grip - (Vector2)area.min, (Vector2)area.max - grip);
-                formMaterial = new Material(Resources.Load<Shader>("Shared/Rendering/KarmaInheritanceReveal"));
-                formMaterial.SetVector("_Grip", new Vector4(grip.x, grip.y, height, farthest.magnitude));
-                formMaterial.SetVector("_Faces", new Vector4(oldFace.x, oldFace.y, newFace.x, newFace.y));
-                originalFormMaterial = formPicture.sharedMaterial;
-                formPicture.sharedMaterial = formMaterial;
-
-                formReveal = new GameObject("First inherited form").AddComponent<SpriteRenderer>();
-                formReveal.transform.SetParent(formPicture.transform, false);
-                formReveal.sprite = next;
-                formReveal.color = formPicture.color;
-                formReveal.flipX = formPicture.flipX; formReveal.flipY = formPicture.flipY;
-                formReveal.sortingLayerID = formPicture.sortingLayerID;
-                formReveal.sortingOrder = formPicture.sortingOrder + 1;
-                formReveal.sharedMaterial = formMaterial;
-                var layer = new MaterialPropertyBlock();
-                layer.SetFloat("_Incoming", 1);
-                formReveal.SetPropertyBlock(layer);
-            }
-            formMaterial.SetFloat("_FormAmount", progress);
-        }
-
-        void EndFirstForm()
-        {
-            if (formMaterial == null) return;
-            if (formPicture != null) formPicture.sharedMaterial = originalFormMaterial;
-            if (formReveal != null) { formReveal.enabled = false; Destroy(formReveal.gameObject); }
-            Destroy(formMaterial);
-            formMaterial = null; formReveal = null;
-        }
-
-        void DrawAttempt(float t)
-        {
-            int index = Mathf.Min(2, Mathf.FloorToInt((t - Observed) / AttemptSpan));
-            CurrentAttempt = index + 1;
-            float local = t - Observed - index * AttemptSpan;
-            if (index == 0) ShowSource(1, 0.6f, 1 - Smooth(0.15f, 0.65f, local));
-            if (local < AttemptReleaseEnd)
-            {
-                CurrentBeat = Beat.Imitate;
-                animator.GrowthPose(techniques[1].Copy, true, Vector2.zero);
-                if (order[0] == Essence.RisingSlash)
-                    animator.ShowRisingCopyAttempt(order[1], local);
-                else PresentStageBody(1, local / AttemptReleaseEnd);
-                float action = Mathf.InverseLerp(0.3f, AttemptReleaseEnd, local);
-                if (local >= 0.3f && CurrentAttempt != lastSoundedAttempt)
-                {
-                    lastSoundedAttempt = CurrentAttempt;
-                    var cue = order[1] switch {
-                        Essence.SwordWave => KarmaSfxId.SwWaveLaunch,
-                        Essence.RisingSlash => KarmaSfxId.PlRisingSlash,
-                        _ => KarmaSfxId.GdShieldActivate
-                    };
-                    KarmaAudio.Play(cue, lifetimeOwner: this, gainScale: 0.45f, playOnce: true);
-                }
-                DrawOriginal(guardian.Position, order[1], action * (0.32f + index * 0.16f),
-                    Smooth(0.27f, 0.4f, local) * (1 - Smooth(0.8f, AttemptReleaseEnd, local)) * 0.8f);
-                if (index == 2 && local > 0.8f) DrawFailedPieces(local - 0.8f);
-            }
-            else
-            {
-                CurrentBeat = Beat.Stagger;
-                animator.GrowthStumble(techniques[1].Prepare, CurrentAttempt, local - AttemptReleaseEnd);
-            }
-        }
         void ShowSource(int index, float seconds, float opacity)
         {
             sourceRoot.position = new Vector3(memoryX, KarmaSpace.PlayerHalfHeight, 0);
@@ -522,134 +444,9 @@ namespace KarmaPrototype
             lastCastSound = cue;
             KarmaAudio.Play(cue.Value, lifetimeOwner: this, gainScale: 0.85f, playOnce: true);
         }
-        void CreateFailedPieces()
-        {
-            var source = original.sprite;
-            if (source == null) return;
-            Rect rect = source.rect;
-            for (int i = 0; i < 3; i++)
-            {
-                var part = new Rect(rect.x + rect.width * i / 3, rect.y, rect.width / 3, rect.height);
-                pieceSprites[i] = Sprite.Create(source.texture, part, Vector2.one * 0.5f, source.pixelsPerUnit);
-                pieceSprites[i].name = "Broken copy fragment " + i;
-                failedPieces[i] = Layer(pieceSprites[i].name, pieceSprites[i], 11);
-            }
-        }
-        void DrawFailedPieces(float elapsed)
-        {
-            float fall = Mathf.Clamp01(elapsed / 0.85f);
-            for (int i = 0; i < 3; i++)
-            {
-                float side = i - 1;
-                Vector2 point = guardian.Position + new Vector2(facing * (1.8f + side * (0.5f + fall)),
-                    0.9f - fall * fall * 2.4f + Mathf.Sin(fall * Mathf.PI) * 0.3f);
-                Display(failedPieces[i], point, new Vector2(1.4f, 3.3f) * (1 - fall * 0.4f),
-                    side * fall * 60, facing, (1 - fall) * 0.85f, new Color(0.7f, 0.75f, 0.85f));
-            }
-        }
         void PresentStageBody(int techniqueIndex, float progress)
         {
             techniques[0].PresentBody?.Invoke(CurrentBeat, order[techniqueIndex], progress, CurrentAttempt, fallenBody);
-        }
-        void DrawRisingMastery(float t)
-        {
-            // Use the return beat for the last landing so all three skill clips
-            // can play their native 12 FPS frames before the ultimate hint.
-            const float castDuration = 15 * KarmaBootstrap.Step;
-            if (t < FirstStroke)
-            {
-                CurrentBeat = Beat.TakeStance;
-                animator.GrowthPose("Idle", false, Vector2.zero);
-                return;
-            }
-            if (t < FirstStroke + 3 * castDuration)
-            {
-                CurrentBeat = Beat.Combine;
-                float elapsed = t - FirstStroke;
-                int index = Mathf.FloorToInt(elapsed / castDuration);
-                PlayCastSound(index, techniques[index].PresentCast(demonstrations[index], elapsed - index * castDuration, facing));
-                return;
-            }
-            if (t >= HintStart && t < HintEnd)
-            {
-                CurrentBeat = Beat.Foreshadow;
-                animator.PresentRisingMasteryHint(ultimateHints[0], t - HintStart);
-                return;
-            }
-            CurrentBeat = t < HintStart ? Beat.Combine : Beat.Ready;
-            animator.GrowthPose("Idle", false, Vector2.zero);
-        }
-
-        void DrawMastery(float t)
-        {
-            CurrentBeat = Beat.Combine;
-            if (t < FirstStroke)
-            {
-                CurrentBeat = Beat.TakeStance;
-                animator.GrowthPose(t < MasterStance ? "Idle" : techniques[0].Copy, false, Vector2.zero);
-                PresentStageBody(0, (t - MasterStance) / (FirstStroke - MasterStance));
-                return;
-            }
-            if (t < ChainEnd)
-            {
-                int i = t < strokeStarts[1] ? 0 : t < strokeStarts[2] ? 1 : 2;
-                float progress = (t - strokeStarts[i]) / techniques[i].StrokeSeconds;
-                if (progress < 1) Adapt(i, progress, i == 0 ? techniques[0].Copy : techniques[i - 1].Release);
-                else HoldReady(i);
-                return;
-            }
-            if (t < HintStart)
-            {
-                animator.GrowthPose(techniques[2].Release, false, Vector2.zero);
-                PresentStageBody(2, 1f);
-                return;
-            }
-            if (t < HintEnd)
-            {
-                CurrentBeat = Beat.Foreshadow;
-                float hint = Mathf.InverseLerp(HintStart, HintEnd, t);
-                DrawUltimateHint(hint);
-                PresentStageBody(2, hint);
-                return;
-            }
-            CurrentBeat = Beat.Ready;
-            animator.GrowthPose(ultimate.Release, false, Vector2.zero);
-            PresentStageBody(2, 1f);
-        }
-
-        void DrawUltimateHint(float progress)
-        {
-            animator.GrowthPose(progress < 0.4f ? ultimate.Prepare : ultimate.Release, false, Vector2.zero);
-            float fade = 1 - Smooth(0.8f, 1, progress);
-            Vector2 center = guardian.Position + Vector2.up * 1.1f;
-            if (ultimate.Movement == Motion.Rise)
-            {
-                for (int i = 0; i < ultimateHints.Length; i++)
-                {
-                    float form = Smooth(i * 0.12f, i * 0.12f + 0.25f, progress);
-                    Vector2 point = center + new Vector2(facing * (i - 1) * 3, 3.5f + form);
-                    Display(ultimateHints[i], point, ultimate.Size, 0, facing, form * fade * 0.8f, Color.white);
-                }
-                return;
-            }
-            float open = Smooth(0, 0.35f, progress);
-            if (ultimate.Movement == Motion.Dash)
-            {
-                Display(ultimateHints[0], center, ultimate.Size, 0, facing, open * fade * 0.6f, Color.white);
-                // Show the shield and two crossing paths, as in the actual dash windup.
-                for (int i = 1; i <= 2; i++)
-                {
-                    float trace = Mathf.InverseLerp(i * 0.17f, i * 0.17f + 0.38f, progress);
-                    float slope = i == 1 ? 1 : -1;
-                    Vector2 path = center + new Vector2(facing * (1 + 4 * trace), slope * (trace - 0.5f) * 2.5f);
-                    Display(ultimateHints[i], path, new Vector2(5, 3), facing * slope * 25, facing,
-                        Mathf.Sin(trace * Mathf.PI) * fade * 0.72f, Color.white);
-                }
-                return;
-            }
-            center.y = 0.25f;
-            Display(ultimateHints[0], center, ultimate.Size * Mathf.Lerp(0.3f, 1, open), 0, facing,
-                open * fade * 0.8f, Color.white);
         }
         void OnDestroy()
         {

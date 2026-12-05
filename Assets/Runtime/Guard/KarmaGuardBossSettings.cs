@@ -31,6 +31,7 @@ namespace KarmaPrototype
         [Min(0.1f)] public float trialHeavyStrikeDamageMultiplier = 1.15f;
         [Min(0.1f)] public float trialDamageMultiplier = 0.45f, trialParryStunSeconds = 1.1f;
         [Min(1)] public int trialFailureHits = 3;
-        [Min(0.1f)] public float trialExplosionDamageMultiplier = 2, trialSuccessStunSeconds = 4;
+        [Range(0, 1)] public float trialExplosionMaxHealthFraction = 0.2f;
+        [Min(0.1f)] public float trialSuccessStunSeconds = 4;
     }
 }

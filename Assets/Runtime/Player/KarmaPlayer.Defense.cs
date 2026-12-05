@@ -73,8 +73,12 @@ namespace KarmaPrototype
         }
         internal bool TakeTerrainDamage(float damage)
         {
-            if (!game.IsCombat || game.Paused || Health <= 0 || damage <= 0 || TestInvincible
-                || Time.time < invulnerableUntil) return false;
+            if (TestInvincible || Time.time < invulnerableUntil) return false;
+            return TakeUnavoidableDamage(damage);
+        }
+        internal bool TakeUnavoidableDamage(float damage)
+        {
+            if (!game.IsCombat || Health <= 0 || damage <= 0) return false;
             float actual = Mathf.Min(Health, damage);
             Health -= actual;
             game.DamageTaken += actual;

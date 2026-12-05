@@ -113,8 +113,6 @@ namespace KarmaPrototype
                 owner.state = ActionState.Recover;
                 if (!trial.Passed)
                 {
-                    // Stop all room attacks before the blast tell, so the last ordinary hit's
-                    // invulnerability expires naturally. Do not alter player invulnerability.
                     owner.state = ActionState.Telegraph;
                     dome.WarnFailure();
                     yield return owner.Wait(Mathf.Max(0.55f, owner.game.Config.hitInvulnerability + 0.05f));
@@ -123,7 +121,8 @@ namespace KarmaPrototype
                     KarmaAudio.Play(KarmaSfxId.GdDomeFailure, lifetimeOwner: owner);
                     owner.game.PresentationShake(0.3f, 1.7f);
                     var player = owner.game.Player;
-                    if (player.TakeTerrainDamage(owner.Damage * Settings.trialExplosionDamageMultiplier))
+                    float blastDamage = owner.game.Config.playerHealth * Settings.trialExplosionMaxHealthFraction;
+                    if (player.TakeUnavoidableDamage(blastDamage) && player.Health > 0)
                     {
                         player.Stun(2f);
                         KarmaCombatVFX.SpawnSprite(owner.effectsRoot, player.Position, "HitVFX", "Burst", KarmaSpace.Units(Vector2.one * 1.8f), 0.25f);

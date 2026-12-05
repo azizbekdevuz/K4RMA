@@ -38,7 +38,7 @@ MonoBehaviour:
     trialChaseSpeed: 7.5
     trialParryStunSeconds: 1.1
     trialFailureHits: 3
-    trialExplosionDamageMultiplier: 2
+    trialExplosionMaxHealthFraction: 0.2
     trialSuccessStunSeconds: 4
     slamRange: 24
     slamHeight: 2.88

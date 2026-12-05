@@ -1314,8 +1314,8 @@ public static partial class KarmaGuardPlayChecks
         var settings = game.Config.BossTuning.guard;
         float baseDamage = game.Config.enemyDamage * game.Config.BossTuning.damageMultiplier * settings.damageScale;
         Check(settings.trialDuration == 9 && settings.trialFailureHits == 3
-            && settings.trialExplosionDamageMultiplier == 2 && settings.trialSuccessStunSeconds == 4,
-            "GD05 uses the saved nine-second trial, three-hit failure, double-damage blast and four-second opening");
+            && settings.trialExplosionMaxHealthFraction == 0.2f && settings.trialSuccessStunSeconds == 4,
+            "GD05 uses a nine-second trial, three-hit failure, 20% max-health blast and four-second opening");
         Check(settings.heavyStrikeDamageMultiplier == 1.5f && settings.trialHeavyStrikeDamageMultiplier == 1.15f
             && settings.trialDamageMultiplier == 0.45f, "GD05 has separate heavy strike and ricochet damage");
         settings.trialDuration = 2;
@@ -1396,6 +1396,9 @@ public static partial class KarmaGuardPlayChecks
                 {
                     Check(enemy.Invulnerable && Get<bool>(player, "confined") && State() == "Telegraph"
                         && player.Health == healthBeforeEnding, "Failure stops the attacks and announces a blast before applying damage");
+                    Set(player, "invulnerableUntil", Time.time + 10);
+                    if (hits == 4) player.ToggleTestInvincibility();
+                    Get<KarmaTechniqueState>(player, "techniques").ArmCounter(Time.time, 10);
                     int parries = player.ParryCount;
                     float lastHealthyAt = Time.time;
                     await Until(() =>
@@ -1407,8 +1410,9 @@ public static partial class KarmaGuardPlayChecks
                     float stunUntil = Get<float>(player, "stunUntil");
                     Check(player.Stunned && stunUntil >= lastHealthyAt + 2f && stunUntil <= Time.time + 2f,
                         "A damaging GD05 failure blast stuns the surviving player for two seconds");
-                    Check(Mathf.Abs(healthBeforeEnding - player.Health - baseDamage * settings.trialExplosionDamageMultiplier) < 0.02f
-                        && player.ParryCount == parries && !enemy.Stunned, "Failure explosion deals one extra basic-hit amount and grants no boss stun");
+                    Check(Mathf.Abs(healthBeforeEnding - player.Health - game.Config.playerHealth * 0.2f) < 0.02f
+                        && player.ParryCount == parries && !enemy.Stunned, "Failure blast bypasses defenses for 20% of maximum HP");
+                    if (hits == 4) player.ToggleTestInvincibility();
                     var dome = UnityEngine.Object.FindAnyObjectByType<KarmaGuardDome>();
                     Check(dome != null && Get<bool>(dome, "exploding"), "Failure visually explodes the room shell");
                     float afterExplosion = player.Health;

@@ -134,6 +134,13 @@ namespace KarmaPrototype
         void LateUpdate()
         {
             if (actor == null) { Destroy(gameObject); return; }
+#if KARMA_WEB_MOTION_PACKS
+            if (comparisonGame != null && comparisonGame.StageSkipQueued)
+            {
+                Destroy(gameObject);
+                return;
+            }
+#endif
             if (comparisonGame != null && comparisonGame.Paused) return;
             age += Time.deltaTime;
             if (age >= duration)

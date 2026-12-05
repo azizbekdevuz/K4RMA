@@ -15,12 +15,13 @@ namespace KarmaPrototype
         [Min(0.1f)] public float heavyStrikeReach = 4 * KarmaSpace.Scale;
         [Header("방어형 · 미정 항목의 조정 가능한 초기값")]
         [Min(0.1f)] public float heavyStrikeDamageMultiplier = 1.5f, shieldThrowDamageMultiplier = 0.8f;
-        [Min(2)] public float autoShieldPeriod = 8;
+        [Min(2)] public float autoShieldPeriod = 5;
         [Min(0.3f)] public float autoShieldWarning = 0.8f;
-        [Min(0.1f)] public float parryStunSeconds = 2;
+        [Min(0.1f)] public float parryStunSeconds = 1.5f;
         [Min(0.1f)] public float heavyParryCueSeconds = 0.3f, heavyHitStunSeconds = 1;
         [Min(1)] public float shieldThrowSpeed = 15 * KarmaSpace.Scale;
         [Header("GD04 전방 지면강타")]
+        [Min(0.1f)] public float rearCounterParryStunSeconds = 2;
         [Min(0.1f)] public float slamRange = 12 * KarmaSpace.Scale, slamHeight = 1.44f * KarmaSpace.Scale;
         [Min(0.1f)] public float slamFinalHeight = 4.32f * KarmaSpace.Scale;
         [Min(0.1f)] public float slamDamageMultiplier = 1, slamKnockUpSpeed = 12 * KarmaSpace.Scale;
@@ -31,6 +32,7 @@ namespace KarmaPrototype
         [Min(0.1f)] public float trialHeavyStrikeDamageMultiplier = 1.15f;
         [Min(0.1f)] public float trialDamageMultiplier = 0.45f, trialParryStunSeconds = 1.1f;
         [Min(1)] public int trialFailureHits = 3;
-        [Min(0.1f)] public float trialExplosionDamageMultiplier = 2, trialSuccessStunSeconds = 4;
+        [Range(0, 1)] public float trialExplosionMaxHealthFraction = 0.2f;
+        [Min(0.1f)] public float trialSuccessStunSeconds = 4;
     }
 }

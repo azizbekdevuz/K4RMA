@@ -197,9 +197,9 @@ namespace KarmaPrototype
             behavior.ContactStarting(hitPattern, contact);
             if (behavior.TryPlayerCrowdControl(hitPattern, contact, out var crowdControl, out var seconds))
                 player.TakeCrowdControlHit(amount, crowdControl, seconds, Vector2.zero,
-                    !contact.ParryWithoutRiposte, hitAt);
+                    !contact.ParryWithoutRiposte, hitAt, contact.HealOnParry);
             else
-                player.TakeDamageAt(amount, !contact.ParryWithoutRiposte, hitAt ?? Time.time);
+                player.TakeDamageAt(amount, !contact.ParryWithoutRiposte, hitAt ?? Time.time, contact.HealOnParry);
             behavior.ContactResolved(hitPattern, contact, point, player.ParryCount != parries, player.Health < before);
             if (player.ParryCount != parries)
             {

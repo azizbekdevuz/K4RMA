@@ -22,9 +22,10 @@ MonoBehaviour:
     shieldThrowDamageMultiplier: 0.8
     trialHeavyStrikeDamageMultiplier: 1.15
     trialDamageMultiplier: 0.45
-    autoShieldPeriod: 8
+    autoShieldPeriod: 5
     autoShieldWarning: 0.8
-    parryStunSeconds: 2
+    parryStunSeconds: 1.5
+    rearCounterParryStunSeconds: 2
     heavyParryCueSeconds: 0.3
     heavyHitStunSeconds: 1
     shieldThrowSpeed: 30
@@ -38,7 +39,7 @@ MonoBehaviour:
     trialChaseSpeed: 7.5
     trialParryStunSeconds: 1.1
     trialFailureHits: 3
-    trialExplosionDamageMultiplier: 2
+    trialExplosionMaxHealthFraction: 0.2
     trialSuccessStunSeconds: 4
     slamRange: 24
     slamHeight: 2.88

@@ -6,8 +6,13 @@ namespace KarmaPrototype
     {
         public bool BreaksShieldOnParry { get; private set; }
         public bool ParryWithoutRiposte { get; }
-        public KarmaAttackContact(bool breaksShieldOnParry = false, bool parryWithoutRiposte = false)
-        { BreaksShieldOnParry = breaksShieldOnParry; ParryWithoutRiposte = parryWithoutRiposte; }
+        public bool HealOnParry { get; }
+        public KarmaAttackContact(bool breaksShieldOnParry = false, bool parryWithoutRiposte = false, bool healOnParry = true)
+        {
+            BreaksShieldOnParry = breaksShieldOnParry;
+            ParryWithoutRiposte = parryWithoutRiposte;
+            HealOnParry = healOnParry;
+        }
         public bool Consumed { get; private set; }
         public bool DealtDamage { get; private set; }
         public void RecordDamage() { DealtDamage = true; }

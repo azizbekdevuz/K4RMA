@@ -37,12 +37,12 @@ namespace KarmaPrototype
 
         // Attack dispatch keeps its existing visual and parry/riposte policy.
         internal bool TakeCrowdControlHit(float damage, CrowdControlKind kind, float seconds,
-            Vector2 launchVelocity, bool counterDamage, float? hitAt = null)
+            Vector2 launchVelocity, bool counterDamage, float? hitAt = null, bool healOnParry = true)
         {
             if (!ValidCrowdControl(kind, seconds, launchVelocity) || game == null || body == null
                 || game.Paused || !game.AllowsPlayerActions || Health <= 0 || !Finite(damage) || damage <= 0) return false;
             float before = Health;
-            TakeDamageAt(damage, counterDamage, hitAt ?? Time.time);
+            TakeDamageAt(damage, counterDamage, hitAt ?? Time.time, healOnParry);
             return Health < before && Health > 0 && ApplyCrowdControl(kind, seconds, launchVelocity, true);
         }
 

@@ -113,8 +113,6 @@ namespace KarmaPrototype
                 owner.state = ActionState.Recover;
                 if (!trial.Passed)
                 {
-                    // Stop all room attacks before the blast tell, so the last ordinary hit's
-                    // invulnerability expires naturally. Do not alter player invulnerability.
                     owner.state = ActionState.Telegraph;
                     dome.WarnFailure();
                     yield return owner.Wait(Mathf.Max(0.55f, owner.game.Config.hitInvulnerability + 0.05f));
@@ -123,7 +121,8 @@ namespace KarmaPrototype
                     KarmaAudio.Play(KarmaSfxId.GdDomeFailure, lifetimeOwner: owner);
                     owner.game.PresentationShake(0.3f, 1.7f);
                     var player = owner.game.Player;
-                    if (player.TakeTerrainDamage(owner.Damage * Settings.trialExplosionDamageMultiplier))
+                    float blastDamage = owner.game.Config.playerHealth * Settings.trialExplosionMaxHealthFraction;
+                    if (player.TakeUnavoidableDamage(blastDamage) && player.Health > 0)
                     {
                         player.Stun(2f);
                         KarmaCombatVFX.SpawnSprite(owner.effectsRoot, player.Position, "HitVFX", "Burst", KarmaSpace.Units(Vector2.one * 1.8f), 0.25f);
@@ -163,7 +162,7 @@ namespace KarmaPrototype
 
                 float speed = KarmaSpace.Units(Mathf.Max(1, Settings.trialShieldSpeed));
                 float arcRadius = TrialRadius - radius;
-                var contact = new KarmaAttackContact();
+                var contact = new KarmaAttackContact(healOnParry: false);
                 while (Active && owner.Active)
                 {
                     if (owner.game.Paused) { yield return null; continue; }
@@ -185,7 +184,7 @@ namespace KarmaPrototype
                         Vector2 normal = floor <= arc ? Vector2.up : -position.normalized;
                         velocity = Vector2.Reflect(velocity, normal).normalized;
                         position += normal * 0.001f;
-                        contact = new KarmaAttackContact();
+                        contact = new KarmaAttackContact(healOnParry: false);
                         remaining -= travel;
                     }
                     if (!owner.Active) yield break;

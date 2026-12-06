@@ -2,6 +2,15 @@
 K4RMA/
 ├── Assets/
 │   ├── Arts/
+│   │   ├── Brand/
+│   │   │   ├── K4RMAIcon16.png
+│   │   │   ├── K4RMAIcon32.png
+│   │   │   ├── K4RMAIcon48.png
+│   │   │   ├── K4RMAIcon64.png
+│   │   │   ├── K4RMAIcon128.png
+│   │   │   ├── K4RMAIcon256.png
+│   │   │   ├── K4RMAIcon512.png
+│   │   │   └── K4RMAIcon1024.png
 │   │   ├── Guard/
 │   │   │   ├── Effects/
 │   │   │   │   ├── Basalt.png
@@ -1281,8 +1290,10 @@ K4RMA/
 │   │   ├── THIRD_PARTY_NOTICES.en.md
 │   │   └── THIRD_PARTY_NOTICES.md
 │   ├── screenshots/
-│   │   ├── startup-ready.jpg
+│   │   ├── k4rma-logo.png
 │   │   └── victory-stats.jpg
+│   ├── K4RMA_Requirements_Specification_Team_2_EN.docx
+│   ├── K4RMA_요구사항_명세서_2조.docx
 │   ├── RULES.en.md
 │   ├── RULES.MD
 │   └── STRUCTURE.MD
@@ -1332,6 +1343,7 @@ K4RMA/
 │   │   ├── folio/
 │   │   │   ├── about-book.webp
 │   │   │   ├── about-technique.webp
+│   │   │   ├── favicon.ico
 │   │   │   ├── folio-serif.woff
 │   │   │   ├── home-cord-paper.webp
 │   │   │   ├── home-cord.webp
@@ -1408,7 +1420,6 @@ K4RMA/
 │   ├── showcase.js
 │   └── site.css
 ├── .gitignore
-├── AGENTS.md
 ├── README.en.md
 └── README.md
 ```

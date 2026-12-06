@@ -118,6 +118,7 @@ namespace KarmaPrototype
 #if KARMA_WEB_MOTION_PACKS
                         if (game.WaitingForGuardianArt(out bool failed, out float progress))
                         {
+                            if (game.StageSkipQueued) Fill(new Rect(0, 0, 1280, 720), Color.black);
                             DrawContentWait("다음 수호자", failed, progress, game.RetryGuardianArt);
                             break;
                         }

@@ -17,7 +17,7 @@ namespace KarmaPrototype
         static readonly Color keycapPressed = new Color(1.03f, 0.94f, 0.79f);
         readonly GUIContent promptContent = new GUIContent();
         Texture2D keycapAtlas;
-        [System.NonSerialized] GUIStyle keycapLegend, promptText, shortcutButton, settingsShortcutButton;
+        [System.NonSerialized] GUIStyle keycapLegend, promptText, shortcutButton;
         bool keycapAtlasLoaded;
         readonly TextGenerator keycapText = new TextGenerator();
         readonly List<UIVertex> keycapVertices = new List<UIVertex>();
@@ -186,13 +186,10 @@ namespace KarmaPrototype
         {
             const int shortcutColumn = 86;
             DrawHudButtonPlate(bounds, primary, false, KarmaInput.Held(action));
-            GUIStyle style = game.SettingsOpen
-                ? (settingsShortcutButton ??= CreateShortcutStyle(settingsButton, shortcutColumn))
-                : (shortcutButton ??= CreateShortcutStyle(menuButton, shortcutColumn));
-            bool clicked = GUI.Button(bounds, GUIContent.none, GUIStyle.none);
+            GUIStyle style = shortcutButton ??= CreateShortcutStyle(menuButton, shortcutColumn);
+            bool clicked = GUI.Button(bounds, label, style);
             if (Event.current.type == EventType.Repaint)
             {
-                Label(bounds, label, style);
                 KeycapStyles();
                 var cap = new Keycap(KarmaInput.BindingLabel(action));
                 var size = KeycapSize(cap, Mathf.Min(32, bounds.height - 8));
@@ -206,8 +203,10 @@ namespace KarmaPrototype
         {
             return new GUIStyle(source)
             {
+                alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 wordWrap = false,
+                contentOffset = Vector2.zero,
                 // Reserve equal side gutters so the text stays centered and clears the keycap.
                 padding = new RectOffset(shortcutColumn, shortcutColumn, 0, 0)
             };

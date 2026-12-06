@@ -7,8 +7,8 @@ namespace KarmaPrototype
         Material startupGleam;
         GUIStyle startupPrompt;
 
-        // UVs of the painted lettering, excluding the ornaments above and below it.
-        static readonly Rect WordmarkUV = new Rect(0.296f, 0.438f, 0.418f, 0.140f);
+        // Crop the painted title for the menu without the apprentice crest or gold rules.
+        static readonly Rect WordmarkUV = new Rect(0.309f, 0.409f, 0.383f, 0.131f);
         static readonly GUIContent continuePrompt = new GUIContent("아무 키나 누르거나 화면을 눌러 계속하세요");
         static readonly Rect FullUV = new Rect(0, 0, 1, 1);
 
@@ -112,7 +112,7 @@ namespace KarmaPrototype
         static readonly string[] uniqueSkillDescriptions = {
             "여덟 방향으로 돌진하며 적을 관통합니다.",
             "공중에서 방향을 정해 베고 한 번 더 도약합니다.\n아래 방향을 누르면 잠시 체공합니다.",
-            "공격이 닿는 순간 받아내고 상대에게 되돌려줍니다."
+            "공격이 닿는 순간 받아내고 상대에게 되돌려줍니다.\n반격 성공 시 소량의 체력을 회복합니다."
         };
         static readonly string[] uniqueSkillChanges = {
             "검기를 발사하던 기술이 몸으로 돌진하는 기술로 바뀝니다.",
@@ -347,9 +347,7 @@ namespace KarmaPrototype
 
         void DrawRunSummary(float top)
         {
-            float combatTime = 0;
-            foreach (float split in game.BossSplits) combatTime += split;
-            Label(300, top, 680, 32, "순수 전투 시간: " + Clock(combatTime) + " · 전체 시간: " + Clock(game.Elapsed) + " · 누적 피해: " + game.DamageTaken.ToString("0"), centered);
+            Label(300, top, 680, 32, "플레이타임: " + Clock(game.Elapsed), centered);
             if (game.Phase == RunPhase.Victory)
             {
                 for (int i = 0; i < game.BossSplits.Length; i++)

@@ -10,7 +10,7 @@ namespace KarmaPrototype
         [NonSerialized] KarmaRisingPatternWeights.RisingPatternWeightValues patternWeights;
         public KarmaRisingPatternWeights.RisingPatternWeightValues Weights => patternWeights ?? (patternWeights = KarmaRisingPatternWeights.LoadCopy());
         [Header("상승베기형")]
-        [Min(1)] public float stageTwoHealth = 7975, stageThreeHealth = 9225, finalHealth = 12600;
+        [Min(1)] public float stageTwoHealth = 3190, stageThreeHealth = 3690, finalHealth = 5040;
         [Min(0.1f)] public float preferredDistance = 2.05f * KarmaSpace.Scale, meleeReach = 4.1f * KarmaSpace.Scale;
         [Min(0.1f)] public float approachSpeedMultiplier = 1.55f, attackDecisionMultiplier = 0.58f;
         [Min(0.1f)] public float meleeDamageMultiplier = 0.8f, landingDamageMultiplier = 1, waveDamageMultiplier = 1.15f, fragmentDamageMultiplier = 0.85f;

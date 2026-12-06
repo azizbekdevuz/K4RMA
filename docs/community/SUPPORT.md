@@ -1,5 +1,7 @@
 # K4RMA 도움말 및 지원
 
+![K4RMA 제자 로고](../screenshots/k4rma-logo.png)
+
 [한국어](SUPPORT.md) | [English](SUPPORT.en.md)
 
 K4RMA는 대학 팀이 제작한 싱글플레이 2D 보스러시입니다. 상시 고객지원, 답변 시간 또는 플랫폼별 호환성을 보장하지 않습니다.

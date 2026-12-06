@@ -5,7 +5,7 @@
 > Public visibility does **not** make this an open-source project accepting unrestricted contributions. Coordinate outside contributions with maintainers **before** submitting changes. See [LICENSE](../legal/LICENSE.en.md) and [GOVERNANCE](GOVERNANCE.en.md).
 
 ## Before starting
-1. Read [README](../../README.en.md), [AGENTS](../../AGENTS.md), [team rules](../RULES.MD) and [structure](../STRUCTURE.MD). Inspect the actual scene and code.
+1. Read [README](../../README.en.md), [team rules](../RULES.MD) and [structure](../STRUCTURE.MD). Inspect the actual scene and code.
 2. Confirm task ownership, scope, acceptance criteria and coordination before changing shared scenes, prefabs or core combat.
 3. Use Unity `6000.6.2f1` and the dependencies pinned in `Packages/manifest.json`.
 

@@ -1,12 +1,14 @@
 # K4RMA
 
+![K4RMA 제자 로고](docs/screenshots/k4rma-logo.png)
+
 [한국어](README.md) · [English](README.en.md)
 
 **잃어버린 능력이 다음 적의 힘이 된다.** K4RMA는 스승의 가르침을 받은 제자가 수호자와 네 차례 맞서는 싱글플레이 2D 보스러시입니다. 첫 수호자를 쓰러뜨린 뒤 관문에서 검기·상승베기·방어 중 하나를 고유화합니다. 제자의 기술은 변하고, 다음 수호자는 선택한 기술을 계승합니다. 세 기술을 선택하는 순서에 따라 여섯 경로가 생깁니다.
 
-[브라우저에서 플레이](https://trainium.shop/k4rma/play/) · [데스크톱 릴리스](https://github.com/azizbekdevuz/K4RMA/releases) · [제작진](https://trainium.shop/k4rma/team/)
+[브라우저에서 플레이](https://trainium.shop/k4rma/play/) · [최신 릴리스 v1.0.1](https://github.com/azizbekdevuz/K4RMA/releases/tag/v1.0.1) · [제작진](https://trainium.shop/k4rma/team/)
 
-![K4RMA의 달빛 도장 시작 화면](docs/screenshots/startup-ready.jpg)
+![K4RMA 시작 화면에 쓰인 달빛 도장과 제자 로고](website/assets/splash.webp)
 
 ## 플레이
 
@@ -29,7 +31,7 @@ Windows x64용 ZIP은 모두 압축을 풀고 `K4RMA.exe`를 실행하세요. ma
 
 설정에서 이동과 전투 키를 바꿀 수 있습니다. 수련 중에는 화면에 표시되는 대사를 따라 진행하세요.
 
-네 번째 수호자를 쓰러뜨리면 시간, 누적 피해와 고유화 순서를 확인할 수 있습니다. [33초 전투 영상](https://trainium.shop/k4rma/assets/combat.mp4) · [클리어 화면 보기](docs/screenshots/victory-stats.jpg)
+네 번째 수호자를 쓰러뜨리면 플레이타임, 차전별 전투 시간과 고유화 순서를 확인할 수 있습니다. [33초 전투 영상](https://trainium.shop/k4rma/assets/combat.mp4)
 
 ## 소스에서 실행
 

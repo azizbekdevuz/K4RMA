@@ -163,6 +163,7 @@ namespace KarmaPrototype
             KarmaPersonalizationVFX.Play(this, Player.transform, essence, PersonalizationDuration, false);
             KarmaArtwork.PrepareLibrary(KarmaPatternCatalog.Primary(Player.Essences.PersonalizationOrder));
 #if KARMA_WEB_MOTION_PACKS
+            StageSkipQueued = false;
             KarmaWebMotionPacks.Begin(Player.Essences.PersonalizationOrder[0]);
 #endif
         }
@@ -182,6 +183,12 @@ namespace KarmaPrototype
             if (!NextGuardianArtReady)
             {
                 Elapsed -= Time.deltaTime;
+                return;
+            }
+            if (StageSkipQueued)
+            {
+                StageSkipQueued = false;
+                SkipStageTransition();
                 return;
             }
 #endif
@@ -222,7 +229,12 @@ namespace KarmaPrototype
         void SkipStageTransition()
         {
 #if KARMA_WEB_MOTION_PACKS
-            if (!guardianInheriting && !NextGuardianArtReady) return;
+            if (!guardianInheriting && !NextGuardianArtReady)
+            {
+                StageSkipQueued = true;
+                transitionLeft = 0;
+                return;
+            }
 #endif
             if (!guardianInheriting) LoadNextGuardian();
             if (guardianGrowth != null) guardianGrowth.Finish();
@@ -233,6 +245,7 @@ namespace KarmaPrototype
         }
 
 #if KARMA_WEB_MOTION_PACKS
+        internal bool StageSkipQueued { get; private set; }
         bool NextGuardianArtReady => KarmaWebMotionPacks.Check(Player.Essences.PersonalizationOrder[0], out _, out _);
         internal bool WaitingForGuardianArt(out bool failed, out float progress)
         {

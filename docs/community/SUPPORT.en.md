@@ -1,5 +1,7 @@
 # K4RMA Support
 
+![K4RMA apprentice logo](../screenshots/k4rma-logo.png)
+
 [한국어](SUPPORT.md) | [English](SUPPORT.en.md)
 
 K4RMA is a single-player 2D boss rush created by a university team. Continuous support, response times and compatibility across platforms are not guaranteed.

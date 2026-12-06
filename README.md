@@ -6,7 +6,7 @@
 
 **잃어버린 능력이 다음 적의 힘이 된다.** K4RMA는 스승의 가르침을 받은 제자가 수호자와 네 차례 맞서는 싱글플레이 2D 보스러시입니다. 첫 수호자를 쓰러뜨린 뒤 관문에서 검기·상승베기·방어 중 하나를 고유화합니다. 제자의 기술은 변하고, 다음 수호자는 선택한 기술을 계승합니다. 세 기술을 선택하는 순서에 따라 여섯 경로가 생깁니다.
 
-[브라우저에서 플레이](https://trainium.shop/k4rma/play/) · [최신 릴리스 v1.0.1](https://github.com/azizbekdevuz/K4RMA/releases/tag/v1.0.1) · [제작진](https://trainium.shop/k4rma/team/)
+[브라우저에서 플레이](https://trainium.shop/k4rma/play/) · [최신 릴리스 v1.0.2](https://github.com/azizbekdevuz/K4RMA/releases/tag/v1.0.2) · [제작진](https://trainium.shop/k4rma/team/)
 
 ![K4RMA 시작 화면에 쓰인 달빛 도장과 제자 로고](website/assets/splash.webp)
 

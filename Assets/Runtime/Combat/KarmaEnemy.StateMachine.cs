@@ -154,7 +154,7 @@ namespace KarmaPrototype
         public void CancelCombat()
         {
             if (stopped) return;
-            stopped = true; InterruptPattern(); behavior.StopCombat();
+            stopped = true; InterruptPattern(); behavior?.StopCombat();
             if (shieldHalo != null) shieldHalo.enabled = false;
         }
         void OnDisable() { if (game != null) CancelCombat(); }

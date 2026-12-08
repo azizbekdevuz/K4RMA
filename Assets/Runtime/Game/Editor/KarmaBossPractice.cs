@@ -71,6 +71,7 @@ namespace KarmaPrototype.EditorTools
         {
             game = UnityEngine.Object.FindAnyObjectByType<KarmaGame>();
             if (game == null) return;
+            SessionState.EraseString(RequestKey);
             active = definition; mode = (Mode)request.mode;
             index = Mathf.Clamp(request.index, 0, active.Patterns.Length - 1);
             game.StartRun();
@@ -83,7 +84,7 @@ namespace KarmaPrototype.EditorTools
             game.Player.ResetForRoom(new Vector2(18, KarmaSpace.PlayerHalfHeight), true);
             enemy.transform.position = new Vector3(24, KarmaSpace.GuardianGroundY, 0);
             Set(enemy, "engaged", true); SetHold(mode != Mode.Combat);
-            SessionState.EraseString(RequestKey); awaiting = starting = false;
+            awaiting = starting = false;
             if (mode == Mode.Combat) Report(active.Name + " · 전체 패턴 연습");
             else StartPattern();
         }
@@ -94,7 +95,18 @@ namespace KarmaPrototype.EditorTools
             if (!string.IsNullOrEmpty(json))
             {
                 var request = JsonUtility.FromJson<RequestData>(json);
-                if (definitions.TryGetValue((Essence)request.kind, out var definition)) OpenRoom(request, definition);
+                if (!definitions.TryGetValue((Essence)request.kind, out var definition)) return;
+                try
+                {
+                    OpenRoom(request, definition);
+                }
+                catch (Exception error)
+                {
+                    Debug.LogException(error);
+                    var failedGame = game;
+                    Stop();
+                    if (failedGame != null) failedGame.ReturnToTitle();
+                }
                 return;
             }
             if (active == null || enemy == null || game == null || game.Paused || mode == Mode.Combat || starting) return;

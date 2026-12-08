@@ -105,6 +105,10 @@ namespace KarmaPrototype
             sequence = motion == "Idle" ? new[] { KarmaArtwork.StageIdle(form) } : KarmaArtResource.Frames(Root + form + "/" + motion);
             if (motion != "Idle" && (!Counts.TryGetValue(key, out int expected) || sequence.Length != expected))
                 throw new InvalidOperationException("Missing motion drawings: " + form + "/" + motion);
+            for (int i = 0; i < sequence.Length; i++)
+                if (sequence[i] == null)
+                    throw new InvalidOperationException($"Missing sprite at index {i}: {Root}{form}/{motion}");
+            sequence = (Sprite[])sequence.Clone();
             Array.Sort(sequence, (a,b) => string.CompareOrdinal(a.name,b.name));
             return loaded[key] = sequence;
         }
